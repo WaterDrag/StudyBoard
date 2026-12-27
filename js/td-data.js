@@ -62,14 +62,14 @@ window.TD = {
      {
       "tier": 4,
       "name": "Velitel lučištníků",
-      "cost": 1850,
+      "cost": 2100,
       "km": 2,
       "fx": {
        "projectiles_set": 5,
-       "damage_add": 2,
+       "damage_add": 1,
        "bonus_boss_damage": 3
       },
-      "desc": "Střílí vějíř 5 šípů, zvyšuje poškození o +2 (celkem 4) a dává +3 poškození do slizových králů.",
+      "desc": "Střílí vějíř 5 šípů, zvyšuje poškození o +1 (celkem 3) a dává +3 poškození do slizových králů.",
       "visual": "Postava v lesklé kroužkové zbroji se zlatým lemováním a velkým reflexním lukem."
      },
      {
@@ -83,7 +83,7 @@ window.TD = {
        "pierce_add": 6,
        "damage_type_set": "true"
       },
-      "desc": "Střílí 7 masivních zářících šípů (poškození 10, průraz 10), které prorazí veškeré imunity i železné helmy.",
+      "desc": "Střílí 7 masivních zářících šípů (poškození 9, průraz 10), které prorazí veškeré imunity i železné helmy.",
       "visual": "Vznešený ostrostřelec ve zlaté zbroji s vlajícím pláštěm a lukem ze zářícího bílého dřeva."
      }
     ],
@@ -2036,9 +2036,9 @@ window.TD = {
       "km": 5,
       "fx": {
        "absorb_nearby_farms_for_mega_income": true,
-       "base_income_per_wave": 2500
+       "base_income_per_wave": 1500
       },
-      "desc": "Vydělává 2 500 zlaťáků každou vlnu a zvýší výdělek všech Zlatých dolů v dosahu o 50 %.",
+      "desc": "Vydělává 1 500 zlaťáků každou vlnu a zvýší výdělek všech Zlatých dolů v dosahu o 50 %.",
       "visual": "Zářící mramorová akademie se zlatou kopulí a obřím levitujícím Krystalem moudrosti."
      }
     ]
@@ -2434,7 +2434,7 @@ window.TD = {
       "km": 5,
       "fx": {
        "attack_interval_mult": 0.5,
-       "bonus_boss_damage": 22,
+       "bonus_boss_damage": 31,
        "passive_carpet_interval_s": 12,
        "passive_carpet_traps_count": 15
       },
@@ -2749,12 +2749,12 @@ window.TD = {
       "cost": 8400,
       "km": 5,
       "fx": {
-       "damage_add": 5,
-       "attack_interval_mult": 0.45,
-       "bonus_damage_per_100_enemy_max_hp": 3,
-       "max_hp_scaling_damage_bonus": 35
+       "damage_add": 4,
+       "attack_interval_mult": 0.55,
+       "bonus_damage_per_100_enemy_max_hp": 1,
+       "max_hp_scaling_damage_bonus": 12
       },
-      "desc": "Poškození +5, rychlost více než dvojnásobná (interval ×0,45). Čím víc má cíl maximálních životů, tím víc trny berou (+3 poškození za každých 100 max HP cíle, až +35 do bossů).",
+      "desc": "Poškození +4, téměř dvojnásobná rychlost (interval ×0,55). Čím víc má cíl maximálních životů, tím víc trny berou (+1 poškození za každých 100 životů, nejvýš +12).",
       "visual": "Obří černo-rudý prastarý medvědodlak ve zlaté runové zbroji, kolem kterého šlehá rudá energie zuřivosti."
      }
     ]
@@ -3229,12 +3229,12 @@ window.TD = {
       "km": 2,
       "fx": {
        "secondary_explosive_shell_every_n_shots": 2,
-       "shell_damage": 12,
+       "shell_damage": 8,
        "shell_radius_px": 45,
-       "damage_add": 2,
+       "damage_add": 1,
        "damage_type_set": "normal"
       },
-      "desc": "Šipky dávají +2 poškození (typ normal) a každý 2. výstřel doprovází výbušná střela (12 poškození v okruhu 45 px).",
+      "desc": "Šipky dávají +1 poškození (projdou vším) a každý 2. výstřel doprovází výbušná střela (8 poškození v okruhu 45 px).",
       "visual": "Velký šedozlatý gryf s dvojhlavňovým mechanickým dělem na hřbetě."
      },
      {
@@ -3243,13 +3243,13 @@ window.TD = {
       "cost": 10500,
       "km": 5,
       "fx": {
-       "independent_turrets_count": 3,
-       "attack_interval_mult": 0.35,
-       "damage_add": 6,
-       "bonus_boss_damage": 10,
-       "shell_damage_set": 38
+       "independent_turrets_count": 2,
+       "attack_interval_mult": 0.5,
+       "damage_add": 2,
+       "bonus_boss_damage": 2,
+       "shell_damage_set": 20
       },
-      "desc": "Tři nezávislé střelecké věžičky v sedle pálí nepřetržitý proud naváděných šipek (poškození 9, +10 do bossů) a výbušných granátů (38 poškození) po celé mapě.",
+      "desc": "Dvě nezávislé střelecké věžičky v sedle pálí proud naváděných šipek (poškození 4, +2 do bossů) a výbušných granátů (20 poškození) po celé mapě.",
       "visual": "Gigantický královský gryf nesoucí na zádech pancéřovanou věž se třemi zlatými kanóny a vlajícími prapory."
      }
     ]
@@ -3458,15 +3458,15 @@ window.TD = {
      {
       "tier": 3,
       "name": "Světlice odhalení",
-      "cost": 850,
+      "cost": 1150,
       "km": 0,
       "fx": {
        "strip_camo_on_hit": true,
        "decamo_radius_px": 85,
        "leave_fire_patch_duration_s": 2.5,
-       "fire_patch_dps": 4
+       "fire_patch_dps": 2
       },
-      "desc": "Každý výbuch v okruhu 85 px trvale zviditelní všechny průhledné Duchslizy a zanechá na zemi ohnivou louži (2,5 s, 4 DPS).",
+      "desc": "Každý výbuch v okruhu 85 px trvale zviditelní všechny průhledné Duchslizy a zanechá na zemi ohnivou louži (2,5 s, 2 poškození za sekundu).",
       "visual": "Moždíř zdobený zlatým sluncem a bednou s jasně svítícími magickými světlicemi."
      },
      {
@@ -3490,12 +3490,12 @@ window.TD = {
       "km": 5,
       "fx": {
        "burn_dps_set": 45,
-       "burn_bonus_boss_dps": 75,
+       "burn_bonus_boss_dps": 35,
        "burn_duration_s": 8,
        "fire_patch_radius_px": 95,
-       "fire_patch_dps_set": 25
+       "fire_patch_dps_set": 15
       },
-      "desc": "Promění cílovou oblast v peklo (25 DPS na zemi). Zasažení slizáci hoří za 45 DPS (slizoví králové za 120 DPS!) po dobu 8 sekund.",
+      "desc": "Promění cílovou oblast v peklo (15 poškození za sekundu na zemi). Zasažení slizáci hoří za 45 za sekundu, slizoví králové za 80, po dobu 8 sekund.",
       "visual": "Démonická sopečná baterie ve tvaru dračí tlamy chrlící žhnoucí lávové meteory k obloze."
      }
     ]
