@@ -4306,6 +4306,19 @@ body:not(.can-write) .list-add-note { display: none; }
 /* Legacy notes (pre-9.11) stored no width — keep them from filling the card */
 .note-content img:not([style*="width"]) { max-width: 240px; }
 
+/* Obrázky vložené přes agentní API (imageToSafeHtml ve functions/index.js: div > img s max-width:360px + popisek).
+   V širokém detailu stojí vpravo a text je obtéká, v úzkém zůstávají mezi řádky. Obtéká se zvlášť img a zvlášť popisek,
+   obal zůstává blokem bez výšky: kolem značky [[imgN]] není <br> a řádky před ní a za ní by se jinak slily.
+   Obrázek, kterému někdo v editoru nastavil vlastní obtékání (float ve style), se nechává být. */
+#detailContent { container-type: inline-size; }
+@container (min-width: 600px) {
+  #detailContent div:has(> img:is([style*="max-width:360px"], [style*="max-width: 360px"]):not([style*="float"])) { margin: 0 !important; }
+  #detailContent div > img:is([style*="max-width:360px"], [style*="max-width: 360px"]):not([style*="float"]),
+  #detailContent div > img:is([style*="max-width:360px"], [style*="max-width: 360px"]):not([style*="float"]) + div { float: right; clear: right; box-sizing: border-box; width: min(360px, 45%) !important; }
+  #detailContent div > img:is([style*="max-width:360px"], [style*="max-width: 360px"]):not([style*="float"]) { margin: 6px 0 12px 20px !important; }
+  #detailContent div > img:is([style*="max-width:360px"], [style*="max-width: 360px"]):not([style*="float"]) + div { margin: -8px 0 14px 20px !important; line-height: 1.4; }
+}
+
 .img-toolbar {
   position: fixed; z-index: 3000;
   display: flex; align-items: center; gap: 3px;

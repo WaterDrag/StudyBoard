@@ -1,6 +1,7 @@
 // ═══ changelog.js — VYGENEROVANÉ z gitu (node tools/changelog.js), ručně neupravovat
 // Záložka Novinky v nastavení; načítá se až při jejím otevření.
-window.SB_CHANGELOG = [{"v":"1.1.3","d":"2026-12-27","t":["Obrana království: oslabená přestřelená vylepšení (Létající citadela, Přízrak oblohy, Vtělení prastaré šelmy, Světlice odhalení, Popelavý soud, Velitel lučištníků a Velká akademie)","Oprava: Bouře oceli dává do bossů opravdu +31 poškození, jak slibuje popis"]},
+window.SB_CHANGELOG = [{"v":"1.1.4","d":"2026-12-29","t":["Obrázky vložené AI agentem stojí v otevřené poznámce vpravo a text je obtéká","Na telefonu a v úzkém okně zůstávají mezi řádky"]},
+{"v":"1.1.3","d":"2026-12-27","t":["Obrana království: oslabená přestřelená vylepšení (Létající citadela, Přízrak oblohy, Vtělení prastaré šelmy, Světlice odhalení, Popelavý soud, Velitel lučištníků a Velká akademie)","Oprava: Bouře oceli dává do bossů opravdu +31 poškození, jak slibuje popis"]},
 {"v":"1.1.2","d":"2026-11-19","t":["Rychlý odkaz pro čtení: kdo se připojí se svým účtem, zůstane v místnosti natrvalo","Vlastník změní dočasného člena na trvalého tlačítkem Natrvalo v panelu Členové","U dočasného přístupu je vidět i datum, kdy vyprší"]},
 {"v":"1.1.1","d":"2026-11-10","t":["Tlačítko Sdílet se teď jmenuje Pozvat (v horní liště místnosti i v panelu Členové)","Oprava: pozvání do místnosti nemizí v prohlížečích s blokátorem reklam"]},
 {"v":"1.1.0","d":"2026-11-05","t":["Vlastní profil: v nastavení na záložce Účet si nastavíš jméno a profilovku (vlastní fotka, fotka z Googlu, nebo jen písmeno)","Kliknutím na svoje jméno vpravo nahoře se úprava profilu rovnou otevře"]},
