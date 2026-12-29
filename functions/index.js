@@ -197,6 +197,12 @@ const IMAGE_FETCH_TIMEOUT_MS = 10_000;
 const MAX_IMAGES = 4;
 const MAX_CAPTION_LENGTH = 300;
 
+function validateColor(color) {
+  if (typeof color !== 'string' || !/^#[\da-f]{6}$/i.test(color)) {
+    throw new ApiError(400, 'Barva musí být ve formátu #RRGGBB.');
+  }
+}
+
 function validateImages(body) {
   if (!Object.prototype.hasOwnProperty.call(body, 'images')) return undefined;
   const images = body.images;
@@ -544,9 +550,7 @@ async function createAgentNote(req, res, roomId) {
     ({ x, y } = cellToXY(found.c, found.r));
   }
   const color = body.color === undefined ? '#fef9c3' : body.color;
-  if (typeof color !== 'string' || !/^#[\da-f]{6}$/i.test(color)) {
-    throw new ApiError(400, 'Barva musí být ve formátu #RRGGBB.');
-  }
+  validateColor(color);
 
   const noteRef = db.collection('rooms').doc(roomId).collection('notes').doc();
   await noteRef.create({
@@ -568,13 +572,13 @@ async function createAgentNote(req, res, roomId) {
 async function updateAgentNote(req, res, roomId, noteId) {
   await requireAgent(req, roomId, 'notes:write');
   const body = req.body;
-  validateObjectBody(body, new Set(['title', 'content', 'images', 'x', 'y', 'hsize']));
+  validateObjectBody(body, new Set(['title', 'content', 'images', 'x', 'y', 'hsize', 'color']));
   const has = k => Object.prototype.hasOwnProperty.call(body, k);
   const title = validateTitle(body);
   const content = validateContent(body);
   if (validateImages(body) && content === undefined) throw new ApiError(400, 'Obrázky pošli spolu s polem content (obsah se nahrazuje celý).');
   const images = await importImages(validateImages(body));
-  // Přesun (x, y) a velikost nadpisu (hsize) — kvůli zarovnání plochy. Samotný přesun nemění
+  // Přesun (x, y), barva (color) a velikost nadpisu (hsize) — kvůli úpravě plochy. Samy o sobě nemění
   // updatedAt, stejně jako „Zarovnat vše“ v aplikaci, ať se poznámky nikomu neukážou jako nové.
   const move = {};
   for (const k of ['x', 'y']) {
@@ -585,8 +589,9 @@ async function updateAgentNote(req, res, roomId, noteId) {
   if (has('hsize') && (!Number.isInteger(body.hsize) || body.hsize < 16 || body.hsize > 120)) {
     throw new ApiError(400, 'hsize (velikost nadpisu) musí být celé číslo 16–120.');
   }
-  if (title === undefined && content === undefined && !Object.keys(move).length && !has('hsize')) {
-    throw new ApiError(400, 'Zadej alespoň jedno pole: title, content, x, y nebo hsize.');
+  if (has('color')) validateColor(body.color);
+  if (title === undefined && content === undefined && !Object.keys(move).length && !has('hsize') && !has('color')) {
+    throw new ApiError(400, 'Zadej alespoň jedno pole: title, content, x, y, color nebo hsize.');
   }
 
   const noteRef = db.collection('rooms').doc(roomId).collection('notes').doc(noteId);
@@ -602,6 +607,10 @@ async function updateAgentNote(req, res, roomId, noteId) {
     if (has('hsize')) {
       if (note.kind !== 'heading') throw new ApiError(400, 'hsize jde nastavit jen u nadpisu.');
       patch.hsize = body.hsize;
+    }
+    if (has('color')) {
+      if (note.kind === 'heading') throw new ApiError(400, 'color jde nastavit jen u poznámky, nadpis barvu podkladu nemá.');
+      patch.color = body.color;
     }
     if (title !== undefined) patch.title = title;
     if (content !== undefined) {

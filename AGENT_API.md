@@ -91,16 +91,16 @@ LGA – piny jsou v patici
 SLOTY …","images":[{"url":"https://upload.wikimedia.org/…/obrazek.png","caption":"Popisek · Wikimedia Commons, CC BY-SA 3.0"}]}
 ```
 
-Přesun a velikost nadpisu (zarovnání plochy): `PATCH` přijímá i `x`, `y` (souřadnice levého horního rohu, ±100 000) a u nadpisu `hsize` (velikost písma 16–120; nadpisy vlastníka mívají 64 a podnadpisy 44). Samotný přesun nebo změna velikosti nemění `updatedAt`, takže se poznámka neukáže jako nová.
+Přesun a velikost nadpisu (zarovnání plochy): `PATCH` přijímá i `x`, `y` (souřadnice levého horního rohu, ±100 000) a u nadpisu `hsize` (velikost písma 16–120; nadpisy vlastníka mívají 64 a podnadpisy 44). U poznámky (ne u nadpisu) jde změnit i `color`, barvu ve formátu `#RRGGBB`. Samotný přesun, změna barvy nebo velikosti nemění `updatedAt`, takže se poznámka neukáže jako nová.
 
 ```http
 PATCH /rooms/{roomId}/notes/{noteId}
 Content-Type: application/json
 
-{"x":6940,"y":-280}
+{"x":6940,"y":-280,"color":"#bfdbfe"}
 ```
 
-`title` může mít nejvýše 300 znaků a `content` 100 000 znaků. Při úpravě lze poslat `title`, `content`, `x`, `y`, `hsize` nebo jejich kombinaci. `title: null` název smaže. Zatím lze přes API měnit obsah jen běžných textových poznámek; obsah návodů a tabulek ani poznámky mazat nelze.
+`title` může mít nejvýše 300 znaků a `content` 100 000 znaků. Při úpravě lze poslat `title`, `content`, `x`, `y`, `color`, `hsize` nebo jejich kombinaci. `title: null` název smaže. Zatím lze přes API měnit obsah jen běžných textových poznámek; obsah návodů a tabulek ani poznámky mazat nelze.
 
 ### Přidat komentář
 

@@ -351,7 +351,7 @@ function agentInviteInstructions(item) {
       `POST /rooms/${encodeURIComponent(item.roomId)}/notes — vytvořit textovou poznámku, JSON tělo: {"title":"Název","content":"Obsah","col":0}`,
       'ROZMÍSTĚNÍ: plocha je mřížka (8 sloupců, buňka 260×180 px). Nepočítej x/y sám — pošli "col" (0–7) a poznámka se sama postaví pod poslední ve sloupci, bez překryvů. Jedno téma = jeden sloupec.',
       `Nadpis sloupce: POST /rooms/${encodeURIComponent(item.roomId)}/notes s {"kind":"heading","title":"MO1 · Programování","col":0} (sedne do řádku 0). Poznámky pak posílej se stejným "col".`,
-      `PATCH /rooms/${encodeURIComponent(item.roomId)}/notes/{noteId} — upravit title a/nebo content, JSON tělo: {"content":"Nový obsah"}; přesun {"x":…,"y":…}, u nadpisu i velikost {"hsize":44}`,
+      `PATCH /rooms/${encodeURIComponent(item.roomId)}/notes/{noteId} — upravit title a/nebo content, JSON tělo: {"content":"Nový obsah"}; přesun {"x":…,"y":…}, barva poznámky {"color":"#bfdbfe"}, u nadpisu i velikost {"hsize":44}`,
       'Úpravy přijímají prostý text; mazání poznámek není povoleno.',
       'OBRÁZKY: k POST i PATCH lze přidat "images":[{"url":"https://…","caption":"Popisek · zdroj, licence"}] (max. 4). Adresa musí vést přímo na obrázek PNG, JPEG, GIF nebo WebP (max. 8 MB) na veřejném https webu — server si z něj uloží kopii. Přednost mají obrázky s volnou licencí (Wikimedia Commons, Unsplash, Pexels, Pixabay); zdroj a licenci napiš do caption. Obrázek dej k tématu: samostatný řádek [[img1]], [[img2]] … v content ho vloží na to místo; obrázky bez značky jdou nad text. PATCH s images musí poslat i content.',
     ] : []),
