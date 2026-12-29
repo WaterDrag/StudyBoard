@@ -568,13 +568,25 @@ async function createAgentNote(req, res, roomId) {
 async function updateAgentNote(req, res, roomId, noteId) {
   await requireAgent(req, roomId, 'notes:write');
   const body = req.body;
-  validateObjectBody(body, new Set(['title', 'content', 'images']));
+  validateObjectBody(body, new Set(['title', 'content', 'images', 'x', 'y', 'hsize']));
+  const has = k => Object.prototype.hasOwnProperty.call(body, k);
   const title = validateTitle(body);
   const content = validateContent(body);
   if (validateImages(body) && content === undefined) throw new ApiError(400, 'Obrázky pošli spolu s polem content (obsah se nahrazuje celý).');
   const images = await importImages(validateImages(body));
-  if (title === undefined && content === undefined) {
-    throw new ApiError(400, 'Zadej alespoň jedno pole: title nebo content.');
+  // Přesun (x, y) a velikost nadpisu (hsize) — kvůli zarovnání plochy. Samotný přesun nemění
+  // updatedAt, stejně jako „Zarovnat vše“ v aplikaci, ať se poznámky nikomu neukážou jako nové.
+  const move = {};
+  for (const k of ['x', 'y']) {
+    if (!has(k)) continue;
+    if (!Number.isFinite(body[k]) || Math.abs(body[k]) > 100_000) throw new ApiError(400, 'Souřadnice x a y musí být čísla v rozsahu −100 000 až 100 000.');
+    move[k] = Math.round(body[k]);
+  }
+  if (has('hsize') && (!Number.isInteger(body.hsize) || body.hsize < 16 || body.hsize > 120)) {
+    throw new ApiError(400, 'hsize (velikost nadpisu) musí být celé číslo 16–120.');
+  }
+  if (title === undefined && content === undefined && !Object.keys(move).length && !has('hsize')) {
+    throw new ApiError(400, 'Zadej alespoň jedno pole: title, content, x, y nebo hsize.');
   }
 
   const noteRef = db.collection('rooms').doc(roomId).collection('notes').doc(noteId);
@@ -585,10 +597,15 @@ async function updateAgentNote(req, res, roomId, noteId) {
     if (content !== undefined && (Array.isArray(note.pages) || note.tableData)) {
       throw new ApiError(400, 'Agentní API zatím upravuje obsah jen u běžných textových poznámek.');
     }
-    const patch = { updatedAt: FieldValue.serverTimestamp() };
+    const patch = { ...move };
+    if (title !== undefined || content !== undefined) patch.updatedAt = FieldValue.serverTimestamp();
+    if (has('hsize')) {
+      if (note.kind !== 'heading') throw new ApiError(400, 'hsize jde nastavit jen u nadpisu.');
+      patch.hsize = body.hsize;
+    }
     if (title !== undefined) patch.title = title;
     if (content !== undefined) {
-      if (note.kind === 'heading') throw new ApiError(400, 'U nadpisu může agent změnit jen pole title.');
+      if (note.kind === 'heading') throw new ApiError(400, 'U nadpisu může agent změnit jen title, x, y a hsize.');
       patch.content = agentContentHtml(content, images);
       patch.contentType = 'html';
     }
