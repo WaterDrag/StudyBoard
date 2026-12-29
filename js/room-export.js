@@ -530,7 +530,7 @@ function buildExportHtml(data, opts) {
 
         const chapterHtml = order.map(([pg]) => {
             const body = hotspotsToHtml(
-              (pg.content || '').replace(/data-page="([^"]+)"/g,
+              SBSims.forExport(pg.content).replace(/data-page="([^"]+)"/g,
                 (m, id) => `href="#" data-goto="${esc(n.id)}|${esc(id)}"`),
               n.id);
             const named = linksOfPg(pg).map(l => {
@@ -610,9 +610,9 @@ function buildExportHtml(data, opts) {
           </div>` : '';
 
         const content = guidePages.length
-          ? (n.content ? `<div>${n.content}</div>` : '') + guideBar + gmapHtml +
+          ? (n.content ? `<div>${SBSims.forExport(n.content)}</div>` : '') + guideBar + gmapHtml +
             `<div class="gpages" data-gid="${esc(n.id)}">${chapterHtml}</div>`
-          : (n.contentType === 'html' ? (n.content || '') : `<p>${esc(n.content || '')}</p>`);
+          : (n.contentType === 'html' ? SBSims.forExport(n.content) : `<p>${SBSims.forExport(esc(n.content || ''))}</p>`);
         const conns = opts.conns ? exportNoteConns(n.id) : [];
         const connsHtml = conns.length ? `<div class="meta">🔗 ${conns.map(esc).join(' · ')}</div>` : '';
         const cmts = data.commentsByNote[n.id] || [];

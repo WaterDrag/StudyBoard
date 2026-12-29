@@ -187,6 +187,7 @@ function setNoteContent(contentEl, note) {
   } else {
     contentEl.textContent = note.content || '';
   }
+  SBSims.tag(contentEl);
   addImageClickHandlers(contentEl);
   wireWebLinks(contentEl);
   window.SBToc?.render(contentEl);   // vložený obsah: položky přeskočí na nadpis
@@ -326,6 +327,13 @@ function setNoteCardContent(contentEl, note) {
     return;
   }
   contentEl.closest('.note')?.classList.remove('is-guide');
+  const sim = SBSims.card(note);
+  contentEl.closest('.note')?.classList.toggle('is-sim', !!sim);
+  if (sim) {
+    contentEl.innerHTML = '<div class="note-sim-kind sim-play">Simulace</div>' +
+      `<div class="note-card-title">${esc(note.title || sim.title)}</div>` + (sim.partName ? `<div class="note-sim-part">${esc(sim.partName)}</div>` : '');
+    return;
+  }
   if (note.title) {
     // Title only, on purpose: a preview line would make existing cards taller
     // and the notes people stacked tightly would start to overlap.
@@ -1647,6 +1655,8 @@ function renderGuide() {
   const isMain = mainPage(note)?.id === page.id;
   h.textContent = ((isMain ? '★ ' : '') + pageLabel(note, page.id) + '  ' + (page.title || 'Kapitola')).trim();
   putDetailTitle(contentEl, h);
+  // Návod se překresluje i po úpravě kapitoly z mapy, když detail otevřený není: tehdy se simulace nespouští
+  if (GUIDE.opening || document.getElementById('noteDetailModal').classList.contains('open')) SBSims.mount(contentEl, note);
   flowFreeImagesNarrow(contentEl);
   addImageClickHandlers(contentEl);
   wirePageLinks(contentEl);
@@ -1730,7 +1740,8 @@ function goToPage(pageId, viaCrumb) {
 function flowFreeImagesNarrow(root) {
   const host = root.querySelector('.note-doc') || root;
   const W = host.clientWidth;
-  if (!W || W >= 600) return;
+  // Vedle simulace je sloupec užší než --doc-w i na počítači
+  if (!W || W >= (host.closest('.sim-on') ? 760 : 600)) return;
   const imgs = [...host.querySelectorAll('img')].filter(i => imgIsFree(i) && !i.closest('.free-row'));   // už vložené přeskočit
   if (!imgs.length) return;
   const top = i => parseFloat(i.style.top) || 0, left = i => parseFloat(i.style.left) || 0;
@@ -3545,6 +3556,15 @@ function setupRichToolbar(editorId, toolbarId, colorInputId, colorAId) {
     });
   }
 
+  const simBtn = toolbar.querySelector('.rt-sim-btn');
+  if (simBtn) {
+    simBtn.addEventListener('mousedown', e => e.preventDefault());
+    simBtn.addEventListener('click', () => {
+      saveRange();
+      SBSims.insert(() => { restoreRange(); editor.focus(); });
+    });
+  }
+
   // Color: save range on mousedown, apply after picker closes
   if (colorInput) {
     const applyColor = () => {
@@ -3886,8 +3906,9 @@ function openNoteDetail(el, note) {
 
   if (pagesOf(note).length) {
     // A guide — chapters, breadcrumbs and the tree take over the body.
-    GUIDE = { noteId: note.id, pageId: pagesOf(note)[0].id, history: [] };
+    GUIDE = { noteId: note.id, pageId: pagesOf(note)[0].id, history: [], opening: true };
     renderGuide();
+    GUIDE.opening = false;
     document.getElementById('noteToc').hidden = true;   // návod má vlastní strom kapitol
   } else {
     GUIDE = null;
@@ -3900,6 +3921,7 @@ function openNoteDetail(el, note) {
       h.textContent = note.title;
       putDetailTitle(contentEl, h);
     }
+    SBSims.mount(contentEl, note);
     buildNoteToc(contentEl);
   }
 

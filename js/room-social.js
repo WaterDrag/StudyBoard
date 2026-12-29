@@ -354,6 +354,7 @@ function agentInviteInstructions(item) {
       `PATCH /rooms/${encodeURIComponent(item.roomId)}/notes/{noteId} — upravit title a/nebo content, JSON tělo: {"content":"Nový obsah"}; přesun {"x":…,"y":…}, barva poznámky {"color":"#bfdbfe"}, u nadpisu i velikost {"hsize":44}`,
       'Úpravy přijímají prostý text; mazání poznámek není povoleno.',
       'OBRÁZKY: k POST i PATCH lze přidat "images":[{"url":"https://…","caption":"Popisek · zdroj, licence"}] (max. 4). Adresa musí vést přímo na obrázek PNG, JPEG, GIF nebo WebP (max. 8 MB) na veřejném https webu — server si z něj uloží kopii. Přednost mají obrázky s volnou licencí (Wikimedia Commons, Unsplash, Pexels, Pixabay); zdroj a licenci napiš do caption. Obrázek dej k tématu: samostatný řádek [[img1]], [[img2]] … v content ho vloží na to místo; obrázky bez značky jdou nad text. PATCH s images musí poslat i content.',
+      'SIMULACE: řádek [[sim:tiskarny#laserova]] v content je odkaz, který otevře interaktivní simulaci vedle textu (|auto před ]] ji otevře rovnou s poznámkou). Poznámka jen s touto značkou je karta simulace. K dispozici: tiskarny (části jehlickova, inkoustova, laserova, termalni, 3d).',
     ] : []),
     ...(hasComments ? [`POST /rooms/${encodeURIComponent(item.roomId)}/notes/{noteId}/comments — přidat komentář, JSON tělo: {"text":"..."}`] : []),
     `Pozvánka platí do: ${new Date(item.invite.expiresAt).toLocaleString('cs-CZ')}`,

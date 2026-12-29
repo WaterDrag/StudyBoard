@@ -54,6 +54,7 @@ function startPresentation(slides, title, start = 0) {
   slides = slides.filter(s => s.title || (s.html || '').replace(/<[^>]+>/g, '').trim() || /<img/i.test(s.html || ''));
   if (!slides.length) { toast('Není co prezentovat — žádné poznámky.'); return; }
   closePresentation();
+  SBSims.pause();
   PRES = { slides, i: Math.min(start, slides.length - 1), title };
   const ov = document.createElement('div');
   ov.id = 'presOv';
@@ -119,6 +120,7 @@ function presRender() {
   doc.classList.remove('in-l', 'in-r'); void doc.offsetWidth;
   doc.classList.add(PRES.dir < 0 ? 'in-l' : 'in-r');
   doc.innerHTML = (s.title ? `<h1 class="pres-title">${esc(s.title)}</h1>` : '') + `<div class="note-doc note-detail-content pres-content">${sbSafeHtml(s.html)}</div>`;
+  SBSims.tag(doc);
   wireWebLinks(doc);
   wirePageLinks?.(doc);
   document.getElementById('presStage').scrollTop = 0;
@@ -153,6 +155,7 @@ function closePresentation() {
   window.removeEventListener('resize', presFit);
   if (document.fullscreenElement) document.exitFullscreen?.();
   PRES = null;
+  SBSims.resume();
 }
 
 function setupPresentation() {

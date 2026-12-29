@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Jak tisknou tiskárny</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement;if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme')}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17150f);--ink:light-dark(#17140c,#f6f1e2);--soft:light-dark(#5a5443,#bdb59f);--line:light-dark(#d9d3c0,#454032);--field:light-dark(#fff,#23201a);--acc:light-dark(#c4005f,#ff6fb0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{padding-block:18px 0}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.15;margin:0 0 14px;font-weight:800}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid #0083c4;outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{border:0;background:none;padding:8px 15px;border-radius:10px 10px 0 0;font-weight:700}
+nav button:hover{background:var(--line)}
+nav button[aria-pressed=true]{background:#ffdf3d;color:#17140c}
+#stage{background:#ffdf3d;color:#17140c;padding-block:14px 18px;color-scheme:light}
+#cols{display:grid;gap:14px 28px;align-items:start}
+canvas{display:block;width:100%}
+#ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#ctl button{border:2px solid #17140c;background:#fff;border-radius:10px;padding:6px 14px;font-weight:700}
+#ctl #play{background:#17140c;color:#fff;min-width:112px}
+#seek{flex:1 1 150px;height:44px;margin:0;accent-color:#c4005f}
+#txt h2{margin-bottom:8px}
+#txt p{font-size:17px;min-height:4.7em}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+ol button{border:0;border-radius:8px;background:#17140c14;padding:6px 12px;text-align:left}
+ol button[aria-current=step]{background:#17140c;color:#fff;font-weight:700}
+@media(max-width:520px){#txt p{min-height:9.4em}}@media(min-width:1000px){#txt p{min-height:7.8em}#cols{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}ol{display:grid}#txt{padding-top:10px}}
+#try{display:grid;gap:22px 40px;padding-block:34px}
+@media(min-width:680px){#try{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+fieldset{border:0;padding:0;margin:0 0 16px}legend,label.t{font-weight:700;padding:0;margin-bottom:6px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1.5px solid var(--line);background:var(--field);border-radius:9px;padding:6px 13px}
+.seg button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
+#text{width:9em;height:44px;font-size:17px;border:1.5px solid var(--line);border-radius:9px;background:var(--field);padding:0 12px}
+#note{border-radius:10px;background:light-dark(#fde8f2,#3c1c2c);padding:12px 14px;margin:0}
+#note:empty{display:none}
+#lens{border:1.5px solid var(--line);border-radius:12px;background:#fff}
+#cap{color:var(--soft);margin:10px 0 0}
+#cmp,#zk{padding-block:34px;border-top:1.5px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
+th{text-align:left}th,td{padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700}
+.stack tr.on td{color:var(--acc)}
+#zk ul{margin:0;padding-left:1.2em;max-width:75ch}#zk li{margin-bottom:9px}
+footer{padding-block:22px 40px;color:var(--soft);font-size:14px;border-top:1.5px solid var(--line)}
+footer p{max-width:none}a{color:inherit}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-size:18px}.stack td:not(:first-child)::before{content:attr(data-l) ": ";font-weight:700}}
+.embed body>header{display:none}
+/* vedle poznámky je místa míň: popis kroku stojí vedle kresby už od 600 px, ať se vejde bez posouvání */
+@media(min-width:600px) and (max-width:999.9px){.embed #cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px 20px}.embed ol{display:grid}.embed #txt p{font-size:16px;min-height:9em}.embed #txt h2{font-size:22px}}
+</style></head><body>
+<header class="band"><h1>Jak tisknou tiskárny</h1><nav id="tabs" aria-label="Typ tiskárny"></nav></header>
+<section id="stage" class="band"><div id="cols">
+<div><canvas id="cv" role="img"></canvas>
+<div id="ctl"><button id="prev" aria-label="Předchozí krok">Zpět</button><button id="play">Přehrát</button><button id="next" aria-label="Další krok">Další</button><input id="seek" type="range" min="0" step="0.01" aria-label="Posun v čase"></div></div>
+<div id="txt"><h2 id="st"></h2><p id="sp"></p><ol id="steps"></ol></div>
+</div></section>
+<section id="try" class="band">
+<div><h2>Vyzkoušej si</h2><div id="opts"></div>
+<div id="textbox"><label class="t" for="text">Co vytisknout</label><input id="text" maxlength="4" value="Abc" autocomplete="off"></div>
+<p id="note" style="margin-top:16px" role="status"></p></div>
+<div><h2>Výsledek pod lupou</h2><canvas id="lens" role="img"></canvas><p id="cap"></p></div>
+</section>
+<section id="cmp" class="band"><h2>Laser na dokumenty, inkoust na fotky, jehly na průpisy</h2>
+<table class="stack"><thead><tr><th>Typ</th><th>Barvivo</th><th>Výhody</th><th>Nevýhody</th><th>Kde se používá</th></tr></thead><tbody id="tb"></tbody></table></section>
+<section id="zk" class="band"><h2>Na čem se dá u zkoušky chytit</h2><ul>
+<li><b>Úderové a neúderové.</b> Z uvedených je úderová jen jehličková. Proto jako jediná udělá kopii přes průpisový papír.</li>
+<li><b>Laser nenanáší barvu.</b> Jen odstraní náboj z míst, kam má přijít toner. Barvivo přenáší elektrostatika a do papíru ho zapeče teplo.</li>
+<li><b>Znaménko náboje se liší.</b> Tady jsou válec i toner záporné a papír přitahuje kladný válec. V některých zdrojích a strojích je polarita obrácená, princip zůstává stejný.</li>
+<li><b>„Termální inkoust“ a termotiskárna jsou dvě věci.</b> V první teplo vytvoří bublinu, která vystřelí inkoust. Ve druhé teplo barví přímo papír nebo přenáší barvu z pásky.</li>
+<li><b>CMYK, nebo RGB.</b> Tiskárna míchá barvy odčítáním světla (azurová, purpurová, žlutá a černá), monitor sčítáním (RGB).</li>
+<li><b>DPI není všechno.</b> Inkoust a laser skládají odstíny z teček (rastr), sublimační tisk umí měnit sytost každého bodu.</li></ul></section>
+<footer class="band"><p>Kresby jsou zjednodušené řezy, ne přesné výkresy. Pohyb je mnohonásobně zpomalený a kroky, které v tiskárně běží zároveň, jsou ukázané po sobě. Teploty, napětí a velikosti jsou typické hodnoty, u konkrétních modelů se liší.</p>
+<p>Zdroje: <a href="https://courses.lumenlearning.com/suny-graphicdesign/chapter/6-4-electrophotographic-process/">SUNY, elektrofotografie</a>, <a href="https://www.techradar.com/computing/printers-scanners/how-do-laser-printers-actually-work">TechRadar, laserové tiskárny</a>, <a href="https://www.imaging.org/IST/IST/Resources/Tutorials/Inkjet_Printer.aspx">IS&amp;T, inkoustový tisk</a>, <a href="https://www.news.cornell.edu/stories/1996/10/room-temperature-570-degrees-faster-it-takes-read-first-word-headline">Cornell, ohřev inkoustu</a>, <a href="https://vault.centos.org/3.5/docs/html/rhel-isa-en-3/s1-printers-types-impact.html">Red Hat, úderové tiskárny</a>, <a href="https://www.zebra.com/us/en/resource-library/faq/printing/what-is-a-thermal-printer.html">Zebra, termotisk</a>, <a href="https://www.rit.edu/ipi/dp3/digital-printing-technologies/dye-sublimation">RIT, sublimační tisk</a>, <a href="https://help.prusa3d.com/article/pla_2062">Prusa, PLA</a>, <a href="https://blog.prusa3d.com/introducing-original-prusa-sl1-open-source-sla-3d-printer-by-josef-prusa_8844/">Prusa, SL1</a>, <a href="https://formlabs.com/blog/when-to-choose-sla-vs-fdm/">Formlabs, SLA a FDM</a>.</p></footer>
+<script>{
+const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d'),W=800,H=430;
+const K='#17140c',CY='#009fdc',MA='#d6006c',YE='#f2b600',HOT='#e8381b',ST='#8b8f94',SL='#c9ccd0',DK='#4d5156',PA='#ffffff';
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,p)=>a+(b-a)*cl(p),sm=p=>{p=cl(p);return p*p*(3-2*p)},rnd=n=>{const s=Math.sin(n*127.1+11.7)*43758.5;return s-Math.floor(s)};
+let S=1;
+/* --- kreslicí pomůcky --- */
+const box=(x,y,w,h,f,r=0,s)=>{c.beginPath();c.roundRect(x,y,w,h,r);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=2.5;c.stroke()}};
+const cir=(x,y,r,f,s,w=2.5)=>{c.beginPath();c.arc(x,y,Math.max(0,r),0,7);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=w;c.stroke()}};
+const poly=(f,s,w,...p)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));if(f){c.closePath();c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=w;c.lineJoin=c.lineCap='round';c.stroke()}};
+const roll=(x,y,r,f,a)=>{cir(x,y,r,f,K);cir(x,y,r*.28,K);poly(0,K,2.5,[x+Math.cos(a)*r*.45,y+Math.sin(a)*r*.45],[x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8])};
+const sign=(x,y,t,f)=>{cir(x,y,8,f);c.fillStyle='#fff';c.fillRect(x-4.5,y-1.2,9,2.4);if(t=='+')c.fillRect(x-1.2,y-4.5,2.4,9)};
+const arrow=(x,y,x2,y2,f=K)=>{const a=Math.atan2(y2-y,x2-x);poly(0,f,4,[x,y],[x2-6*Math.cos(a),y2-6*Math.sin(a)]);poly(f,0,0,[x2+4*Math.cos(a),y2+4*Math.sin(a)],[x2-12*Math.cos(a-.5),y2-12*Math.sin(a-.5)],[x2-12*Math.cos(a+.5),y2-12*Math.sin(a+.5)])};
+const lab=(t,x,y,tx,ty)=>{const fs=Math.max(16,13/S);c.font='700 '+fs+'px "Avenir Next","Segoe UI",system-ui,sans-serif';const w=c.measureText(t).width+fs*.9,h=fs*1.6;x=cl(x,w/2+4,W-w/2-4);y=cl(y,h/2+3,H-h/2-3);poly(0,K,2,[x,y],[tx,ty]);cir(tx,ty,4.5,K);box(x-w/2,y-h/2,w,h,'#fff',h/2.6,K);c.fillStyle=K;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+1)};
+/* text -> mřížka bodů */
+const mask=(t,rows)=>{const o=document.createElement('canvas'),f=rows*1.22,x=o.getContext('2d',{willReadFrequently:true}),ft='700 '+f+'px "Arial",sans-serif';x.font=ft;const w=Math.ceil(x.measureText(t||' ').width)+2;o.width=w;o.height=rows;x.font=ft;x.textBaseline='alphabetic';x.fillText(t,1,rows*.88);const d=x.getImageData(0,0,w,rows).data;return{w,h:rows,on:(i,j)=>i>=0&&j>=0&&i<w&&j<rows&&d[(j*w+i)*4+3]>110}};
+const BITS=[1,1,0,1,0,1,1,1,0,1];
+const st={k:'laserova',o:{},text:'Abc'};
+const opt=k=>st.o[st.k+k];
+
+/* ================= JEHLIČKOVÁ ================= */
+function jehly(i,p){
+ if(i==4){const n=+opt('n'),m=mask(st.text||'A',n),sz=Math.min(210/n,560/m.w),x0=130,y0=95,col=p*(m.w+3),hx=x0+col*sz;
+  box(80,50,660,330,PA,4,K);for(let j=0;j<14;j++){cir(95,68+j*23,4.5,'#ffdf3d');cir(725,68+j*23,4.5,'#ffdf3d')}
+  for(let a=0;a<col&&a<m.w;a++)for(let b=0;b<n;b++)if(m.on(a,b)&&!(opt('f')=='pin'&&b==(n>>1)))cir(x0+a*sz,y0+b*sz,sz*(n==9?.5:.68),opt('f')=='dry'?'#17140c38':K);
+  box(hx-7,y0-22,50,n*sz+34,DK,8,K);for(let b=0;b<n;b++){const hit=m.on(Math.floor(col),b);cir(hx+6,y0+b*sz,Math.min(5,sz*.4),opt('f')=='pin'&&b==(n>>1)?HOT:hit?'#fff':ST)}
+  arrow(hx+55,y0+n*sz/2,hx+100,y0+n*sz/2);return}
+ const pull=i==0?0:i==1?sm(p*1.3)*.35:i==2?mix(.35,1,sm(p*2.2)):mix(1,0,sm(p*1.4)),on=i==1||i==2,dx=pull*62,broken=opt('f')=='pin',d=broken?0:dx;
+ box(60,90,270,250,SL,14,K);
+ box(98,118,150,54,on?HOT:'#b06a35',6,K);for(let a=0;a<9;a++)poly(0,on?'#ffc9b8':'#e8b48a',3,[108+a*16,120],[104+a*16,170]);
+ box(98,258,150,54,on?HOT:'#b06a35',6,K);for(let a=0;a<9;a++)poly(0,on?'#ffc9b8':'#e8b48a',3,[108+a*16,260],[104+a*16,310]);
+ box(90+d,190,46,50,DK,5,K);
+ {const pts=[];for(let a=0;a<=12;a++)pts.push([136+d+a*(150-d)/12,215+(a%2?15:-15)*(a>0&&a<12)]);poly(0,ST,4,...pts)}
+ box(286,186,14,58,DK,2);
+ box(136+d,209,344,12,'#eef0f2',3,K);
+ box(400,150,44,130,DK,6);box(400,209,44,12,'#eef0f2');
+ if(on)for(let a=0;a<3;a++){c.globalAlpha=.25+.25*Math.sin(p*9+a);cir(172,215,112+a*13,0,HOT,3);c.globalAlpha=1}
+ const hit=cl((d-52)/10),bend=hit*9;
+ const strip=(x,w,f)=>{c.beginPath();c.moveTo(x,40);c.lineTo(x,180);c.quadraticCurveTo(x+bend*2,215,x,250);c.lineTo(x,390);c.lineTo(x+w,390);c.lineTo(x+w,250);c.quadraticCurveTo(x+w+bend*2*(w<12),215,x+w,180);c.lineTo(x+w,40);c.closePath();c.fillStyle=f;c.fill();c.strokeStyle=K;c.lineWidth=2;c.stroke()};
+ roll(655,215,98,'#6b6f75',.6);
+ strip(542,8,PA);strip(550,3,'#3a4a9e');strip(553,6,'#f9e6ee');
+ strip(528,7,opt('f')=='dry'?'#8c8878':K);
+ if((i==2&&hit>.8)||i==3){if(!broken){box(535,205,7,20,opt('f')=='dry'?'#17140c33':K,3);box(556,206,5,18,'#3a4a9e',2)}}
+}
+/* ================= INKOUSTOVÁ ================= */
+function inkoust(i,p){
+ const pz=opt('v')=='piezo',clog=opt('f')=='clog';
+ if(i==5){const m=mask(st.text||'A',24),sz=Math.min(9,500/m.w),x0=140,y0=120,rows=4,t=p*rows*.999,r=Math.floor(t),q=t-r,X=r%2?1-q:q,hx=x0-20+X*(m.w*sz+40);
+  box(80,95,640,310,PA,4,K);
+  for(let b=0;b<24;b++){const br=Math.floor(b/6);if(clog&&b%6==3)continue;for(let a=0;a<m.w;a++)if(m.on(a,b)&&(br<r||(br==r&&(r%2?x0+a*sz>hx:x0+a*sz<hx))||p>=1))cir(x0+a*sz+rnd(a+b*99)*2,y0+b*sz,sz*.52,[CY,MA,a%4<2?CY:MA][Math.floor(rnd(a*3+b*7)*3)])}
+  box(60,34,680,12,ST,6,K);const hy=y0+Math.min(r,3)*6*sz;
+  box(hx-62,20,124,66,DK,8,K);[CY,MA,YE,K].forEach((f,a)=>box(hx-54+a*28,28,24,40,f,3,'#fff'));
+  c.globalAlpha=.5;poly(0,DK,2,[hx,86],[hx,hy]);c.globalAlpha=1;box(hx-10,hy-2,20,6*sz,0,2,HOT);return}
+ const ink=CY;
+ box(120,50,370,226,SL,10,K);
+ box(200,84,200,160,ink);box(400,96,90,42,ink);box(490,40,200,180,'#fff',10,K);
+ const lvl=i==4?p*4:0;box(498,70+lvl,184,142-lvl,ink,6);
+ poly(ink,0,0,[200,243],[400,243],[318,277],[282,277]);
+ box(276,276,48,3,K);box(284,274,32,6,ink);
+ let press=0,bub=0;
+ if(!pz){const hot=i==1?p:i==2?1-p*.4:i==3?.4*(1-p):0;box(232,70,136,14,`rgb(${mix(90,240,hot)},${mix(94,60,hot)},${mix(100,30,hot)})`,3,K);
+  bub=i==1?0:i==2?sm(p):i==3?mix(1,.75,p):i==4?.75*(1-sm(p*1.6)):0;
+  if(i==1)for(let a=0;a<14;a++)cir(238+a*9.5,90,p*p*4*rnd(a+3)+.5,'#fff');
+  if(bub>0){c.save();c.beginPath();c.rect(200,85,200,159);c.clip();c.beginPath();c.ellipse(300,84,92*Math.sqrt(bub),98*bub,0,0,7);c.fillStyle='#eafaff';c.fill();c.strokeStyle='#fff';c.lineWidth=5;c.stroke();c.restore()}
+ }else{const b=i==0?0:i==1?-16*sm(p):i==2?mix(-16,34,sm(p)):i==3?mix(34,26,p):i==4?26*(1-sm(p*1.6)):0;
+  c.beginPath();c.moveTo(200,85);c.quadraticCurveTo(300,85+b*2,400,85);c.lineTo(400,70);c.lineTo(200,70);c.closePath();if(b<0){c.fillStyle=ink;c.beginPath();c.moveTo(200,85);c.quadraticCurveTo(300,85+b*2,400,85);c.closePath()}else c.fillStyle=SL;c.fill();
+  c.beginPath();c.moveTo(200,85);c.quadraticCurveTo(300,85+b*2,400,85);c.strokeStyle=K;c.lineWidth=5;c.stroke();
+  c.beginPath();c.moveTo(225,74+b*.3);c.quadraticCurveTo(300,74+b*1.8,375,74+b*.3);c.strokeStyle='#8d4fc4';c.lineWidth=15;c.lineCap='butt';c.stroke();
+  if(i>0&&i<4){poly(0,HOT,4,[325,40],[312,54],[326,54],[313,68])}}
+ if(clog)box(284,262,32,18,'#0b4a66',3,K);
+ else{
+  if(i==2){const e=sm(p)*36;c.beginPath();c.moveTo(285,279);c.quadraticCurveTo(300,279+e*2,315,279);c.fillStyle=ink;c.fill()}
+  if(i==3){const y=mix(300,383,cl(p*1.25));if(p<.8){poly(ink,0,0,[293,y],[307,y],[300,y-26*(1-p)-14]);cir(300,y,13,ink);if(p>.35)cir(300,y-34,3.5,ink)}}
+  if((i==3&&p>=.8)||i==4)box(268,383,64,9,ink,5)}
+ if(i==4)for(let a=0;a<3;a++){const x=490-((p*2+a/3)%1)*80;arrow(x+8,117,x-10,117,'#fff')}
+ box(80,391,620,16,PA,2,K);
+}
+/* ================= LASEROVÁ ================= */
+const LA=[0,62,118,178,268,340,400],Cx=400,Cy=205,R=95,G=R*Math.PI/180;
+const pt=(s,r)=>{const a=(-55-s)*Math.PI/180;return[Cx+Math.cos(a)*r,Cy+Math.sin(a)*r]};
+function laser(i,p){
+ const L=mix(LA[i],LA[i+1],p),f=opt('f'),py=Cy+R+3,rot=-L*Math.PI/180;
+ const bit=o=>o>=0&&o<50&&BITS[Math.floor(o/5)];
+ const px=o=>Cx+(L-215-o)*G; // místo na papíře
+ // zásobník a vývojka
+ box(100,120,160,175,'#fff',10,K);box(108,165,130,122,'#3b3833',6);for(let a=0;a<46;a++)cir(116+rnd(a)*114,158+rnd(a+60)*22,4,K);
+ roll(281,Cy,21,'#9da3a9',-rot*3);for(let a=0;a<14;a++){const q=a/14*6.28+rot*-3;cir(281+Math.cos(q)*24,Cy+Math.sin(q)*24,3.2,K)}
+ // laser
+ box(150,18,130,62,DK,8,K);cir(258,49,14,SL,K);
+ const lit=f!='laser'&&bit(L-65),lp=pt(65,R);
+ if(lit){poly(0,'#ff4fa0',9,[270,55],lp);poly(0,MA,4,[270,55],lp)}else if(i==1){c.setLineDash([5,9]);poly(0,'#d6006c66',2.5,[270,55],lp);c.setLineDash([])}
+ // válec
+ cir(Cx,Cy,R,'#1d8f86',K,3);cir(Cx,Cy,R-24,'#17756d');cir(Cx,Cy,16,SL,K);
+ for(let a=0;a<3;a++){const q=rot+a*2.094;poly(0,'#0e5a54',6,[Cx+Math.cos(q)*24,Cy+Math.sin(q)*24],[Cx+Math.cos(q)*62,Cy+Math.sin(q)*62])}
+ for(let o=0;o<360;o+=2.5){const s=L-o,was=s>=0;let q=((s%360)+360)%360;const xx=was&&s<360;
+  const charged=xx&&f!='charge'&&s<335&&!(f!='laser'&&bit(o)&&s>=65);
+  if(charged&&o%12.5==0){const w=pt(q,R-12);sign(w[0],w[1],'-','#0a3f8f')}
+  let ton=xx&&s>125&&(f=='charge'||(f!='laser'&&bit(o)));
+  if(ton&&s>215)ton=rnd(o)<.3&&(s<313||f=='clean');
+  if(s>=360&&f=='clean'&&bit(o)&&rnd(o)<.3)ton=1;
+  if(ton){const w=pt(q,R+3);cir(w[0],w[1],3.6,K);const v=pt(q,R+8);if(s<215)cir(v[0],v[1],3,K)}}
+ // nabíjecí válec, stěrka, mazací lampa
+ {const w=pt(0,R+17);roll(w[0],w[1],16,f=='charge'?ST:'#5b8def',-rot*4);if(i==0&&f!='charge')sign(w[0]+22,w[1]-14,'-','#0a3f8f')}
+ {const w=pt(313,R+1),v=pt(309,R+60);poly(0,f=='clean'?'#17140c44':K,6,w,[v[0],v[1]+4]);box(500,Cy-14,80,38,'#fff',5,K);for(let a=0;a<12;a++)if(f!='clean')cir(510+rnd(a+5)*60,Cy+16-rnd(a+9)*8,3.4,K)}
+ {const w=pt(338,R+20);if(i==5){c.globalAlpha=.45;poly('#fff',0,0,w,pt(331,R),pt(345,R));c.globalAlpha=1}cir(w[0],w[1],9,i==5?'#fff':'#ffe98a',K)}
+ // papír
+ const lead=px(-18);if(lead>-10){box(-20,py-3,Math.min(lead,W+20)+20,6,PA,1,K)}
+ roll(Cx,py+25,20,'#e58f7b',rot*4);if(i>=3)sign(Cx+32,py+32,'+',HOT);
+ const fx=535;for(const s of[-1,1])roll(fx,py+s*26,23,s<0&&f!='fuse'?(i>=4?HOT:'#f0967f'):'#a7a099',rot*4*s);
+ const sheet=f=='charge'?[-16,120]:[0,50];
+ for(let o=sheet[0];o<sheet[1];o+=2.5){const x=px(o);if(L-o<215||x>W)continue;if(!(f=='charge'||(f!='laser'&&bit(o))))continue;
+  const fused=x>fx&&f!='fuse';if(fused)box(x-2.6,py-5,5.2,4,K);else{cir(x,py-6,3.4,K);if(rnd(o+4)<.7)cir(x+1,py-11,2.8,K);if(f=='fuse'&&x>fx+14)cir(x+rnd(o)*16,py-14-rnd(o+2)*16,2.4,K)}}
+ arrow(660,py+34,722,py+34);
+}
+/* ================= TERMÁLNÍ ================= */
+const TB=[1,1,1,0,0,1,1,0,1,0,1,1,1,0,1,1];
+function termo(i,p){
+ const v=opt('v'),dead=opt('f')=='dead',sun=opt('f')=='sun',hx=400,y=300,cell=14,tot=TB.length*cell;
+ let d=0,heat=0,cols=[K];
+ if(v=='sub'){d=i==0?0:p*tot;heat=i==0?p:1;cols=[YE,MA,CY]}
+ else{d=i<2?0:i==2?p*cell:mix(cell,tot,i==3?p:1);heat=i==1?p:i==2||i==3?1:0}
+ const cur=cl(Math.floor(d/cell),0,TB.length-1),hot=!dead&&heat*((v=='sub'&&i==4)||TB[cur]||i==1?1:.12)*(i==3&&p>=1?0:1);
+ const gap=i==0?26*(1-sm(p*1.5)):0;
+ // válec a papír
+ roll(hx,y+84,58,'#6b6f75',d/58);
+ const old=v=='direct'&&(i==4||sun)?(i==4?p:1):0;
+ box(-10,y,W+20,25,PA,0,K);
+ if(v=='direct')box(-10,y+1,W+20,11,`rgb(${mix(243,120,old)},${mix(226,110,old)},${mix(190,95,old)})`);
+ if(v=='sub')box(-10,y+1,W+20,11,'#dfeef5');
+ // vytištěné body
+ const passes=v=='sub'?i:1;
+ for(let q=1;q<=passes;q++){const last=q==passes;for(let a=0;a<TB.length;a++){const prog=v=='sub'&&!last?1:cl(v=='sub'?(d-a*cell)/cell:(i<2?0:i==2&&a==0?p:(d-a*cell)/cell));if(!prog||dead)continue;const x=hx+d-a*cell-cell*prog;if(i==1&&v!='sub')continue;
+  if(v=='sub'&&q==4){box(x,y-5,cell*prog,4,'#bfe9ff',0);continue}
+  if(!TB[a])continue;c.globalAlpha=v=='sub'?(.35+.65*rnd(a*q+q))*.75:1;if(v=='sub')c.globalCompositeOperation='multiply';box(x,v=='trans'?y-7:y+1,cell*prog+.5,v=='trans'?8:11,v=='sub'?cols[q-1]:K);c.globalAlpha=1;c.globalCompositeOperation='source-over'}}
+ // páska
+ if(v!='direct'){const yy=y-6-gap;const pan=v=='sub'?[YE,YE,MA,CY,'#cfeeff'][i]:K;
+  roll(190,110,46,pan,d/40);roll(610,110,46,'#d8d2c2',d/40);
+  poly(0,K,9,[150,132],[270,yy],[hx,yy]);poly(0,pan,5,[150,132],[270,yy],[hx,yy]);poly(0,K,8,[hx,yy],[424,yy],[648,136]);poly(0,v=='sub'?pan:'#d8d2c2',4,[hx,yy],[424,yy],[648,136]);
+  if(v=='sub'&&i<4){[YE,MA,CY,'#cfeeff'].forEach((f,a)=>box(20+a*28,20,26,20,f,3,K))}
+ }
+ // hlava
+ const hy=y-(v=='direct'?2:9)-gap;box(hx-62,hy-120,124,92,DK,8,K);poly(ST,K,2.5,[hx-46,hy-28],[hx+46,hy-28],[hx+16,hy-6],[hx-16,hy-6],[hx-46,hy-28]);
+ for(let a=0;a<5;a++)box(hx-48+a*21,hy-112,11,54,'#777c82',2);
+ box(hx-15,hy-7,30,7,dead?'#333':`rgb(${mix(110,240,hot)},${mix(110,60,hot)},${mix(110,30,hot)})`,2,K);
+ if(hot>.3)for(let a=-1;a<2;a++)poly(0,HOT,3,[hx+a*9,y+15],[hx+a*9,y+22]);
+ if(v=='direct'&&(i==4||sun)){const g=sun?1:p;cir(660,90,38,'#fff',HOT,5);for(let a=0;a<10;a++){const q=a*.628;poly(0,HOT,5,[660+Math.cos(q)*50,90+Math.sin(q)*50],[660+Math.cos(q)*(58+g*10),90+Math.sin(q)*(58+g*10)])}for(let a=0;a<4;a++)arrow(600+a*38,160,590+a*38,160+g*100+12,HOT)}
+ if(i>=(v=='sub'?1:3)&&!(v=='direct'&&i==4))arrow(660,y+56,722,y+56);
+}
+/* ================= 3D ================= */
+const prof=t=>t<.16?74:t<.26?mix(74,46,(t-.16)/.1):t<.68?mix(46,40,(t-.26)/.42):t<.82?mix(40,68,(t-.68)/.14):68; // půlšířka věže
+const LH={'a':44,'b':22,'c':14};
+function tri(i,p){
+ const sla=opt('v')=='sla',n=LH[opt('l')],HT=210,h=HT/n,bad=opt('f')=='bad',X=390;
+ const shape=(x,y0,dir,cnt,col,part=1)=>{for(let a=0;a<cnt;a++){const w=prof((a+.5)/n),last=a==cnt-1,ww=last?w*2*part:w*2,y=dir>0?y0-(a+1)*h:y0+a*h,war=bad&&!sla?Math.max(0,1-a/n*2):0;
+   if(war){c.beginPath();c.moveTo(x-w,y-war*12);c.quadraticCurveTo(x,y+war*8,x-w+ww,y-(last&&part<1?0:war*12));c.lineWidth=Math.max(2,h-.8);c.lineCap='round';c.strokeStyle=col;c.stroke()}
+   else box(x-w,y+.4,ww,h-.8,col,sla?0:Math.min(h/2.2,6));}};
+ 
+ if(i==0){const top=70;
+  c.beginPath();for(let a=0;a<=60;a++)c.lineTo(230-prof(a/60),top+HT+30-a/60*HT);for(let a=60;a>=0;a--)c.lineTo(230+prof(a/60),top+HT+30-a/60*HT);c.closePath();c.fillStyle='#fff';c.fill();c.strokeStyle=K;c.lineWidth=3;c.stroke();
+  arrow(345,205,415,205);const m=Math.ceil(p*n);shape(550,top+HT+30,1,m,MA);if(m<n)poly(0,HOT,3,[450,top+HT+30-m*h],[650,top+HT+30-m*h]);return}
+ if(!sla){
+  const by=360,cnt=i<2?0:i==2?1:i==3?1+Math.floor(p*(n-1)*.9999):n,f=i==3?(p*(n-1))%1:p,part=i==2?p:i==3?f:1,cn=i==3?Math.min(n,cnt+1):cnt;
+  box(120,by,540,18,i>=1&&i<4?HOT:ST,4,K);box(150,by+18,480,20,DK,4);
+  if(cn){shape(X,by,1,cn,MA,i==4||(i==3&&p>=1)?1:part)}
+  const w=cn?prof((cn-.5)/n):0,nx=i<2?X:i==4?mix(X+w,640,sm(p)):X-w+2*w*(p>=1?1:part),ny=i<2?by-70:i==4?mix(by-HT-6,70+HT*.1,p)+0:by-cn*h+h*.2-2,yy=Math.max(ny,60);
+  roll(90,80,52,MA,-(i+p)*2);poly(0,MA,5,[128,44],[nx,yy-60<14?14:yy-88],[nx,yy-40]);
+  const hh=i==1?p:i>1?1:0;box(nx-26,yy-74,52,34,SL,4,K);box(nx-21,yy-40,42,24,`rgb(${mix(140,232,hh)},${mix(140,56,hh)},${mix(140,27,hh)})`,3,K);poly('#c98b2b',K,2,[nx-16,yy-16],[nx+16,yy-16],[nx+4,yy],[nx-4,yy],[nx-16,yy-16]);
+  return}
+ // SLA
+ const vy=300,cnt=i<2?0:i==2?1:n,done=i==3?Math.max(1,Math.ceil(p*n)):cnt,ph=i==3?(p*n)%1:0,max=bad?Math.min(done,Math.ceil(n*.2)):done;
+ if(i==4){const q=p<.5;box(140,120,210,266,'#fff',8,K);box(144,146,202,236,'#cdebf7',4);box(460,120,210,266,'#fff',8,K);for(const s of[470,652])box(s,140,8,226,q?ST:'#8a4dff',3);
+  const x=q?245:565,yy=mix(370,366,p);shape(x,yy+(q?Math.sin(p*25)*5:0),1,bad?Math.ceil(n*.2):n,CY);if(!q)for(let a=0;a<4;a++){arrow(481,175+a*50,493,175+a*50,'#8a4dff');arrow(649,175+a*50,637,175+a*50,'#8a4dff')}return}
+ const lift=i==1?mix(-90,0,sm(p)):i==3&&p<1?Math.sin(ph*Math.PI)*-22:0,bot=vy-2+lift,py=bot-Math.max(1,done)*h*1+ (i==1?h:0);
+ box(180,vy-90,420,98,'#fff');
+ box(X-105,py-34,210,30,ST,4,K);box(X-14,-10,28,Math.max(0,py-24),SL,0,K);
+ if(i>=2)shape(X,py-4,-1,max,CY);
+ if(bad&&i==3&&done>max)for(let a=0;a<6;a++)box(X-60+a*20,vy-3-rnd(a)*5,18,4,CY,1);
+ c.globalAlpha=.5;box(184,vy-46,412,50,CY);c.globalAlpha=1;poly(0,K,4,[180,vy-90],[180,vy+8],[600,vy+8],[600,vy-90]);
+ box(230,vy+20,320,12,'#2b2b33',2,K);const li=(i==2&&p>.15&&p<.9)||(i==3&&p<1&&(ph<.1||ph>.9)),ww=prof((done-.5)/n);
+ box(X-ww,vy+20,ww*2,12,li?'#d9c6ff':'#5a5a66');box(230,vy+80,320,26,li?'#8a4dff':DK,4,K);
+ if(li){box(X-ww,vy+32,ww*2,48,'#cdb3ff')}
+}
+/* ================= DATA ================= */
+const none=['','Vše funguje'];
+const P={
+jehlickova:{n:'Jehličková',f:jehly,opts:[['n','Počet jehel v hlavě',[['9','9 jehel'],['24','24 jehel']]],['f','Závada',[none,['pin','Nefunkční jehla'],['dry','Vyschlá páska']]]],
+ steps:()=>[
+ ['Jehla čeká','V tiskové hlavě je pod sebou 9 nebo 24 tenkých ocelových jehel a každá má vlastní elektromagnet. Pružina drží jehlu zasunutou. Mezi hlavou a papírem je páska napuštěná barvou.',3,[['Elektromagnet',170,50,170,130],['Jehla',375,320,375,216],['Barvicí páska',470,390,530,340]]],
+ ['Cívkou projde proud','Řídicí elektronika pustí proud do cívky té jehly, která má udělat tečku. Magnetické pole začne přitahovat kotvu a stlačuje pružinu.',3,[['Kotva',90,375,115+20,236],['Pružina',300,50,230,206]]],
+ ['Úder přes pásku','Jehla vyletí, narazí do pásky a přitlačí ji na papír opřený o válec. Na papíře zůstane tečka. Úder projde i průpisovým papírem na druhý list.',4,[['Válec',655,60,655,140],['Papír a kopie pod ním',600,392,552,350]]],
+ ['Návrat','Proud se vypne, pole zmizí a pružina vrátí jehlu zpět. Páska se mezitím kousek posune, aby další úder trafil čerstvou barvu.',3,[['Tečka',470,120,538,212],['Pružina',300,50,230,206]]],
+ ['Znak po sloupcích','Hlava jede vodorovně a v každém sloupci udeří jen ty jehly, které jsou potřeba. Takhle vznikne písmeno z teček. Po dokončení řádku válec posune papír.',7,[]]],
+ note:{pin:'Jehla se nevysune, takže jí odpovídající řádek teček chybí v celém textu. Výsledkem je tenká vodorovná bílá čára.',dry:'Tisk je bledý, ale jehly dál tlučou. Průpisová kopie proto může být čitelnější než originál.'},
+ cap:()=>`Znak se skládá z ${opt('n')} řad teček. ${opt('n')=='9'?'Zkus 24 jehel, hrany se vyhladí.':'Víc jehel znamená jemnější písmo.'}`},
+inkoustova:{n:'Inkoustová',f:inkoust,opts:[['v','Jak se kapka vystřelí',[['termo','Teplem (bublina)'],['piezo','Piezo krystalem']]],['f','Závada',[none,['clog','Ucpané trysky']]]],
+ steps:()=>{const z=opt('v')=='piezo';return[
+ ['Komůrka je plná','Tisková hlava má mnoho mikroskopických trysek, tady je řez jednou z nich. Inkoust přiteče z cartridge a v trysce ho drží povrchové napětí, takže sám nevyteče. Ústí trysky má průměr jen kolem 10 µm.',3,[['Cartridge',590,250,590,190],['Tryska',160,330,290,278]]],
+ z?['Krystal nasaje inkoust','Piezoelektrický krystal po přivedení napětí změní tvar. V tomto kroku membránu nadzvedne a komůrka si nasaje trochu inkoustu navíc.',3,[['Piezo krystal',150,28,240,74],['Napětí',430,28,325,48]]]:['Tělísko se rozpálí','Maličkým topným tělískem projde zhruba na 1 µs proud. Tenká vrstva inkoustu u něj se ohřeje až asi na 300 °C, tedy vysoko nad bod varu.',3,[['Topné tělísko',300,28,300,74]]],
+ z?['Krystal zatlačí','Napětí se změní, krystal se prohne dolů a zmenší objem komůrky. Tlak vytlačuje inkoust ven tryskou. Nic se přitom nevaří.',3,[['Prohnutá membrána',160,28,262,104]]]:['Vznikne bublina','Inkoust u tělíska se téměř výbušně změní v páru. Bublina prudce roste, stlačí zbytek inkoustu a ten se začne tlačit ven tryskou.',3,[['Bublina páry',150,200,260,130]]],
+ ['Kapka letí na papír','Z trysky se odtrhne kapka o objemu zhruba 1 až 5 pikolitrů. Letí rychlostí 5 až 10 m/s na papír vzdálený asi milimetr.',4,[['Kapka',160,330,290,350],['Papír',620,350,620,394]]],
+ [z?'Komůrka se doplní':'Bublina zmizí',(z?'Krystal se vrátí do původního tvaru':'Tělísko i pára vychladnou a bublina se zhroutí')+'. Povrchové napětí natáhne z cartridge nový inkoust a tryska je připravená na další kapku.',3,[['Nový inkoust',590,250,460,117]]],
+ ['Obraz z barevných teček','Hlava jezdí ze strany na stranu a papír se po pruzích posouvá. Barvy vznikají z teček azurové, purpurové, žluté a černé (CMYK). Oko je z dálky spojí do jednoho odstínu.',8,[]]]},
+ note:{clog:'Zaschlý inkoust tryskou neprojde, v obraze chybí celé vodorovné proužky. Pomáhá čisticí cyklus. Stává se to hlavně, když tiskárna dlouho stojí.'},
+ cap:()=>'Zblízka jsou vidět jednotlivé azurové a purpurové tečky, z dálky oko vidí fialovou.'},
+laserova:{n:'Laserová',f:laser,opts:[['f','Závada',[none,['charge','Válec se nenabije'],['laser','Laser nesvítí'],['fuse','Studená pec'],['clean','Nečistí se válec']]]],
+ steps:()=>[
+ ['Nabití válce','Nabíjecí válec dá povrchu světlocitlivého válce rovnoměrný záporný náboj, řádově stovky voltů (třeba −900 V). Ve tmě si válec náboj udrží.',4,[['Nabíjecí válec',640,40,474,113],['Světlocitlivý válec',590,370,420,240]]],
+ ['Osvit laserem','Laser se přes otáčivé zrcadlo rozmítá po řádcích. Kde má být černá, tam svítí. Osvícené místo začne vést a jeho náboj zmizí. Vznikne neviditelný (latentní) obraz z míst bez náboje.',5,[['Laser a zrcadlo',430,30,262,49],['Místo bez náboje',90,360,325,150]]],
+ ['Vyvolání tonerem','Toner je jemný prášek z pryskyřice a barviva, taky záporně nabitý. Nabitá místa válce ho odpuzují, na osvícená se přichytí. Z neviditelného obrazu je viditelný.',5,[['Toner',90,90,170,180],['Vývojový válec',170,350,281,224]]],
+ ['Přenos na papír','Pod papírem je přenosový válec s kladným nábojem. Ten je silnější než přitažlivost světlocitlivého válce a stáhne toner na papír.',5,[['Přenosový válec (+)',230,395,392,330],['Papír',690,250,440,308]]],
+ ['Zapečení','Na papíře zatím leží jen volný prášek. Horký válec s teplotou kolem 200 °C ho roztaví a přítlačný válec zalisuje do vláken. Proto jde papír z tiskárny teplý.',5,[['Horký válec',690,190,545,272],['Přítlačný válec',640,405,542,336]]],
+ ['Čištění','Stěrka seškrábne zbylý toner a světlo smaže zbytky náboje. Válec je prázdný a může se nabít na další otáčku. Ve skutečnosti běží všech šest kroků najednou.',5,[['Stěrka',690,150,512,195],['Mazací lampa',640,50,499,143]]]],
+ note:{charge:'Bez náboje nemá toner co odpuzovat a chytí se všude. Vyjede černá stránka.',laser:'Válec zůstane celý nabitý, toner se nikde nechytí a vyjede prázdný papír.',fuse:'Obraz vypadá v pořádku, ale toner jen leží na papíře. Stačí přejet prstem a rozmaže se.',clean:'Zbytky toneru se při další otáčce obtisknou znovu, na papíře je „duch“ předchozího obrazu.'},
+ cap:()=>'Ostré hrany bez rozpíjení, protože toner je suchý. Barevná laserovka opakuje postup čtyřikrát, pro C, M, Y a K.'},
+termalni:{n:'Termální',f:termo,opts:[['v','Druh termotisku',[['direct','Přímý'],['trans','Termotransfer'],['sub','Sublimační']]],['f','Závada',[none,['dead','Spálený bod hlavy'],['sun','Horko a slunce']]]],
+ steps:()=>{const v=opt('v');return v=='direct'?[
+ ['Papír pod hlavou','Papír má na povrchu vrstvu citlivou na teplo. Válec ho přitiskne k tiskové hlavě, ve které je řada drobných topných bodů. Žádný inkoust ani toner tu není.',3,[['Tisková hlava',180,120,345,190],['Citlivá vrstva',160,250,200,302]]],
+ ['Ohřev bodu','Elektronika zahřeje jen ty body, pod kterými má být černá. Ostatní zůstanou chladné.',3,[['Topný bod',560,220,412,294]]],
+ ['Vrstva zčerná','Teplo spustí v citlivé vrstvě chemickou reakci a místo pod bodem ztmavne. Barva tedy byla v papíře celou dobu.',3,[['Tmavý bod',560,220,406,302]]],
+ ['Řádek po řádku','Válec posouvá papír a hlava tiskne vždy celý řádek naráz. Sama se nehýbe, proto je tiskárna tichá, rychlá a jednoduchá.',6,[['Válec posouvá papír',190,390,360,370]]],
+ ['Účtenka časem zmizí','Vrstva zůstává citlivá i po tisku. Teplem a světlem papír tmavne, písmo bledne a kontrast mizí. Důležitou účtenku si proto vyfoť nebo okopíruj.',4,[['Tmavnoucí papír',180,240,240,303]]]]
+ :v=='trans'?[
+ ['Páska a papír','Mezi hlavou a obyčejným papírem nebo štítkem je páska potažená voskem nebo pryskyřicí. Válec je přitiskne k sobě.',3,[['Páska s barvou',330,50,205,90],['Použitá páska',690,215,612,130]]],
+ ['Barva se roztaví','Topný bod se zahřeje a barevná vrstva na pásce pod ním změkne.',3,[['Topný bod',570,230,412,288]]],
+ ['Přilnutí a oddělení','Roztavený vosk přilne k papíru. Páska se odtrhne a barva na papíře zůstane.',3,[['Barva na papíře',220,380,404,300]]],
+ ['Řádek po řádku','Papír a páska se posouvají společně. Tisk drží mnohem déle než přímý termotisk, hodí se na štítky do skladu. Na použité pásce ale zůstává otisk toho, co se tisklo.',6,[['Použitá páska',690,215,612,130]]]]
+ :[
+ ['Páska s barvivy','Páska má za sebou žluté, purpurové a azurové pole a nakonec průhlednou ochrannou vrstvu. Hlava ji přitiskne na speciální papír a zahřeje se.',3,[['Pole pásky',240,62,100,38],['Speciální papír',160,390,200,308]]],
+ ['Žlutý průchod','Teplo uvolní barvivo a to pronikne (difunduje) do vrstvy papíru. Čím vyšší teplota, tím víc barviva a sytější bod. Hlava umí 256 úrovní.',4,[['Žlutá',190,215,250,265]]],
+ ['Purpurový průchod','Papír se vrátí na začátek a jede znovu, tentokrát pod purpurovým polem. Musí sedět přesně na předchozí barvu.',4,[['Purpurová',190,215,250,265]]],
+ ['Azurový průchod','Třetí průchod doplní azurovou. Barvy se v papíře prolnou a vznikne plynulý odstín bez rastru, podobně jako u klasické fotky.',4,[['Azurová',190,215,250,265]]],
+ ['Ochranná vrstva','Poslední pole přenese průhledný film. Chrání fotku před vlhkostí a vzduchem.',4,[['Průhledný film',190,215,250,265]]]]},
+ note:{dead:'Bod hlavy nehřeje a v daném místě se netiskne nic. Protože hlava stojí a papír jede, vznikne svislá bílá čára po celé délce.',sun:()=>opt('v')=='direct'?'Celý papír ztmavne, protože citlivá vrstva reaguje na jakékoli teplo.':'Tady se nic nestane. Papír sám na teplo nereaguje, citlivý je jen papír pro přímý termotisk.'},
+ cap:()=>opt('v')=='sub'?'Plynulé přechody bez viditelných teček.':'Obraz z hranatých bodů, velikost určuje hustota topných bodů v hlavě.'},
+'3d':{n:'3D tisk',f:tri,opts:[['v','Technologie',[['fdm','FDM (struna)'],['sla','SLA/MSLA (pryskyřice)']]],['l','Výška vrstvy',[['a','Jemná'],['b','Střední'],['c','Hrubá']]],['f','Závada',[none,['bad','']]]],
+ steps:()=>opt('v')=='fdm'?[
+ ['Slicer rozřeže model','Model (třeba STL nebo 3MF) rozdělí program zvaný slicer na vodorovné vrstvy. Výsledkem je G-code, tedy seznam pohybů a teplot pro tiskárnu.',5,[['Model',120,45,200,130],['Vrstvy',690,45,590,160]]],
+ ['Nahřátí','Tryska se u materiálu PLA ohřeje asi na 215 °C, podložka na 60 °C. Teplá podložka pomáhá, aby se první vrstva neodlepila.',3,[['Tryska',560,220,402,282],['Vyhřívaná podložka',250,330,250,362],['Struna (filament)',240,150,120,110]]],
+ ['První vrstva','Motorek tlačí strunu do trysky, plast se roztaví a tryska ho pokládá na podložku. Na první vrstvě stojí celý výtisk, proto se jí věnuje nejvíc péče.',4,[['První vrstva',600,310,430,354]]],
+ ['Vrstva po vrstvě','Tryska obkreslí tvar vrstvy, posune se výš a pokračuje. Nový plast se nataví na předchozí vrstvu. Části, které by visely ve vzduchu, potřebují podpěry.',9,[]],
+ ['Chladnutí','Po vychladnutí se výtisk sundá z podložky a odstraní se podpěry. Mezi vrstvami je nejslabší, na to se myslí už při natočení modelu.',3,[['Viditelné vrstvy',200,240,352,270]]]]
+ :[
+ ['Slicer rozřeže model','I tady program rozdělí model na vrstvy. Každá vrstva je tentokrát černobílý obrázek, který určí, kde se bude svítit.',5,[['Model',120,45,200,130],['Vrstvy',690,45,590,160]]],
+ ['Platforma se ponoří','Ve vaničce s průhledným dnem je tekutá pryskyřice, která tvrdne UV světlem. Platforma sjede tak nízko, že pod ní zbude jen tenká vrstvička.',4,[['Platforma',620,170,480,235],['Tekutá pryskyřice',150,220,215,275]]],
+ ['Osvit celé vrstvy','UV světlo projde displejem (maskou) jen tam, kde má být materiál. Pryskyřice v těch místech ztuhne, celá vrstva naráz.',4,[['Displej jako maska',660,300,540,326],['UV světlo',150,370,240,392]]],
+ ['Odlepit a znovu','Vrstva se odlepí ode dna, podteče pod ni čerstvá pryskyřice a svítí se znovu. Výtisk roste hlavou dolů a vytahuje se z vaničky.',9,[]],
+ ['Mytí a dotvrzení','Výtisk se omyje od tekuté pryskyřice v izopropylalkoholu a dotvrdí pod UV světlem. Neztuhlá pryskyřice dráždí kůži, pracuje se v rukavicích.',5,[['Izopropylalkohol',245,55,245,135],['UV komora',565,55,565,130]]]],
+ fl:()=>opt('v')=='fdm'?'Zkroucené rohy':'Krátký osvit',
+ note:{bad:()=>opt('v')=='fdm'?'Plast se při chladnutí smršťuje. Když první vrstva špatně drží nebo je podložka studená, rohy se zvednou.':'Vrstvy nestihnou ztuhnout, nespojí se s předchozími a zůstanou ležet na dně vaničky.'},
+ cap:()=>'Hrubší vrstva znamená rychlejší tisk, ale na šikmých plochách jsou víc vidět schody. '+(opt('v')=='fdm'?'U FDM bývá vrstva desetiny milimetru, vrstvy jsou tu zvětšené.':'U pryskyřice bývá vrstva 0,025 až 0,1 mm, tady je zvětšená.')}};
+const T=[['Jehličková','jehlickova','Páska s barvou, úder jehly','Průpisové kopie, levný provoz, odolnost','Hluk, nízké rozlišení (zhruba do 240 dpi)','Dodací listy, sklady, vícevrstvé formuláře'],
+['Inkoustová','inkoustova','Tekutý inkoust','Levné pořízení, dobré fotky a barvy','Trysky zasychají, dražší inkoust, tisk se může rozpít','Domácnost, fotky, velkoformátové plotry'],
+['Laserová','laserova','Toner (prášek)','Rychlost, ostrý text, levná stránka, toner nezasychá','Dražší pořízení, barevné fotky slabší, spotřeba při zahřívání','Kanceláře, školy'],
+['Termální','termalni','Citlivý papír, nebo páska','Málo pohyblivých dílů, tichý chod; sublimace má plynulé tóny','Přímý termotisk bledne; páska i speciální papír něco stojí','Účtenky, štítky, karty, malé fotky'],
+['3D tisk','3d','Struna plastu, nebo pryskyřice','Skutečný předmět bez formy, i složité tvary','Pomalý, viditelné vrstvy, často nutné dokončení','Prototypy, náhradní díly, modely']];
+/* ================= VÝSLEDEK POD LUPOU ================= */
+function lens(){const e=$('lens'),w=e.clientWidth,h=Math.round(w*.52),r=devicePixelRatio||1;e.width=w*r;e.height=h*r;e.style.height=h+'px';const x=e.getContext('2d');x.scale(r,r);
+ const t=st.text||' ',k=st.k,f=opt('f'),v=opt('v');x.fillStyle='#fff';x.fillRect(0,0,w,h);
+ const dot=(a,b,q,s)=>{x.fillStyle=s;x.beginPath();x.arc(a,b,q,0,7);x.fill()};
+ if(k=='3d'){const n=LH[opt('l')],bh=h*.8,lh=bh/n,s=bh/210*1.05,sl=v=='sla',m=f&&sl?Math.ceil(n*.2):n;for(let a=0;a<m;a++){const q=prof((a+.5)/n)*s*1.5,y=h*.9-(a+1)*lh,wr=f&&!sl?Math.max(0,1-a/n*2)*h*.05:0;x.strokeStyle=x.fillStyle=sl?CY:MA;if(wr){x.lineWidth=lh*.85;x.lineCap='round';x.beginPath();x.moveTo(w/2-q,y+lh/2-wr);x.quadraticCurveTo(w/2,y+lh/2+wr*.6,w/2+q,y+lh/2-wr);x.stroke()}else{x.beginPath();x.roundRect(w/2-q,y+lh*.06,q*2,lh*.88,sl?0:lh*.42);x.fill()}x.fillStyle='#ffffff40';if(!wr)x.fillRect(w/2-q*.8,y+lh*.15,q*.35,lh*.55)}x.fillStyle='#8b8f94';x.fillRect(w*.12,h*.9,w*.76,5);return}
+ const rows=k=='jehlickova'?+opt('n'):k=='inkoustova'?44:k=='laserova'?90:v=='sub'?90:v=='trans'?60:44,m=mask(t,rows),z=Math.min(h*.78/rows,w*.88/m.w),x0=(w-m.w*z)/2,y0=(h-rows*z)/2;
+ if(k=='laserova'&&f=='charge'){x.fillStyle='#1f1c17';x.fillRect(0,0,w,h);for(let a=0;a<160;a++)dot(rnd(a)*w,rnd(a+300)*h,.8,'#6b665a');return}
+ if(k=='termalni'&&v=='direct'){x.fillStyle=f=='sun'?'#777064':'#fbf6e8';x.fillRect(0,0,w,h)}
+ for(let b=0;b<rows;b++)for(let a=0;a<m.w;a++){if(!m.on(a,b))continue;const X=x0+a*z+z/2,Y=y0+b*z+z/2;
+  if(k=='jehlickova'){if(f=='pin'&&b==rows>>1)continue;dot(X,Y,z*(rows==9?.5:.66),f=='dry'?'#17140c2e':'#25221c')}
+  else if(k=='inkoustova'){if(f&&b%11>8)continue;const q=rnd(a*7+b*131);x.globalCompositeOperation='multiply';dot(X+(q-.5)*z*.7,Y+(rnd(a+b*17)-.5)*z*.7,z*.56,q<.5?'#35bdec':'#e8429a');x.globalCompositeOperation='source-over'}
+  else if(k=='laserova'){if(f=='laser')continue;x.fillStyle=K;x.fillRect(X-z/2,Y-z/2,z+1,z+1);if(f=='fuse'&&rnd(a+b*77)<.35)dot(X+rnd(a*3+b)*w*.09,Y+rnd(a+b*5)*z*2,z*.4,'#17140c55');if(f=='clean'&&rnd(a*3+b*9)<.3)dot(X+w*.045,Y+h*.1,z*.5,'#17140c70')}
+  else{if(f=='dead'&&a==Math.round(m.w*.28))continue;x.fillStyle=v=='sub'?`hsl(${mix(195,330,a/m.w)} 85% ${mix(62,38,b/rows)}%)`:v=='trans'?'#111':f=='sun'?'#3f3a31':'#2c2924';x.fillRect(X-z/2,Y-z/2,v=='direct'?z*.93:z+1,v=='direct'?z*.93:z+1)}}
+ if(f=='dead'){x.fillStyle=v=='direct'?'#fbf6e8':'#fff';x.fillRect(x0+Math.round(m.w*.28)*z,0,Math.max(z,3),h)}
+ if(k=='laserova'&&f!='laser')for(let a=0;a<30;a++)dot(rnd(a+9)*w,rnd(a+90)*h,.6,'#17140c88')}
+/* ================= OVLÁDÁNÍ ================= */
+for(const k in P)for(const[o,,l]of P[k].opts)st.o[k+o]=l[0][0];st.o['3dl']='b';
+let g=0,run=false,stop=0,last=0,raf=0;
+const N=()=>P[st.k].steps(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let shown='';
+function draw(){const s=N(),w=cv.clientWidth,r=Math.min(2,devicePixelRatio||1),h=w*H/W;if(cv.width!=Math.round(w*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);cv.style.height=h+'px'}
+ S=w/W;c.setTransform(S*r,0,0,S*r,0,0);c.clearRect(0,0,W,H);
+ const i=Math.min(s.length-1,g>0&&g==stop&&Number.isInteger(g)?g-1:Math.floor(g)),p=cl(g-i);
+ c.save();P[st.k].f(i,p);c.restore();for(const l of s[i][3])lab(...l);
+ $('seek').value=g;const key=st.k+i+s[i][0];if(key!=shown){shown=key;$('st').textContent=s[i][0];$('sp').textContent=s[i][1];cv.setAttribute('aria-label',P[st.k].n+', '+s[i][0]+': '+s[i][1]);[...$('steps').querySelectorAll('button')].forEach((b,a)=>a==i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))}
+ $('play').textContent=run?'Pauza':g>=s.length?'Od začátku':'Přehrát';return i}
+function tick(t){raf=0;if(!run)return;const s=N(),i=Math.min(s.length-1,Math.floor(g)),dt=cl((t-last)/1000,0,.05);last=t;g+=dt/s[i][2];if(g>=stop){g=stop;run=false}draw();if(run)raf=requestAnimationFrame(tick)}
+function go(to){stop=to;run=true;last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);draw()}
+function step(i){i=cl(i,0,N().length-1);if(calm){g=stop=i+1;run=false;draw()}else{g=i;go(i+1)}}
+const cur=()=>Math.min(N().length-1,g>0&&g==stop&&Number.isInteger(g)?g-1:Math.floor(g));
+function opts(){$('opts').innerHTML=P[st.k].opts.map(([o,t,l])=>`<fieldset><legend>${t}</legend><div class="seg">${l.map(([v,n])=>`<button data-o="${o}" data-v="${v}" aria-pressed="${st.o[st.k+o]==v}">${n||P[st.k].fl()}</button>`).join('')}</div></fieldset>`).join('');
+ const n=P[st.k].note[opt('f')];$('note').textContent=n?typeof n=='function'?n():n:'';$('textbox').hidden=st.k=='3d';$('cap').textContent=P[st.k].cap();$('lens').setAttribute('aria-label','Zvětšený výsledek tisku, '+P[st.k].n);lens();
+ $('steps').innerHTML=N().map((s,i)=>`<li><button data-i="${i}">${i+1}. ${s[0]}</button></li>`).join('');$('seek').max=N().length;shown=''}
+function pick(k,auto=true){st.k=k;[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));$('tb').innerHTML=T.map(t=>`<tr class="${t[1]==k?'on':''}"><td>${t[0]}</td>${t.slice(2).map((x,i)=>`<td data-l="${['Barvivo','Výhody','Nevýhody','Použití'][i]}">${x}</td>`).join('')}</tr>`).join('');
+ opts();g=0;run=false;if(auto&&!calm)go(N().length);else{g=stop=calm?1:0;draw()}}
+$('tabs').innerHTML=Object.keys(P).map(k=>`<button data-k="${k}">${P[k].n}</button>`).join('');
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){history.replaceState(null,'','#'+k);pick(k)}};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b)step(+b.dataset.i)};
+$('prev').onclick=()=>step(cur()-1);$('next').onclick=()=>step(cur()+1);
+$('play').onclick=()=>{if(run){run=false;draw()}else{if(g>=N().length)g=0;go(N().length)}};
+$('seek').oninput=e=>{run=false;stop=0;g=+e.target.value;if(g>=N().length)stop=g;draw()};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{o,v}=b.dataset;st.o[st.k+o]=v;opts();$('opts').querySelector(`[data-o="${o}"][data-v="${v}"]`).focus();if(o=='v')calm?step(0):(g=0,go(N().length));else if(o=='f'&&v&&!calm&&!run){g=0;go(N().length)}else draw()};
+$('text').oninput=e=>{st.text=e.target.value;lens();draw()};
+const hash=()=>{const k=location.hash.slice(1);return P[k]?k:''};
+addEventListener('hashchange',()=>{if(hash()&&hash()!=st.k)pick(hash())});
+const ro=new ResizeObserver(()=>{draw();lens()});
+if(document.documentElement.classList.contains('embed'))document.querySelectorAll('a[href]').forEach(a=>a.removeAttribute('href'));
+pick(hash()||st.k);ro.observe(cv);
+}</script></body></html>

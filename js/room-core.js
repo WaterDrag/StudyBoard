@@ -77,6 +77,7 @@ function openModal(id) {
 function closeModal(id) {
   const el = document.getElementById(id);
   if (!el) return;
+  if (id === 'noteDetailModal') window.SBSims?.stop();
   el.classList.remove('open');
   el.style.zIndex = '';
   if (!document.querySelector('.modal-overlay.open')) MODAL_Z = 0;

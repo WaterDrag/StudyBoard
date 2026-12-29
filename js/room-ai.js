@@ -14,7 +14,7 @@ let AI_JOB = { status: 'idle', done: 0, total: 0, cards: [], message: '' };
 // contain them; images/formatting are irrelevant for text-based extraction.
 function noteToPlainText(note) {
   const pages = Array.isArray(note.pages) ? note.pages : [];
-  if (note.contentType !== 'html' && !pages.length) return (note.content || '').trim();
+  if (note.contentType !== 'html' && !pages.length) return SBSims.plain(note.content).trim();
   const d = document.createElement('div');
   d.innerHTML = sbSafeHtml(note.content);
   // A guide keeps its text in chapters — fold them in, so search, AI cards
@@ -36,7 +36,7 @@ function noteToPlainText(note) {
   // only runs of spaces INSIDE a line get collapsed.
   d.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
   d.querySelectorAll('div, p, li, h1, h2, h3, h4, pre, blockquote').forEach(b => b.append('\n'));
-  return (d.textContent || '')
+  return SBSims.plain(d.textContent)
     .replace(/\u00a0/g, ' ')            // &nbsp; — how contenteditable stores indents
     .replace(/(\S)[^\S\n]{2,}/g, '$1 ') // squeeze mid-line runs, keep indentation
     .replace(/[^\S\n]+$/gm, '')         // trailing spaces
