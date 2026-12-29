@@ -1194,7 +1194,7 @@ textarea.input { resize: vertical; min-height: 100px; line-height: 1.55; }
   box-shadow: var(--shadow);
 }
 .zoom-ctl .icon-btn { width: 32px; height: 32px; }
-.zoom-ctl #gridBtn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.zoom-ctl :is(#gridBtn, #connShowBtn).on { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 /* Mřížka: síť teček na samotné nástěnce (zvětšuje se s ní a sedí na souřadnicích poznámek).
    Výchozí mřížka obrazovky, která se s poznámkami nekryje, se mezitím schová. */
 body.board-snap #board {
@@ -2619,6 +2619,11 @@ body.board-locked .note[data-touch-draggable="true"] { touch-action: pan-x pan-y
   filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
   pointer-events: none;
 }
+/* Provázky ukáže režim propojování (u prohlížeče tlačítko Propojení), jinak jen u poznámky pod myší nebo vybrané */
+.conn-group { opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.conn-group.near { opacity: .55; visibility: visible; }
+:is(.connect-mode, .show-conns) .conn-group { opacity: 1; visibility: visible; }
+.board:not(.connect-mode) .conn-color { display: none; }
 .conn-del-bg {
   fill: #1e1e2e;
   stroke: #c0392b;
@@ -2650,6 +2655,7 @@ body.board-locked .note[data-touch-draggable="true"] { touch-action: pan-x pan-y
   box-shadow: 0 4px 20px rgba(192,57,43,0.25);
 }
 .connect-hint.visible { display: flex; }
+body:has(.connect-hint.visible) .toast-wrap { bottom: 92px; }   /* hlášky nad lištou režimu, ne přes ni */
 .btn-active {
   background: rgba(192,57,43,0.18) !important;
   color: #fca5a5 !important;

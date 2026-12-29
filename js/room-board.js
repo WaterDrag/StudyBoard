@@ -8,10 +8,19 @@ function setupConnections() {
   svg.id = 'connSvg';
   svg.setAttribute('class', 'conn-svg');
   document.getElementById('board').prepend(svg);
+  setupConnVisibility();
 
   const btn = document.getElementById('connectBtn');
   if (MY_ROLE === 'viewer') {
     btn.style.display = 'none';
+    // Prohlížeč režim propojování nemá, provázky si jen zapne a vypne
+    const show = document.getElementById('connShowBtn');
+    show.style.display = '';
+    show.addEventListener('click', () => {
+      const on = document.getElementById('board').classList.toggle('show-conns');
+      show.classList.toggle('on', on);
+      show.setAttribute('aria-pressed', on);
+    });
   } else {
     btn.addEventListener('click', () => CONNECT_MODE ? exitConnectMode() : enterConnectMode());
   }
@@ -19,7 +28,11 @@ function setupConnections() {
   document.getElementById('connectCancel').addEventListener('click', exitConnectMode);
   document.getElementById('connectColorPicker').addEventListener('input', e => { CONNECT_COLOR = e.target.value; });
   document.getElementById('connectNameInput').addEventListener('input', e => { CONNECT_NAME = e.target.value; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && CONNECT_MODE) exitConnectMode(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !CONNECT_MODE) return;
+    // Nad režimem může být otevřené okno provázku: Esc zavře nejdřív to
+    if (document.querySelector('.modal-overlay.open')) closeModal('connColorModal'); else exitConnectMode();
+  });
 
   db.collection('rooms').doc(ROOM_ID).collection('connections')
     .onSnapshot(snap => {
@@ -33,11 +46,39 @@ function setupConnections() {
     });
 }
 
+// Provázky jsou v běžném zobrazení schované (viditelnost řídí CSS). Celé se ukážou v režimu propojování,
+// jinak jen jemně ty, které vedou z poznámky pod myší nebo z vybraných poznámek.
+let CONN_HOVER = null;
+function setupConnVisibility() {
+  const board = document.getElementById('board');
+  const hover = id => { if (id !== CONN_HOVER) { CONN_HOVER = id; markNearConns(); } };
+  board.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;   // při tažení zůstává ta, která se táhne
+    hover(e.target.closest('.note')?.id.slice(2) || null);
+  });
+  board.addEventListener('pointerleave', e => { if (!e.buttons) hover(null); });
+}
+function markNearConns() {
+  document.querySelectorAll('#connSvg .conn-group').forEach(g => {
+    const near = [g.dataset.from, g.dataset.to].some(id => id === CONN_HOVER || SELECTED.has(id));
+    g.classList.toggle('near', near);
+  });
+}
+
 function enterConnectMode() {
   CONNECT_MODE = true; CONNECT_FROM = null;
   document.getElementById('connectBtn').classList.add('btn-active');
   document.getElementById('board').classList.add('connect-mode');
   document.getElementById('connectHint').classList.add('visible');
+  document.getElementById('connectHintText').textContent = 'Klikni na první poznámku…';
+}
+
+// Po každé dvojici: režim běží dál a čeká na další první poznámku
+function nextConnectPair() {
+  document.querySelectorAll('.note.connect-from').forEach(el => el.classList.remove('connect-from'));
+  CONNECT_FROM = null;
+  CONNECT_NAME = '';
+  document.getElementById('connectNameInput').value = '';
   document.getElementById('connectHintText').textContent = 'Klikni na první poznámku…';
 }
 
@@ -68,15 +109,15 @@ async function handleNoteConnectClick(noteId, noteEl) {
     (c.fromId === CONNECT_FROM && c.toId === noteId) ||
     (c.fromId === noteId      && c.toId === CONNECT_FROM)
   );
-  if (already) { toast('Tyto poznámky jsou již propojeny.'); exitConnectMode(); return; }
+  if (already) { toast('Tyto poznámky jsou již propojeny.'); nextConnectPair(); return; }
+  const conn = { fromId: CONNECT_FROM, toId: noteId, color: CONNECT_COLOR, name: CONNECT_NAME.trim() || null };
+  nextConnectPair();   // hned, ať jde klikat dál i při pomalém připojení
   try {
     await db.collection('rooms').doc(ROOM_ID).collection('connections').add({
-      fromId: CONNECT_FROM, toId: noteId, color: CONNECT_COLOR, name: CONNECT_NAME.trim() || null,
+      ...conn,
       authorId: ME.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
-    toast('Propojeno! 🔗');
   } catch (e) { toast('Chyba: ' + e.message); }
-  exitConnectMode();
 }
 
 function getNotePinPos(noteId) {
@@ -105,6 +146,7 @@ function redrawConnections() {
     const ns = 'http://www.w3.org/2000/svg';
     const g  = document.createElementNS(ns, 'g');
     g.setAttribute('class', 'conn-group');
+    g.dataset.from = conn.fromId; g.dataset.to = conn.toId;
 
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', makeStringPath(from.x, from.y, to.x, to.y));
@@ -153,6 +195,7 @@ function redrawConnections() {
     }
     svg.appendChild(g);
   });
+  markNearConns();
 }
 
 // ── Flash Cards link ──────────────────────────────────────────
@@ -840,6 +883,7 @@ function clearSelection() {
 }
 
 function updateMselBar() {
+  markNearConns();
   const bar = document.getElementById('mselBar');
   if (!bar) return;
   bar.style.display = SELECTED.size ? 'flex' : 'none';
@@ -1380,7 +1424,7 @@ const ORB_GROUPS = [
   ]],
   ['Zobrazení', [
     ['@board', 'Nástěnka'], ['@list', 'Seznam'], ['zoomOutBtn', 'Oddálit'],
-    ['zoomInBtn', 'Přiblížit'], ['zoomFitBtn', 'Celá plocha'], ['gridBtn', 'Mřížka'], ['navBackBtn', 'Místnosti'],
+    ['zoomInBtn', 'Přiblížit'], ['zoomFitBtn', 'Celá plocha'], ['gridBtn', 'Mřížka'], ['connShowBtn', 'Propojení'], ['navBackBtn', 'Místnosti'],
   ]],
 ];
 const ORB_ICON = {
@@ -1399,7 +1443,7 @@ function orbTargetUsable(id) {
   if (el.style.display === 'none' && id !== 'newFolderBtn') return false;
   if (id === 'newFolderBtn' || id === 'listAddNote') return document.body.classList.contains('view-list') && document.body.classList.contains('can-write');
   if (id.startsWith('tool') || id === 'connectBtn') return document.body.classList.contains('can-write') && !document.body.classList.contains('view-list');
-  if (id.startsWith('zoom') || id === 'gridBtn') return !document.body.classList.contains('view-list');
+  if (id.startsWith('zoom') || id === 'gridBtn' || id === 'connShowBtn') return !document.body.classList.contains('view-list');
   return true;
 }
 
@@ -1410,7 +1454,7 @@ function renderOrbSheet() {
     const btns = items.filter(([id]) => orbTargetUsable(id)).map(([id, label]) => {
       const src = id.startsWith('@') ? null : document.getElementById(id);
       const icon = ORB_ICON[id] || src?.querySelector('svg')?.outerHTML || '';
-      const on = id === '@' + view || (id === 'gridBtn' && BOARD_SNAP) ? ' on' : '';
+      const on = id === '@' + view || (id === 'gridBtn' && BOARD_SNAP) || (id === 'connShowBtn' && src.classList.contains('on')) ? ' on' : '';
       const badge = id === 'membersBtn' ? (document.getElementById('memberCount')?.textContent || '') : '';
       return `<button type="button" class="orb-item${on}" data-orb="${id}">${icon}<span>${esc(label)}</span>${badge ? `<i class="orb-badge">${esc(badge)}</i>` : ''}</button>`;
     }).join('');
