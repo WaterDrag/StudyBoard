@@ -13,17 +13,34 @@ function setupConnections() {
   const btn = document.getElementById('connectBtn');
   if (MY_ROLE === 'viewer') {
     btn.style.display = 'none';
-    // Prohlížeč režim propojování nemá, provázky si jen zapne a vypne
-    const show = document.getElementById('connShowBtn');
-    show.style.display = '';
-    show.addEventListener('click', () => {
-      const on = document.getElementById('board').classList.toggle('show-conns');
-      show.classList.toggle('on', on);
-      show.setAttribute('aria-pressed', on);
-    });
   } else {
     btn.addEventListener('click', () => CONNECT_MODE ? exitConnectMode() : enterConnectMode());
   }
+
+  // Přepínač provázků: každý sám pro sebe a pro každou místnost zvlášť (jen v prohlížeči).
+  // Režim propojování ukazuje vždycky všechny, zvolený stav pod ním zůstává.
+  const STATES = { hover: 'při najetí', all: 'pořád', off: 'skryté' };
+  const showKey = 'sb_conns_' + ROOM_ID, showBtn = document.getElementById('connShowBtn');
+  let shown = 'hover';
+  const setShown = v => {
+    shown = v;
+    const board = document.getElementById('board');
+    board.classList.toggle('show-conns', v === 'all');
+    board.classList.toggle('conns-off', v === 'off');
+    showBtn.dataset.state = v;
+    showBtn.classList.toggle('on', v === 'all');
+    showBtn.title = 'Provázky: ' + STATES[v] + ' (kliknutím změníš)';
+    showBtn.setAttribute('aria-label', 'Provázky: ' + STATES[v]);
+  };
+  let saved = null;
+  try { saved = localStorage.getItem(showKey); } catch (_) {}
+  setShown(saved === 'all' || saved === 'off' ? saved : 'hover');
+  showBtn.addEventListener('click', () => {
+    const order = Object.keys(STATES);
+    setShown(order[(order.indexOf(shown) + 1) % order.length]);
+    try { localStorage.setItem(showKey, shown); } catch (_) {}
+    toast('Provázky: ' + (shown === 'hover' && !matchMedia('(hover: hover)').matches ? 'u poznámky, na kterou ťukneš' : STATES[shown]));
+  });
 
   document.getElementById('connectCancel').addEventListener('click', exitConnectMode);
   document.getElementById('connectColorPicker').addEventListener('input', e => { CONNECT_COLOR = e.target.value; });
@@ -56,7 +73,9 @@ function setupConnVisibility() {
     if (e.pointerType !== 'mouse' || e.buttons) return;   // při tažení zůstává ta, která se táhne
     hover(e.target.closest('.note')?.id.slice(2) || null);
   });
-  board.addEventListener('pointerleave', e => { if (!e.buttons) hover(null); });
+  // Dotyk najetí nemá: ukážou se provázky poznámky, na kterou se naposledy ťuklo
+  board.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') hover(e.target.closest('.note')?.id.slice(2) || null); });
+  board.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !e.buttons) hover(null); });
 }
 function markNearConns() {
   document.querySelectorAll('#connSvg .conn-group').forEach(g => {
@@ -1424,7 +1443,7 @@ const ORB_GROUPS = [
   ]],
   ['Zobrazení', [
     ['@board', 'Nástěnka'], ['@list', 'Seznam'], ['zoomOutBtn', 'Oddálit'],
-    ['zoomInBtn', 'Přiblížit'], ['zoomFitBtn', 'Celá plocha'], ['gridBtn', 'Mřížka'], ['connShowBtn', 'Propojení'], ['navBackBtn', 'Místnosti'],
+    ['zoomInBtn', 'Přiblížit'], ['zoomFitBtn', 'Celá plocha'], ['gridBtn', 'Mřížka'], ['connShowBtn', 'Provázky'], ['navBackBtn', 'Místnosti'],
   ]],
 ];
 const ORB_ICON = {
