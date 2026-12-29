@@ -156,7 +156,7 @@
   }
   function placeList() {
     const list = $('simList'), wrap = box().querySelector('.guide-wrap');
-    if (COLS.matches) wrap.prepend(list); else wrap.before(list);
+    if (COLS.matches) { wrap.prepend(list); list.after($('sideSplit')); } else { wrap.before(list); $('detailContent').before($('sideSplit')); }
     list.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function renderList(noteId) {
@@ -237,6 +237,57 @@
       if (d) { e.preventDefault(); share = setShare(share + d, true); }
     });
   }
+  // Hranice mezi levým sloupcem a textem, i v poznámce bez simulace. Levý sloupec je seznam propojených
+  // poznámek, jinak obsah poznámky nebo kapitoly návodu. Přitažením ke kraji se sbalí, zůstane po něm táhlo.
+  const SIDE_W = 210, SIDE_MIN = 140, SIDE_MAX = 480;
+  function setupSideSplit() {
+    const sp = $('sideSplit');
+    let w = 0, off = false, from = null;   // w = 0: výchozí šířka
+    try { w = +localStorage.getItem('sb_side_w') || 0; off = localStorage.getItem('sb_side_off') === '1'; } catch (_) {}
+    const set = (v, save) => {
+      off = v !== 0 && v < SIDE_MIN / 2;
+      if (off) w = from ? from.saved : w;   // po rozbalení se vrátí šířka, jakou měl před sbalením
+      else w = v && Math.round(Math.min(SIDE_MAX, Math.max(SIDE_MIN, v)));
+      paint();
+      if (save) store();
+    };
+    const store = () => { try { localStorage.setItem('sb_side_w', w); localStorage.setItem('sb_side_off', off ? 1 : 0); } catch (_) {} };
+    const paint = () => {
+      if (w) box().style.setProperty('--side-w', w + 'px'); else box().style.removeProperty('--side-w');
+      box().classList.toggle('side-off', off);
+      sp.setAttribute('aria-valuenow', off ? 0 : w || SIDE_W);
+      sp.title = off ? 'Kliknutím sloupec vrátíš' : 'Táhnutím změníš šířku, až ke kraji sloupec sbalíš, dvojklik ji vrátí';
+    };
+    const column = () => [$('simList'), $('noteToc'), $('guideTree')].find(el => el.parentElement === sp.parentElement && el.offsetWidth);
+    const width = () => (off ? 0 : column()?.offsetWidth || w || SIDE_W);
+    paint();
+    sp.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      e.preventDefault();
+      sp.setPointerCapture(e.pointerId);
+      from = { x: e.clientX, w: width(), off, moved: false, saved: w };
+      box().classList.add('sim-drag', 'side-drag');
+    });
+    sp.addEventListener('pointermove', e => {
+      if (!from || !sp.hasPointerCapture(e.pointerId)) return;
+      const d = e.clientX - from.x;
+      if (!from.moved && Math.abs(d) < 4) return;
+      from.moved = true;
+      set(Math.max(1, from.w + d));
+    });
+    sp.addEventListener('lostpointercapture', () => {
+      box().classList.remove('sim-drag', 'side-drag');
+      if (from && !from.moved && from.off) { off = false; paint(); }   // klik na sbalený sloupec
+      from = null;
+      store();
+    });
+    sp.addEventListener('dblclick', () => set(0, true));
+    sp.addEventListener('keydown', e => {
+      const d = { ArrowLeft: -20, ArrowRight: 20 }[e.key];
+      if (d) { e.preventDefault(); set(off ? (d > 0 ? w || SIDE_W : 1) : width() + d < SIDE_MIN ? 1 : width() + d, true); }
+      else if (e.key === 'Enter') { e.preventDefault(); off = !off; paint(); store(); }
+    });
+  }
   function toggleFull() {
     const pane = $('simPane');
     if (document.fullscreenElement === pane) document.exitFullscreen().catch(() => {});
@@ -250,6 +301,7 @@
     CUR = null; CLOSED = false; IS_CARD = false;
     hide();
     $('simList').hidden = true;
+    $('detailContent').before($('sideSplit'));
     box().classList.remove('sim-on', 'sim-card');
   }
 
@@ -273,6 +325,7 @@
     if (ready || !$('simPane')) return;
     ready = true;
     setupSplit();
+    setupSideSplit();
     $('simFull').addEventListener('click', toggleFull);
     $('simTabs').addEventListener('click', e => {
       const b = e.target.closest('[data-part]');
