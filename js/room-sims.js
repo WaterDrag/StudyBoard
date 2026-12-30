@@ -23,6 +23,10 @@
       title: 'Maska a podsíť', file: 'simulace/podsite.html',
       parts: [['vypocet', 'Výpočet podsítě'], ['deleni', 'Dělení sítě']],
     },
+    switch: {
+      title: 'Switch a tabulka MAC adres', file: 'simulace/switch.html',
+      parts: [['ukazka', 'Jak se učí'], ['vlastni', 'Pošli rámec']],
+    },
   };
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?\]\]/gi;
   const SIDE = matchMedia('(min-width: 900px)');    // simulace se vejde vedle textu
