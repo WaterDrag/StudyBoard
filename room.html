@@ -902,6 +902,9 @@
   <!-- DETAIL poznámky -->
   <div class="modal-overlay" id="noteDetailModal">
     <div class="modal modal-detail" id="noteDetailBox">
+      <!-- Šířka okna: tažení za levý nebo pravý okraj (setupSize v js/room-flow.js) -->
+      <div class="note-size" style="left:0" role="separator" aria-orientation="vertical" aria-label="Šířka okna poznámky" title="Táhnutím změníš šířku okna, dvojklik ji vrátí"></div>
+      <div class="note-size" style="right:0" role="separator" aria-orientation="vertical" aria-label="Šířka okna poznámky" title="Táhnutím změníš šířku okna, dvojklik ji vrátí" tabindex="0"></div>
       <div class="modal-header">
         <span id="detailAuthor" style="font-weight:600;font-size:1rem;"></span><span id="detailNow" class="detail-now"></span>
         <button type="button" class="note-cbtn" id="detailComments"></button>

@@ -323,9 +323,61 @@
     scroller().scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
+  // ── Šířka okna ──────────────────────────────────────────────
+  // Okno je uprostřed, táhnutí za okraj ho proto mění na obě strany. Pro čtení a pro text se simulací se pamatuje
+  // každá šířka zvlášť; větší než monitor se nepoužije celá (style.css ji omezí), uložená ale zůstane.
+  function setupSize() {
+    const box = $('noteDetailBox'), W = {};
+    const key = () => (box.classList.contains('sim-open') ? 'sim' : 'read');
+    const css = { read: ['wide', '--note-w'], sim: ['wide-sim', '--note-w-sim'] };
+    const set = (k, w) => {
+      W[k] = w;
+      box.classList.toggle(css[k][0], !!w);
+      if (w) box.style.setProperty(css[k][1], w + 'px'); else box.style.removeProperty(css[k][1]);
+    };
+    const store = k => { try { if (W[k]) localStorage.setItem('sb_note_w_' + k, W[k]); else localStorage.removeItem('sb_note_w_' + k); } catch (_) {} };
+    // Nejužší okno nechá textu vedle sloupců aspoň 420 px
+    const least = () => (key() === 'sim' ? 1000 : box.offsetWidth - scroller().offsetWidth + 420);
+    const size = w => { const min = least(); hold(() => set(key(), Math.round(Math.min(innerWidth, Math.max(min, w))))); };
+    for (const k in css) try { set(k, +localStorage.getItem('sb_note_w_' + k) || 0); } catch (_) {}
+    box.querySelectorAll('.note-size').forEach(h => {
+      let grab = 0, moved = false;
+      h.addEventListener('pointerdown', e => {
+        if (e.button) return;
+        e.preventDefault();
+        h.setPointerCapture(e.pointerId);
+        grab = box.offsetWidth / 2 - Math.abs(e.clientX - innerWidth / 2);
+        moved = false;
+        box.classList.add('size-drag');   // iframe by jinak spolkl pohyb myši
+      });
+      h.addEventListener('pointermove', e => {
+        if (!h.hasPointerCapture(e.pointerId)) return;
+        const w = 2 * (Math.abs(e.clientX - innerWidth / 2) + grab);
+        if (!moved && Math.abs(w - box.offsetWidth) < 6) return;
+        moved = true;
+        size(w);
+      });
+      h.addEventListener('lostpointercapture', () => {
+        box.classList.remove('size-drag');
+        if (!moved) return;
+        store(key());
+        // Puštění myši vedle okna nesmí platit za kliknutí, které ho zavře
+        const eat = e => { e.stopPropagation(); e.preventDefault(); };
+        addEventListener('click', eat, { capture: true, once: true });
+        setTimeout(() => removeEventListener('click', eat, true), 50);
+      });
+      h.addEventListener('dblclick', () => { const k = key(); hold(() => set(k, 0)); store(k); });
+      h.addEventListener('keydown', e => {
+        const d = { ArrowLeft: -40, ArrowRight: 40 }[e.key];
+        if (d) { e.preventDefault(); size(box.offsetWidth + d); store(key()); }
+      });
+    });
+  }
+
   function setup() {
     const el = scroller();
     if (!el || !$('simLinks')) return;
+    setupSize();
     $('simLinks').addEventListener('click', e => {
       const b = e.target.closest('.sim-link');
       if (b && (ON || !b.classList.contains('on'))) go(b.dataset.id);
