@@ -930,7 +930,7 @@
       </div>
       <!-- Poznámky, které na sebe navazují (js/room-flow.js): seznam je vlevo, v užším okně nad textem -->
       <nav id="simList" class="sim-list" aria-label="Navazující poznámky" hidden>
-        <button type="button" id="simRun" class="btn btn-primary btn-sm sim-run" hidden></button>
+        <button type="button" id="simRun" class="btn btn-primary btn-sm sim-run" hidden>Simulace</button>
         <div id="simLinks" class="sim-links"></div>
       </nav>
       <div class="guide-wrap">
@@ -957,11 +957,13 @@
             <span id="simName" class="sim-name"></span>
             <button type="button" id="simFull" class="icon-btn" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
             <a id="simNewTab" class="icon-btn" target="_blank" rel="noopener" title="Otevřít simulaci v nové kartě" aria-label="Otevřít simulaci v nové kartě">↗</a>
-            <button type="button" id="simClose" class="icon-btn sim-close" title="Zavřít simulaci" aria-label="Zavřít simulaci"><span class="sim-x">✕</span><span class="sim-back">‹ Zpět na text</span></button>
+            <button type="button" id="simClose" class="icon-btn sim-close" title="Zavřít simulaci" aria-label="Zavřít simulaci"><span class="sim-x">✕ Zavřít</span><span class="sim-back">‹ Zpět na text</span></button>
           </div>
           <div id="simTabs" class="sim-tabs" role="group" aria-label="Části simulace"></div>
           <div id="simBody" class="sim-body"></div>
         </section>
+        <!-- Obsah simulací: vpravo, dokud žádná neběží (js/room-sims.js) -->
+        <aside id="simMenu" class="sim-menu" aria-label="Simulace k tématu" hidden></aside>
       </div>
       <div id="detailTime" class="note-detail-time"></div>
     </div>

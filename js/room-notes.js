@@ -343,6 +343,20 @@ function setNoteCardContent(contentEl, note) {
   }
 }
 
+// Obrázky od AI agenta v otevřené poznámce: široký pod text, úzký nebo na výšku vedle něj (vzhled ve style.css)
+function layoutPics(root) {
+  root.querySelectorAll('div > img').forEach(img => {
+    const wrap = img.parentElement;
+    if (img.style.maxWidth !== '360px' || img.style.cssFloat || imgIsFree(img) || wrap.classList.contains('note-doc') || wrap === root) return;
+    const set = () => {
+      if (!img.naturalWidth) return;
+      wrap.style.setProperty('--pic-w', img.naturalWidth + 'px');   // malý obrázek se nezvětšuje
+      wrap.classList.add('pic');
+      wrap.classList.toggle('pic-tall', img.naturalWidth / img.naturalHeight < 1.15);
+    };
+    if (img.complete) set(); else img.addEventListener('load', set, { once: true });
+  });
+}
 function addImageClickHandlers(contentEl) {
   contentEl.querySelectorAll('img').forEach(img => {
     // An image wrapped in a chapter link is a BUTTON, not a picture to zoom —
@@ -1657,6 +1671,7 @@ function renderGuide() {
   putDetailTitle(contentEl, h);
   // Návod se překresluje i po úpravě kapitoly z mapy, když detail otevřený není: tehdy se simulace nespouští
   if (GUIDE.opening || document.getElementById('noteDetailModal').classList.contains('open')) SBSims.mount(contentEl, note);
+  layoutPics(contentEl);
   flowFreeImagesNarrow(contentEl);
   addImageClickHandlers(contentEl);
   wirePageLinks(contentEl);
@@ -3945,8 +3960,10 @@ function fillDetail(el, note) {
     doc.append(...el.childNodes);
     el.append(doc);
   }
-  // Vložený obrázek s pevnou mezí v px by z úzkého listu vyčníval
-  if (el.classList.contains('note-page')) el.querySelectorAll('img').forEach(i => { if (!imgIsFree(i) && /^[\d.]+px$/.test(i.style.maxWidth)) i.style.maxWidth = `min(100%, ${i.style.maxWidth})`; });
+  layoutPics(el);
+  // Vložený obrázek s pevnou mezí v px by z úzkého listu vyčníval. 360px patří obrázkům od AI agenta,
+  // ty mají pravidla ve style.css
+  if (el.classList.contains('note-page')) el.querySelectorAll('img').forEach(i => { if (!imgIsFree(i) && i.style.maxWidth !== '360px' && /^[\d.]+px$/.test(i.style.maxWidth)) i.style.maxWidth = `min(100%, ${i.style.maxWidth})`; });
 }
 // Bublina s počtem komentářů u názvu v seznamu, a když seznam není vidět, v hlavičce
 function paintCommentButton(b) {

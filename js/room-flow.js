@@ -9,6 +9,7 @@
 //   2. bez provázku sloupec nástěnky: stejné x, pod sebou podle y, končí nadpisem nebo větší mezerou
 // Kreslí se jen stránky kousek před čteným místem. Text je v NOTES_MAP, takže nic dalšího se z databáze nečte;
 // jen komentáře, a to až když je člověk rozbalí (showComments v room-notes.js).
+// Karty simulací v pořadí nejsou, mají vlastní obsah vpravo (room-sims.js).
 // Návod má vlastní kapitoly: v pořadí je po něm jen název s tlačítkem, otevřený sám nikam nepokračuje.
 (function () {
   const COLS = matchMedia('(min-width: 1200px)');   // seznam je sloupec vlevo, jinak pruh nad textem
@@ -54,10 +55,14 @@
     const headed = a > 0 && isHeading(items[a - 1]) && items[a].y - items[a - 1].y <= MAX_STEP;
     return b - a + 1 >= (headed ? 2 : 3) ? items.slice(a, b + 1) : [];
   }
-  function chain(note) {
-    const byString = linked(note.id);
-    return byString.length > 1 ? byString : column(note);
+  // → { notes, sims }: karta simulace není stránka k čtení, patří do obsahu simulací vpravo. Provázek vedoucí
+  // jen ke kartě proto poznámku z jejího sloupce nevytrhne.
+  function group(note) {
+    const text = n => !SBSims.card(n), byString = linked(note.id);
+    const all = byString.some(n => n.id !== note.id && text(n)) ? byString : column(note);
+    return { notes: all.filter(text), sims: [note, ...all, ...byString] };
   }
+  const chain = note => group(note).notes;
   const nameOf = n => n.title || noteToPlainText(n).slice(0, 60) || 'Bez názvu';
 
   // ── Seznam vlevo ────────────────────────────────────────────
@@ -86,7 +91,7 @@
     const pane = $('commentsPane'), box = scroller().closest('.modal-detail');
     if (byHand && COMMENTS_ID && COLS.matches && rowOf(COMMENTS_ID)) SBSims.unfold();
     const seen = listSeen(), row = COMMENTS_ID && seen && rowOf(COMMENTS_ID);
-    box.classList.toggle('com-list', seen);          // počty jsou v seznamu, tlačítko v hlavičce není třeba
+    box.classList.toggle('com-list', seen && !!rowOf(DETAIL_NOTE_ID));   // počet je v seznamu, tlačítko v hlavičce není třeba (karta simulace v něm není)
     box.classList.toggle('com-side', !!COMMENTS_ID && !row);
     pane.hidden = !COMMENTS_ID;
     if (row) { if (pane.previousElementSibling !== row) row.after(pane); }
@@ -223,6 +228,45 @@
     pages().forEach(p => { if (!cur || p.getBoundingClientRect().top <= line) cur = p; });
     if (cur) setNow(cur.dataset.id);
   }
+  // Text se kolem simulace přeskládá, řádek ve třetině výšky ale zůstane tam, kde ho člověk čte
+  function hold(change) {
+    const el = scroller(), box = el.getBoundingClientRect();
+    const y = box.top + el.clientHeight * .33, x = box.left + el.clientWidth * .3;
+    let r = null;
+    if (el.clientHeight && el.scrollTop > 0) {
+      const p = document.caretPositionFromPoint?.(x, y);
+      if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); } else r = document.caretRangeFromPoint?.(x, y);
+      if (r && !el.contains(r.startContainer)) r = null;
+    }
+    const at = () => {
+      const n = r.startContainer;
+      if (n.nodeType !== 3 || !n.length) return (n.nodeType === 3 ? n.parentElement : n).getBoundingClientRect().top;
+      const c = document.createRange(), i = Math.min(r.startOffset, n.length - 1);
+      c.setStart(n, i); c.setEnd(n, i + 1);
+      return c.getBoundingClientRect().top;
+    };
+    const before = r && at();
+    change();
+    if (!r || !el.clientHeight) return;
+    if (ON) PIN = true;
+    el.scrollTop += at() - before;
+    LAST = el.scrollTop;
+  }
+  // Dojede-li člověk posouváním na poznámku s odkazem na simulaci a zastaví se na ní, simulace se spustí.
+  // Pro každou poznámku jednou: co si pak v simulaci sám přepne, to mu další posunutí nevezme.
+  let ARRIVED = null, wait = 0;
+  function arrive() {
+    clearTimeout(wait);
+    if (PIN || FIND || NOW === ARRIVED) return;
+    wait = setTimeout(() => {
+      const page = ON && !PIN && !FIND && pageOf(NOW);
+      if (!page || !scroller().clientHeight) return;
+      ARRIVED = NOW;
+      SBSims.follow(page);
+    }, 600);
+  }
+  // Simulaci vybral sám
+  function settle() { clearTimeout(wait); ARRIVED = NOW; }
   let queued = false;
   function onScroll() {
     if (!ON || queued) return;
@@ -234,16 +278,18 @@
       if (up && !PIN && el.scrollTop < 200) previous();
       more();
       track();
+      arrive();
     });
   }
 
   // Volá openNoteDetail: vrátí prvek, do kterého se má poznámka vykreslit
   function open(contentEl, note) {
     close();
-    const ids = SBSims.card(note) ? [] : chain(note).map(n => n.id);
+    const g = group(note), ids = SBSims.card(note) ? [] : g.notes.map(n => n.id);
+    SBSims.offer(g.sims);
     contentEl.replaceChildren();
     if (ids.length < 2) return contentEl;
-    CHAIN = ids; ON = true; NOW = note.id; PIN = true; LAST = 0;
+    CHAIN = ids; ON = true; NOW = ARRIVED = note.id; PIN = true; LAST = 0;
     scroller().closest('.modal-detail').classList.add('flow-on');
     const page = section(note.id);
     page.classList.add('now');
@@ -252,6 +298,8 @@
   }
   function close() {
     if (!$('simList')) return;
+    SBSims.offer([]);
+    clearTimeout(wait);
     ON = false; CHAIN = []; NOW = null; PIN = false;
     scroller().closest('.modal-detail').classList.remove('flow-on');
     hideList();
@@ -266,12 +314,13 @@
       openNoteDetail($('n-' + id), note);
       return;
     }
-    const top = page.offsetTop - 14;
-    more(top);
     setNow(id);
     PIN = true;
+    settle();
+    SBSims.follow(page);   // napřed: vedle simulace se text přeskládá
+    const top = page.offsetTop - 14;
+    more(top);
     scroller().scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    SBSims.follow(page, note);
   }
 
   function setup() {
@@ -327,5 +376,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup);
   else setup();
 
-  window.SBFlow = { open, close, list, hideList, more, chain, pages, place, placeComments, commentsShown, lists: id => CHAIN.includes(id) };
+  window.SBFlow = { open, close, list, hideList, more, chain, sims: n => group(n).sims, pages, place, placeComments, hold, settle, commentsShown, lists: id => CHAIN.includes(id) };
 })();
