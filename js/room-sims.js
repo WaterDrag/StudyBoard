@@ -27,6 +27,10 @@
       title: 'Switch a tabulka MAC adres', file: 'simulace/switch.html',
       parts: [['ukazka', 'Jak se učí'], ['vlastni', 'Pošli rámec']],
     },
+    smerovani: {
+      title: 'Směrování paketu', file: 'simulace/smerovani.html',
+      parts: [['cesta', 'Cesta paketu'], ['tabulka', 'Výběr cesty']],
+    },
   };
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?\]\]/gi;
   const SIDE = matchMedia('(min-width: 900px)');    // simulace se vejde vedle textu

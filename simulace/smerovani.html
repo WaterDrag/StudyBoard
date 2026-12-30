@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Směrování paketu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
+<style>
+.look{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;font-weight:700;margin-bottom:8px}.look b{font:700 18px var(--mono)}
+.rt{background:#fff;border:2.5px solid #17140c;border-radius:10px;overflow:hidden;font:700 14px/1.3 var(--mono)}
+.rt div{display:grid;grid-template-columns:2.4em 1.35fr 1.5fr auto;gap:8px;padding:9px 12px;border-bottom:1.5px solid #17140c22;align-items:center}
+.rt div:last-child{border:0}.rt .hd{background:#17140c;color:#fff;font-family:inherit}
+.rt .yes{background:#cfeedd}.rt .no{opacity:.4}.rt .win{background:#12805c;color:#fff}.rt .cur{box-shadow:inset 0 0 0 3px #0a66c2}
+.say{font-weight:700;margin:10px 0 0;min-height:3em}
+@container (max-width:460px){.rt{font-size:12px}.rt div{grid-template-columns:1.6em 1.2fr 1.1fr auto;gap:5px;padding:8px 7px}}
+</style>
+</head><body><script>{
+const IP = { PC1: '192.168.1.10', PC2: '192.168.3.10' };
+const X = () => NAR ? { PC1: 46, R1: 162, R2: 286, PC2: 394 } : { PC1: 70, R1: 285, R2: 515, PC2: 730 }, Y = () => NAR ? 64 : 96;
+// Hlavička právě letícího rámce; mark = co se změnilo
+function header(h, mark = []) {
+  if (!h) return;
+  const f = (x, y, w, k, t, v, bg) => { const on = mark.includes(k); box(x, y, w, NAR ? 46 : 54, on ? '#ffdf3d' : bg, 7, on ? RED : '#17140c55', on ? 3 : 1.5); txt(t, x + 9, y + (NAR ? 13 : 16), 13, '#5a5443', 'left'); txt(v, x + 9, y + (NAR ? 33 : 37), 15, K, 'left', MONO); };
+  if (NAR) {
+    box(8, 178, 424, 312, '#cfe3f7', 10, K); txt('Rámec (2. vrstva)', 20, 196, 15, K, 'left');
+    f(18, 212, 198, 'sm', 'Zdrojová MAC', h.sm, '#fff'); f(224, 212, 198, 'dm', 'Cílová MAC', h.dm, '#fff');
+    box(18, 268, 404, 212, '#f7d3e4', 8, K); txt(h.arp ? (h.arp > 1 ? 'Odpověď ARP' : 'Dotaz ARP') : 'Paket (3. vrstva)', 30, 287, 15, K, 'left');
+    if (h.arp) { txt(h.arp > 1 ? '192.168.1.1 mám já,' : 'Kdo má 192.168.1.1?', 30, 330, 16, K, 'left'); txt(h.arp > 1 ? 'moje MAC je R1 G0/0.' : 'Pošli mi svoji MAC.', 30, 360, 16, K, 'left'); return; }
+    f(28, 304, 384, 'si', 'Zdrojová IP', h.si, '#fff'); f(28, 358, 384, 'di', 'Cílová IP', h.di, '#fff'); f(28, 412, 384, 'ttl', 'TTL (kolik routerů ještě smí projít)', String(h.ttl), '#fff');
+    return;
+  }
+  box(16, 232, 768, 184, '#cfe3f7', 12, K); txt('Rámec (2. vrstva)', 32, 252, 16, K, 'left');
+  f(30, 270, 150, 'sm', 'Zdrojová MAC', h.sm, '#fff'); f(30, 340, 150, 'dm', 'Cílová MAC', h.dm, '#fff');
+  box(200, 246, 566, 156, '#f7d3e4', 10, K); txt(h.arp ? (h.arp > 1 ? 'Odpověď ARP' : 'Dotaz ARP') : 'Paket (3. vrstva)', 218, 266, 16, K, 'left');
+  if (h.arp) { txt(h.arp > 1 ? '192.168.1.1 mám já, moje MAC adresa je R1 G0/0.' : 'Kdo má 192.168.1.1? Pošli mi svoji MAC adresu.', 218, 325, 18, K, 'left'); return; }
+  f(216, 300, 190, 'si', 'Zdrojová IP', h.si, '#fff'); f(416, 300, 190, 'di', 'Cílová IP', h.di, '#fff'); f(616, 300, 134, 'ttl', 'TTL', String(h.ttl), '#fff');
+}
+function net(o = {}) {
+  const x = X(), y = Y();
+  poly(0, DK, 5, [x.PC1, y], [x.PC2, y]);
+  const nets = [['192.168.1.0/24', x.PC1, x.R1], ['10.0.0.0/30', x.R1, x.R2], ['192.168.3.0/24', x.R2, x.PC2]];
+  if (!NAR || !o.say) nets.forEach(([t, a, b], i) => txt(t, NAR ? [88, 224, 352][i] : (a + b) / 2, NAR ? y + (i === 1 ? 86 : 62) : y + 26, 14, K, 'center', MONO));
+  pc(x.PC1, y, 'PC1', o.ok === 'PC1' ? '#8ff0b9' : '#fff', S < .85 ? '' : '.10'); pc(x.PC2, y, 'PC2', o.ok === 'PC2' ? '#8ff0b9' : '#fff', S < .85 ? '' : '.10');
+  router(x.R1, y, 'R1', o.on === 'R1' ? MA : '#2f7fb8', NAR ? 28 : 34); router(x.R2, y, 'R2', o.on === 'R2' ? MA : '#2f7fb8', NAR ? 28 : 34);
+  for (const k of ['R1', 'R2']) { txt('G0/0', x[k] - 5, y - (NAR ? 44 : 50), 13, K, 'right', MONO); txt('G0/1', x[k] + 5, y - (NAR ? 44 : 50), 13, K, 'left', MONO); }
+  if (o.say) tag(o.say, x[o.at], NAR ? 136 : y + 62, '#17140c', '#fff', 15);
+  if (o.from) { const q = mix(x[o.from], x[o.to], o.p); letter(q, y, o.col || MA, o.t || '', NAR ? 1.1 : 1); }
+  if (o.dead) { const q = x[o.dead]; poly(0, RED, 8, [q - 20, y - 20], [q + 20, y + 20]); poly(0, RED, 8, [q - 20, y + 20], [q + 20, y - 20]); }
+  header(o.h, o.mark);
+}
+const H1 = t => ({ sm: 'PC1', dm: 'R1 G0/0', si: IP.PC1, di: IP.PC2, ttl: t }), H2 = t => ({ ...H1(t), sm: 'R1 G0/1', dm: 'R2 G0/0' }), H3 = t => ({ ...H1(t), sm: 'R2 G0/1', dm: 'PC2' });
+const E = t => ({ sm: 'R1 G0/0', dm: 'PC1', si: '192.168.1.1', di: IP.PC1, ttl: t });
+function seq() {
+  const z = opt('f'), T = z === 'ttl' ? 1 : 128, s = [];
+  s.push(['Je cíl v mojí síti?', `PC1 posílá ping na ${IP.PC2}. Podle své masky /24 zjistí, že cíl je v síti 192.168.3.0, ale PC1 v 192.168.1.0. Sám ho nedosáhne, paket musí dát <b>výchozí bráně</b>.`, 5, p => net({ at: 'PC1', say: p > .3 ? 'cizí síť' : '', h: { ...H1(T), dm: '?' }, mark: ['si', 'di'] })]);
+  if (z === 'gw') return [...s, ['Brána chybí', 'Na PC1 není nastavená výchozí brána. Do vlastní sítě dosáhne, ale ven neví kudy, takže paket ani neodejde. V Packet Traceru uvidíš, že ping na 192.168.1.x projde a do jiné sítě ne.', 5, p => net({ at: 'PC1', say: 'nemám kudy', dead: p > .3 ? 'PC1' : '', h: { ...H1(T), dm: '?' }, mark: ['dm'] })]];
+  s.push(['ARP: jakou má brána MAC?', 'PC1 zná IP adresu brány 192.168.1.1, na poslání rámce ale potřebuje její MAC. Zeptá se celé sítě broadcastem, router odpoví. Výsledek si PC1 nechá v ARP tabulce.', 6, p => net({ from: p < .5 ? 'PC1' : 'R1', to: p < .5 ? 'R1' : 'PC1', p: p < .5 ? p * 2 : p * 2 - 1, col: BLU, t: 'ARP', h: p < .5 ? { sm: 'PC1', dm: 'FFFF.FFFF.FFFF', arp: 1 } : { sm: 'R1 G0/0', dm: 'PC1', arp: 2 } })]);
+  s.push(['První rámec', `Cílová <b>IP</b> je PC2, ale cílová <b>MAC</b> je router R1. Adresa IP říká, kam paket nakonec patří, MAC jen kam má dojít teď.`, 5, p => net({ from: 'PC1', to: 'R1', p, h: H1(T), mark: ['dm', 'di'] })]);
+  if (z === 'ttl') return [...s, ['TTL klesne na nulu', 'Každý router sníží TTL o jedna. Tady bylo 1, vyjde 0 a R1 paket zahodí. Díky tomu se paket netočí donekonečna, když je v síti smyčka.', 5, p => net({ on: 'R1', at: 'R1', say: 'TTL 0', dead: p > .4 ? 'R1' : '', h: H1(p > .3 ? 0 : 1), mark: ['ttl'] })],
+    ['Zpráva odesílateli', 'R1 pošle PC1 zprávu ICMP Time Exceeded. Přesně toho využívá <b>tracert</b>: posílá pakety s TTL 1, 2, 3… a podle odpovědí zjistí routery po cestě.', 5, p => net({ from: 'R1', to: 'PC1', p, col: RED, t: 'ICMP', h: E(255), ok: p >= 1 ? 'PC1' : '' })]];
+  s.push(['R1 hledá v tabulce', z === 'route' ? 'R1 rámec rozbalí a hledá síť 192.168.3.0 ve své směrovací tabulce. Není tam a není tam ani výchozí cesta.' : 'R1 rámec rozbalí, sníží TTL a hledá síť cíle ve směrovací tabulce. Najde 192.168.3.0/24 přes sousední router 10.0.0.2.', 5, p => net({ on: 'R1', at: 'R1', say: p < .4 ? 'kam s 192.168.3.10?' : z === 'route' ? 'nemám cestu' : 'přes 10.0.0.2', dead: z === 'route' && p > .5 ? 'R1' : '', h: H1(z !== 'route' && p > .4 ? T - 1 : T), mark: z === 'route' ? ['di'] : ['ttl', 'di'] })]);
+  if (z === 'route') return [...s, ['Cíl nedostupný', 'R1 paket zahodí a pošle zpět zprávu ICMP Destination Unreachable. V Packet Traceru uvidíš „Reply from 192.168.1.1: Destination host unreachable“. Pomůže statická cesta: <span class="mono">ip route 192.168.3.0 255.255.255.0 10.0.0.2</span>', 5, p => net({ from: 'R1', to: 'PC1', p, col: RED, t: 'ICMP', h: E(255) })]];
+  s.push(['Nový rámec', 'Router paket zabalí do nového rámce. Obě MAC adresy jsou jiné (R1 a R2), obě IP adresy zůstaly stejné. MAC platí jen na jednom úseku, IP po celé cestě.', 5, p => net({ from: 'R1', to: 'R2', p, h: H2(T - 1), mark: ['sm', 'dm'] })]);
+  s.push(['R2 je u cíle', 'R2 zase sníží TTL. Síť 192.168.3.0/24 má připojenou přímo na G0/1, proto už paket nedává dalšímu routeru. Zjistí si přes ARP MAC adresu PC2.', 5, p => net({ on: 'R2', at: 'R2', say: p < .4 ? 'kam s 192.168.3.10?' : 'přímo na G0/1', h: H2(p > .4 ? T - 2 : T - 1), mark: ['ttl'] })]);
+  s.push(['Doručení', 'Poslední rámec má cílovou MAC počítače PC2. Paket prošel dvěma routery, TTL kleslo ze 128 na 126.', 4, p => net({ from: 'R2', to: 'PC2', p, h: H3(T - 2), mark: ['sm', 'dm'], ok: p >= 1 ? 'PC2' : '' })]);
+  const B = { sm: 'PC2', dm: 'R2 G0/1', si: IP.PC2, di: IP.PC1, ttl: 128 };
+  if (z === 'back') s.push(['Odpověď se ztratí', 'PC2 odpoví, ale R2 nemá cestu do sítě 192.168.1.0/24 a odpověď zahodí. PC1 vypíše „Request timed out“, i když tam paket v pořádku došel. Cesta musí být nastavená <b>na obou stranách</b>.', 6, p => net(p < .5 ? { from: 'PC2', to: 'R2', p: p * 2, col: GRN, h: B, mark: ['si', 'di'] } : { on: 'R2', at: 'R2', say: 'nemám cestu zpět', dead: 'R2', h: B, mark: ['di'] })]);
+  else s.push(['Odpověď jde zpátky', 'PC2 pošle odpověď, zdroj a cíl si vymění místo. Cestu zpět routery hledají znovu od začátku, proto musí R2 znát i síť 192.168.1.0/24.', 7, p => { const q = p * 3, i = Math.min(2, Math.floor(q)), [a, b] = [['PC2', 'R2'], ['R2', 'R1'], ['R1', 'PC1']][i]; net({ from: a, to: b, p: q - i, col: GRN, ok: p >= 1 ? 'PC1' : '', h: [B, { ...B, sm: 'R2 G0/0', dm: 'R1 G0/1', ttl: 127 }, { ...B, sm: 'R1 G0/0', dm: 'PC1', ttl: 126 }][i], mark: ['sm', 'dm'] }); }]);
+  return s;
+}
+/* ================= VÝBĚR CESTY ================= */
+const num = t => { const m = /^\s*(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\s*$/.exec(t); return m && m.slice(1).every(x => +x < 256) ? m.slice(1).reduce((a, x) => a * 256 + +x, 0) : null; };
+const RT = [['C', '192.168.1.0', 24, '', 'G0/0', 'přímo připojená'], ['C', '10.0.0.0', 30, '', 'G0/1', 'přímo připojená'], ['S', '172.16.0.0', 16, '10.0.0.2', 'G0/1', 'statická'], ['O', '172.16.5.0', 24, '10.0.0.6', 'G0/2', 'z OSPF'], ['O', '172.16.5.64', 26, '10.0.0.2', 'G0/1', 'z OSPF'], ['S*', '0.0.0.0', 0, '10.0.0.6', 'G0/2', 'výchozí']];
+const D = { text: '172.16.5.70', ip: num('172.16.5.70'), bad: false, def: true };
+const rows = () => RT.filter(r => opt('d') === 'ano' || r[0] !== 'S*');
+const fits = r => { const n = 2 ** (32 - r[2]); return Math.floor(D.ip / n) === Math.floor(num(r[1]) / n); };
+const best = () => rows().filter(fits).sort((a, b) => b[2] - a[2])[0];
+function vyber(i, p) {
+  const R = rows(), k = i === 1 ? Math.min(R.length - 1, Math.floor(p * R.length)) : -1, done = i > 1 ? R.length : i === 1 ? (p >= 1 ? R.length : k + part(p * R.length - k, .5, .6)) : 0, w = best(), hits = R.filter(fits);
+  const say = i === 0 ? `Kam poslat paket pro ${D.text}?` : i === 1 ? (() => { const r = R[k], ok = fits(r); return `Prvních ${r[2]} bitů ${ok ? 'souhlasí' : 'nesouhlasí'}: ${D.text} ${ok ? 'patří' : 'nepatří'} do ${r[1]}/${r[2]}.`; })() : i === 2 ? (w ? `Vyhovuje: ${hits.map(r => '/' + r[2]).join(', ')}. Vyhrává /${w[2]}.` : 'Nevyhovuje žádný řádek.') : w ? (w[3] ? `Ven přes ${w[4]}, dalšímu routeru ${w[3]}.` : `Ven přes ${w[4]}, rovnou cílovému zařízení.`) : 'Paket se zahodí.';
+  return `<div class="look"><span>Cíl</span><b>${D.text}</b></div><div class="rt"><div class="hd"><span></span><span>Síť</span><span>Další router</span><span>Port</span></div>${R.map((r, j) => `<div class="${j < Math.floor(done) || i > 1 ? (fits(r) ? 'yes' : 'no') : ''} ${j === k ? 'cur' : ''} ${i > 1 && r === w && (i > 2 || p > .4) ? 'win' : ''}"><span>${r[0]}</span><span>${r[1]}/${r[2]}</span><span>${r[3] || 'přímo'}</span><span>${r[4]}</span></div>`).join('')}</div><p class="say">${say}</p>`;
+}
+
+SIM({
+  title: 'Směrování paketu',
+  parts: {
+    cesta: { n: 'Cesta paketu', f: (i, p) => seq()[i][3](p), steps: () => seq().map(s => s.slice(0, 3)), rh: 'Co se mění po cestě',
+      opts: [['f', 'Závada', [['', 'Vše funguje'], ['gw', 'PC1 nemá bránu'], ['route', 'R1 nezná cestu'], ['back', 'R2 nezná cestu zpět'], ['ttl', 'TTL 1']]]],
+      res: () => '<table><thead><tr><th>Úsek</th><th>Cílová MAC</th><th>Cílová IP</th><th>TTL</th></tr></thead><tbody><tr><td>PC1 → R1</td><td>R1</td><td>PC2</td><td>128</td></tr><tr><td>R1 → R2</td><td>R2</td><td>PC2</td><td>127</td></tr><tr><td>R2 → PC2</td><td>PC2</td><td>PC2</td><td>126</td></tr></tbody></table>',
+      cap: () => 'V Packet Traceru to uvidíš v režimu Simulation: klikni na obálku a porovnej záložky Inbound a Outbound PDU Details.' },
+    tabulka: { n: 'Výběr cesty', dom: vyber, rh: 'Kdo se do tabulky dostane',
+      opts: [['d', 'Výchozí cesta v tabulce', [['ano', 'Je'], ['ne', 'Není']], 1]],
+      steps() { const w = best(); return [
+        ['Cílová adresa', 'Router se dívá jen na cílovou IP adresu. Kdo paket poslal, ho při běžném směrování nezajímá.', 3],
+        ['Které řádky sedí', 'Každý řádek je síť s prefixem. Sedí, když se cíl shoduje v tolika prvních bitech, kolik říká prefix. Může jich vyhovovat víc najednou.', 9],
+        ['Nejdelší prefix', w ? `Vyhrává nejpřesnější řádek, tedy ten s nejdelším prefixem (longest prefix match). Tady /${w[2]}. Na pořadí řádků nezáleží.` : 'Nesedí nic a výchozí cesta tu není. S výchozí cestou 0.0.0.0/0 by seděl aspoň ten řádek, protože ten vyhovuje vždycky.', 4],
+        ['Odeslání', w ? `${w[0] === 'S*' ? 'Zbyla jen výchozí cesta. Tak chodí třeba všechno na internet. ' : ''}Router zjistí MAC adresu ${w[3] ? 'dalšího routeru' : 'cíle'}, zabalí paket do nového rámce a pošle ho portem ${w[4]}.` : 'Router paket zahodí a odesílateli pošle ICMP Destination Unreachable.', 4]]; },
+      form: () => `<fieldset><label class="t" for="ip">Cílová IP adresa</label><input class="in mono" id="ip" value="${D.text}" autocomplete="off" inputmode="decimal"></fieldset><div class="seg">${['172.16.5.70', '172.16.5.200', '172.16.9.1', '192.168.1.44', '8.8.8.8'].map(x => `<button class="mono" data-ip="${x}">${x}</button>`).join('')}</div>`,
+      change(e, ev) {
+        const b = e.target.closest('[data-ip]');
+        if (ev === 'click' && b) { D.text = b.dataset.ip; D.ip = num(D.text); D.bad = false; SIM.refresh(true, true); }
+        if (ev === 'input' && e.target.id === 'ip') { const n = num(e.target.value); D.bad = n === null; if (n !== null) { D.ip = n; D.text = e.target.value.trim(); } SIM.refresh(false); }
+      },
+      note: () => D.bad ? 'Tohle není platná adresa. Zadej čtyři čísla od 0 do 255 oddělená tečkami.' : '',
+      res: () => `<p>Když router zná stejnou síť se stejným prefixem z víc zdrojů, zapíše jen tu s nejmenší administrativní vzdáleností (AD). Při shodě rozhodne metrika.</p><table><thead><tr><th>Zdroj</th><th>Písmeno</th><th>AD</th></tr></thead><tbody>${[['Přímo připojená', 'C', 0], ['Statická', 'S', 1], ['EIGRP', 'D', 90], ['OSPF', 'O', 110], ['RIP', 'R', 120]].map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+      cap: () => 'Tabulku vypíše příkaz <span class="mono">show ip route</span>.' },
+  },
+  exam: ['<b>IP adresy zůstávají, MAC adresy se mění na každém routeru.</b> Výjimka je NAT, ten přepisuje i IP.', '<b>Switch po cestě MAC adresy nemění.</b> Nové hlavičky dělá až router.', '<b>ARP se neptá na cíl v cizí síti,</b> ale na MAC výchozí brány.', '<b>Nejdřív délka prefixu, teprve potom AD.</b> OSPF cesta /26 vyhraje nad statickou /16, i když má statická menší AD.', '<b>Výchozí cesta 0.0.0.0/0</b> sedí na všechno, ale má nejkratší prefix, takže se použije až jako poslední.', '<b>Router broadcast dál neposílá.</b> Proto každý jeho port ohraničuje broadcastovou doménu.', '<b>Statické a dynamické směrování.</b> Statické cesty zapíšeš ručně a na výpadek nereagují. RIP, OSPF nebo EIGRP si je routery vymění samy a při výpadku najdou jinou.'],
+  foot: '<p>Zjednodušení: mezi zařízeními jsou v kresbě přímé kabely, switche chybí. Počáteční TTL záleží na systému, Windows má 128, Linux 64.</p><p>Zdroje: <a href="https://learn.microsoft.com/en-us/previous-versions/tn-archive/bb727011(v=technet.10)">Microsoft, doručování paketů TCP/IP</a>, <a href="https://www.cisco.com/c/en/us/support/docs/ip/express-forwarding-cef/13706-20.html">Cisco, přeposílání paketů</a>, <a href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">Cisco, administrativní vzdálenost</a>.</p>',
+});
+}</script></body></html>
