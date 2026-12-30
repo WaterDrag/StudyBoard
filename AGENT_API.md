@@ -91,7 +91,7 @@ LGA – piny jsou v patici
 SLOTY …","images":[{"url":"https://upload.wikimedia.org/…/obrazek.png","caption":"Popisek · Wikimedia Commons, CC BY-SA 3.0"}]}
 ```
 
-Simulace: řádek `[[sim:tiskarny]]` v `content` se v otevřené poznámce změní v odkaz, který otevře simulaci vedle textu. `[[sim:tiskarny#laserova]]` ji otevře na dané části a `[[sim:tiskarny#laserova|auto]]` ji otevře rovnou s poznámkou. Poznámka, jejíž `content` je jen tahle značka, je na ploše karta simulace. Jde vložit jen simulaci ze seznamu `SIMS` v `js/room-sims.js`: `tiskarny` (části `jehlickova`, `inkoustova`, `laserova`, `termalni`, `3d`), `podsite` (části `vypocet`, `deleni`), `switch` (části `ukazka`, `vlastni`), `smerovani` (části `cesta`, `tabulka`). Neznámý název zůstane obyčejným textem.
+Simulace: řádek `[[sim:tiskarny]]` v `content` se v otevřené poznámce změní v odkaz, který otevře simulaci vedle textu. `[[sim:tiskarny#laserova]]` ji otevře na dané části a `[[sim:tiskarny#laserova|auto]]` ji otevře rovnou s poznámkou. Poznámka, jejíž `content` je jen tahle značka, je na ploše karta simulace. Jde vložit jen simulaci ze seznamu `SIMS` v `js/room-sims.js`: `tiskarny` (části `jehlickova`, `inkoustova`, `laserova`, `termalni`, `3d`), `podsite` (části `vypocet`, `deleni`), `switch` (části `ukazka`, `vlastni`), `smerovani` (části `cesta`, `tabulka`), `osi`. Neznámý název zůstane obyčejným textem.
 
 Přesun a velikost nadpisu (zarovnání plochy): `PATCH` přijímá i `x`, `y` (souřadnice levého horního rohu, ±100 000) a u nadpisu `hsize` (velikost písma 16–120; nadpisy vlastníka mívají 64 a podnadpisy 44). U poznámky (ne u nadpisu) jde změnit i `color`, barvu ve formátu `#RRGGBB`. Samotný přesun, změna barvy nebo velikosti nemění `updatedAt`, takže se poznámka neukáže jako nová.
 
