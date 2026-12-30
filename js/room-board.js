@@ -271,10 +271,11 @@ async function travelLoadRemote() {
       if (seen.has(d.id)) return;
       seen.add(d.id);
       const k = d.data();
-      decks.push({ id: d.id, name: k.name || 'Balíček', color: k.color,
+      decks.push({ id: d.id, name: sbDeckLabel(k), color: k.color,
                    count: k.cardCount || 0, roomId: k.roomId || null });
     });
   } catch (_) {}
+  decks.sort((a, b) => sbNameCmp(a.name, b.name));
   TRAVEL_CACHE = { rooms, decks };
   return TRAVEL_CACHE;
 }
@@ -462,10 +463,10 @@ function travelRoot(all) {
 
   const decks = of('deck').filter(d => d.deck?.roomId === ROOM_ID);
   out.push({ kind: 'cat', id: 'decks', icon: '🃏', group: 'Kam jinam',
-             title: 'Flash Cards',
+             title: 'Procvičování',
              sub: decks.length ? `${decks.length} balíčků v místnosti` : 'zatím žádné balíčky',
              children: [{ kind: 'action', id: 'cards', icon: '🃏',
-                          title: 'Otevřít přehled balíčků', sub: 'Flash Cards této místnosti' }, ...decks],
+                          title: 'Otevřít procvičování', sub: 'Simulace a kartičky místnosti' }, ...decks],
              empty: 'V této místnosti zatím nejsou balíčky.' });
 
   const rooms = of('room');
@@ -1438,7 +1439,7 @@ const ORB_GROUPS = [
   ]],
   ['Místnost', [
     ['searchBtn', 'Hledat'], ['filesBtn', 'Soubory'],
-    ['aiCardsBtn', 'AI'], ['flashcardsBtn', 'Kartičky'], ['membersBtn', 'Členové'],
+    ['aiCardsBtn', 'AI'], ['flashcardsBtn', 'Procvičování'], ['membersBtn', 'Členové'],
     ['inviteTopBtn', 'Pozvat'], ['importBtn', 'Import'], ['presentBtn', 'Prezentace'], ['pomoBtn', 'Pomodoro'], ['sndBtn', 'Zvuk'], ['exportBtn', 'Export'], ['roomBgBtn', 'Pozadí'],
   ]],
   ['Zobrazení', [

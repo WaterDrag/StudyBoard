@@ -349,7 +349,7 @@ async function gatherExportData(opts, onStep) {
         const cardsSnap = await db.collection('decks').doc(d.id).collection('cards').get();
         return {
           id: d.id,
-          name: d.data().name || 'Balíček',
+          name: sbDeckLabel(d.data()),
           color: d.data().color || '#6366f1',
           cards: cardsSnap.docs.map(c => ({ id: c.id, ...c.data() })).filter(c => c.front || c.back)
             .map(c => ({
@@ -360,7 +360,7 @@ async function gatherExportData(opts, onStep) {
               frontLang: c.frontLang || null, codeLang: c.codeLang || null,
             })),
         };
-      }))).filter(dk => dk.cards.length);
+      }))).filter(dk => dk.cards.length).sort((a, b) => sbNameCmp(a.name, b.name));
       step();
     } catch (_) {}
   }

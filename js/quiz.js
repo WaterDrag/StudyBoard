@@ -60,7 +60,7 @@ async function loadDeck() {
       toast('Nemáš přístup.'); window.location.href = 'dashboard.html'; return;
     }
 
-    document.getElementById('navTitle').textContent  = `Kvíz – ${esc(deck.name)}`;
+    document.getElementById('navTitle').textContent  = `Kvíz – ${sbDeckLabel(deck)}`;
     const backHref = `flashcards.html?deck=${DECK_ID}${ROOM_ID ? '&room=' + ROOM_ID : ''}`;
     document.getElementById('backBtn').href       = backHref;
     document.getElementById('quizBackLink').href  = backHref;
@@ -85,7 +85,7 @@ async function loadDeck() {
     await loadLearn();
 
     if (SMART) {
-      document.getElementById('navTitle').textContent = `🧠 Chytré procvičování – ${deck.name}`;
+      document.getElementById('navTitle').textContent = `🧠 Chytré procvičování – ${sbDeckLabel(deck)}`;
       const due = dueCards();
       if (!due.length) {
         const dues = Object.values(LEARN.cards).map(e => e.due);

@@ -33,12 +33,12 @@ async function mcLoadDecks() {
     db.collection('decks').where('ownerUid', '==', ME.uid).get(),
   ]);
   const all = new Map();
-  personal.docs.forEach(d => all.set(d.id, { id: d.id, ...d.data() }));
+  personal.docs.forEach(d => all.set(d.id, sbDeckNamed({ id: d.id, ...d.data() })));
   const roomDecks = await Promise.all(rooms.docs.map(r => db.collection('decks').where('roomId', '==', r.id).get()
-    .then(s => s.docs.map(d => ({ id: d.id, ...d.data(), roomName: r.data().name }))).catch(() => [])));
+    .then(s => s.docs.map(d => sbDeckNamed({ id: d.id, ...d.data(), roomName: r.data().name }))).catch(() => [])));
   roomDecks.flat().forEach(d => all.set(d.id, d));
   const mine = [...all.values()].filter(d => (d.cardCount || 0) > 0 && d.kind !== 'info')
-    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'cs'));
+    .sort((a, b) => sbNameCmp(a.name, b.name));
   return mine.concat(typeof sbDeckList === 'function' ? sbDeckList() : []);   // + vestavěné balíčky pro všechny
 }
 
@@ -149,7 +149,7 @@ const mcIsSb = d => typeof sbIsBuiltin === 'function' && sbIsBuiltin(d.id);
 // MC_GRP, mcGrpHTML, mcWireGroups … jsou v js/sbdecks.js (sdílí je i Zombie Survival, který mcgame.js nenačítá)
 function mcDeckListHTML(decks, sel) {
   const row = d => `<label class="mc-deck" data-deck-id="${d.id}"><input type="checkbox" value="${d.id}"${sel.has(d.id) ? ' checked' : ''}>
-    <span><b>${esc(d.name)}</b><small>${d.cardCount || 0} ${czN(d.cardCount || 0, 'karta', 'karty', 'karet')}${d.roomName && !mcIsSb(d) ? ' · ' + esc(d.roomName) : ''}</small><small class="dkf-st" data-dkst></small></span></label>`;
+    <span><b>${esc(d.short || d.name)}</b><small>${sbDeckGroup(d) ? esc(sbDeckGroup(d)) + ' · ' : ''}${d.cardCount || 0} ${czN(d.cardCount || 0, 'karta', 'karty', 'karet')}${d.roomName && !mcIsSb(d) ? ' · ' + esc(d.roomName) : ''}</small><small class="dkf-st" data-dkst></small></span></label>`;
   const by = { own: decks.filter(d => !mcIsSb(d)), sb: decks.filter(mcIsSb) };
   return MC_GRP.filter(([g]) => by[g].length).map(([g, t]) => mcGrpHTML(g, t, by[g].map(row).join(''), by[g].length)).join('');
 }

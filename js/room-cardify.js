@@ -82,9 +82,9 @@
       const k = d.data();
       if (seen.has(d.id) || /^sb-/.test(d.id)) return;
       if (k.ownerUid !== ME.uid && MY_ROLE === 'viewer') return;
-      seen.set(d.id, { id: d.id, name: k.name || 'Balíček', inRoom: k.roomId === ROOM_ID, mine: k.ownerUid === ME.uid, count: k.cardCount || 0 });
+      seen.set(d.id, { id: d.id, name: sbDeckLabel(k), inRoom: k.roomId === ROOM_ID, mine: k.ownerUid === ME.uid, count: k.cardCount || 0 });
     });
-    return [...seen.values()].sort((a, b) => b.inRoom - a.inRoom || a.name.localeCompare(b.name, 'cs'));
+    return [...seen.values()].sort((a, b) => b.inRoom - a.inRoom || sbNameCmp(a.name, b.name));
   }
   let DECKS = [];
   async function fillDecks() {

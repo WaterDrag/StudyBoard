@@ -81,7 +81,7 @@
       </button>
       <button class="tab-btn" data-tab="flash">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-        Kartičky
+        Procvičování
       </button>
       <button class="tab-btn" data-tab="games">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor"/><circle cx="17.5" cy="13" r="1" fill="currentColor"/></svg>
@@ -137,7 +137,7 @@
     <div class="tab-panel" id="tab-flash">
       <div class="dashboard-header">
         <div>
-          <h2>Kartičky</h2>
+          <h2>Procvičování</h2>
           <p>Tvoje balíčky, balíčky z místností a hotové balíčky pro všechny</p>
         </div>
         <div class="dashboard-actions">
@@ -149,6 +149,8 @@
           </button>
         </div>
       </div>
+      <section id="simsWrap" class="pr-wrap"></section>
+      <div class="section-head"><h2>Kartičky</h2></div>
       <div class="review-panel review-panel-flash" id="reviewPanelFlash"></div>
       <div id="favDecksWrap" hidden>
         <div class="section-head"><h2>Oblíbené</h2></div>
@@ -442,6 +444,10 @@
         <input id="deckName" type="text" class="input" placeholder="např. Anglická slovíčka" maxlength="60">
       </div>
       <div class="form-group">
+        <label class="label" for="deckGroup">Skupina <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinná, třeba předmět)</span></label>
+        <input id="deckGroup" type="text" class="input" list="deckGroupList" placeholder="např. Informatika" maxlength="40" autocomplete="off">
+      </div>
+      <div class="form-group">
         <label class="label">Popis <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinný)</span></label>
         <textarea id="deckDesc" class="input" placeholder="Co budeš studovat..." maxlength="140" style="min-height:58px;resize:vertical;"></textarea>
       </div>
@@ -508,6 +514,7 @@
   </div>
 
   <!-- MODAL: Upravit balíček (název + barva) -->
+  <datalist id="deckGroupList"></datalist>
   <div class="modal-overlay" id="editDeckModal">
     <div class="modal">
       <div class="modal-header">
@@ -517,6 +524,10 @@
       <div class="form-group">
         <label class="label">Název balíčku</label>
         <input id="editDeckName" type="text" class="input" maxlength="60">
+      </div>
+      <div class="form-group">
+        <label class="label" for="editDeckGroup">Skupina <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinná, třeba předmět)</span></label>
+        <input id="editDeckGroup" type="text" class="input" list="deckGroupList" placeholder="např. Informatika" maxlength="40" autocomplete="off">
       </div>
       <div class="form-group">
         <label class="label">Barva</label>
@@ -700,6 +711,7 @@
   <script>document.write('<script src="js/bggen.js?v='+APP_VERSION+'"><\/script>');</script>
   <script>document.write('<script src="js/aibanner.js?v='+APP_VERSION+'"><\/script>');</script>
   <script>document.write('<script src="js/sbdecks.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/practice.js?v='+APP_VERSION+'"><\/script>');</script>
   <script>document.write('<script src="js/feedback.js?v='+APP_VERSION+'"><\/script>');</script>
   <script>document.write('<script src="js/profile.js?v='+APP_VERSION+'"><\/script>');</script>
   <script>(function(){var s=document.createElement('script');s.src='js/dashboard.js?v='+APP_VERSION;document.head.appendChild(s);})();</script>

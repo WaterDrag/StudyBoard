@@ -79,7 +79,7 @@
       { label: 'Domů', ico: I.home, color: '#6366f1', href: 'dashboard.html' },
       { label: 'Místnosti', ico: I.rooms, color: '#0ea5e9', act: 'rooms' },
       lastRoom && { label: lastRoom.name || 'Místnost', title: 'Poslední místnost: ' + lastRoom.name, ico: I.last, color: lastRoom.color || '#a855f7', href: `room.html?id=${encodeURIComponent(lastRoom.id)}` },
-      { label: 'Kartičky', ico: I.cards, color: '#f59e0b', href: dash('flash'), act: 'tab:flash' },
+      { label: 'Procvičování', ico: I.cards, color: '#f59e0b', href: dash('flash'), act: 'tab:flash' },
       { label: 'Hry', ico: I.games, color: '#ef4444', act: 'games' },
       { label: 'Přátelé', ico: I.friends, color: '#10b981', href: dash('friends'), act: 'tab:friends', badge },
       { label: 'Soubory', ico: I.files, color: '#64748b', href: dash('files'), act: 'tab:files' },

@@ -1,6 +1,14 @@
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.4.0';
 // Český tvar podle počtu: czN(2, 'karta', 'karty', 'karet') → 'karty'. Je tady, protože version.js je na každé stránce první.
 function czN(n, one, few, many) { n = Math.abs(n); return n === 1 ? one : n >= 2 && n <= 4 ? few : many; }
+// Skupina balíčku kartiček (nepovinné pole decks/{id}.group, třeba předmět). Mimo seznam rozdělený do skupin se
+// balíček vypisuje i se skupinou („Informatika · MO 4“), jinak by dva „MO 4“ nešly rozeznat.
+function sbDeckGroup(d) { return String((d && d.group) || '').replace(/\s+/g, ' ').trim(); }
+function sbDeckLabel(d) { const g = sbDeckGroup(d), n = String((d && d.name) || 'Balíček'); return g ? g + ' · ' + n : n; }
+// Balíček pro výběr ve hrách: name = název i se skupinou, short = samotný název
+function sbDeckNamed(d) { return { ...d, name: sbDeckLabel(d), short: String(d.name || 'Balíček') }; }
+// Řazení podle názvu s čísly podle hodnoty (MO 2 před MO 10)
+function sbNameCmp(a, b) { return String(a || '').localeCompare(String(b || ''), 'cs', { numeric: true, sensitivity: 'base' }); }
 // Anglické hlášky Firebase a prohlížeče přeložené do češtiny. Volá ji každá funkce toast():
 // český začátek hlášky („Chyba: …“, „Nepovedlo se: …“) zůstane, anglický zbytek se nahradí.
 const SB_ERRS = [
