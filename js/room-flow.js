@@ -1,5 +1,6 @@
 // ═══ room-flow.js — poznámky, které na sebe navazují
-// V otevřené poznámce po posledním řádku pokračuje další poznámka v pořadí, jako stránky ve Wordu. Vlevo je
+// V otevřené poznámce po posledním řádku pokračuje další poznámka v pořadí. Každá je samostatný list s okrajem
+// a mezerou, jako stránky ve Wordu, jen vysoký podle textu. Vlevo je
 // seznam a zvýrazňuje tu, kterou člověk právě čte. Té patří i Upravit a obsah. Komentáře se rozbalují v seznamu
 // pod názvem své poznámky.
 //
@@ -147,14 +148,8 @@
     const s = document.createElement('section');
     s.className = 'note-page';
     s.dataset.id = id;
+    s.dataset.no = `${CHAIN.indexOf(id) + 1} / ${CHAIN.length}`;   // číslo stránky dole na listu kreslí CSS
     return s;
-  }
-  // Předěl patří ke stránce pod ním
-  function sep(id) {
-    const d = document.createElement('div');
-    d.className = 'page-sep';
-    d.textContent = `${CHAIN.indexOf(id) + 1} / ${CHAIN.length}`;
-    return d;
   }
   function fill(page, note) {
     if (pagesOf(note).length) {
@@ -183,7 +178,7 @@
     let next;
     while ((next = neighbour(1)) && el.scrollHeight - Math.max(el.scrollTop, top || 0) < el.clientHeight * 2.2) {
       const page = section(next.id);
-      el.append(sep(next.id), page);
+      el.append(page);
       fill(page, next);
     }
     if (!next && !el.querySelector(':scope > .page-end')) {
@@ -196,10 +191,10 @@
   function previous() {
     const el = scroller(), prev = ON && !FIND && el.clientHeight && neighbour(-1);
     if (!prev) return;
-    const first = pages()[0], h = el.scrollHeight, t = el.scrollTop;
+    const h = el.scrollHeight, t = el.scrollTop;
     const page = section(prev.id);
     el.style.overflowAnchor = 'none';      // posun dorovnáme sami, Safari to neumí
-    el.prepend(page, sep(first.dataset.id));
+    el.prepend(page);
     fill(page, prev);
     el.scrollTop = LAST = t + el.scrollHeight - h;
     requestAnimationFrame(() => { el.style.overflowAnchor = ''; });
@@ -271,7 +266,7 @@
       openNoteDetail($('n-' + id), note);
       return;
     }
-    const top = page.offsetTop - (page.previousElementSibling ? 12 : 0);
+    const top = page.offsetTop - 14;
     more(top);
     setNow(id);
     PIN = true;

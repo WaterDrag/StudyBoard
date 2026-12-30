@@ -3938,7 +3938,15 @@ function fillDetail(el, note) {
     h.className = 'note-detail-title';
     h.textContent = note.title;
     putDetailTitle(el, h);
+  } else if (el.classList.contains('note-page')) {
+    // List má okraje: volné obrázky se měří od začátku textu, ne od kraje listu
+    const doc = document.createElement('div');
+    doc.className = 'note-doc';
+    doc.append(...el.childNodes);
+    el.append(doc);
   }
+  // Vložený obrázek s pevnou mezí v px by z úzkého listu vyčníval
+  if (el.classList.contains('note-page')) el.querySelectorAll('img').forEach(i => { if (!imgIsFree(i) && /^[\d.]+px$/.test(i.style.maxWidth)) i.style.maxWidth = `min(100%, ${i.style.maxWidth})`; });
 }
 // Bublina s počtem komentářů u názvu v seznamu, a když seznam není vidět, v hlavičce
 function paintCommentButton(b) {
