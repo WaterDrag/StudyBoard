@@ -37,6 +37,9 @@
     csmacd: {
       title: 'Kolize na síti (CSMA/CD)', file: 'simulace/csmacd.html',
     },
+    cykly: {
+      title: 'Cykly krok po kroku (C#)', file: 'simulace/cykly.html',
+    },
   };
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?\]\]/gi;
   const SIDE = matchMedia('(min-width: 900px)');    // simulace se vejde vedle textu

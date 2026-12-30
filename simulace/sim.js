@@ -66,7 +66,7 @@ function SIM(D) {
     $('seek').value = g;
     const key = st.k + i + s[i][0] + s[i][1];
     if (key !== shown) {
-      shown = key; $('st').textContent = s[i][0]; $('sp').innerHTML = s[i][1];
+      shown = key; $('st').innerHTML = s[i][0]; $('sp').innerHTML = s[i][1];
       cv.setAttribute('aria-label', `${s[i][0]}: ${$('sp').textContent}`);
       [...$('steps').querySelectorAll('button')].forEach((b, a) => a === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
     }
