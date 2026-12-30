@@ -170,6 +170,10 @@
         <input id="newDeckName" type="text" class="input" placeholder="např. Vzorce z fyziky" maxlength="60">
       </div>
       <div class="form-group">
+        <label class="label" for="newDeckGroup">Skupina <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinná, třeba předmět)</span></label>
+        <input id="newDeckGroup" type="text" class="input" list="deckGroupList" placeholder="např. Informatika" maxlength="40" autocomplete="off">
+      </div>
+      <div class="form-group">
         <label class="label">Popis <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinný)</span></label>
         <textarea id="newDeckDesc" class="input" placeholder="Co budeš studovat..." maxlength="140" style="min-height:58px;resize:vertical;"></textarea>
       </div>
@@ -193,6 +197,7 @@
   </div>
 
   <!-- MODAL: Upravit balíček (název + barva) -->
+  <datalist id="deckGroupList"></datalist>
   <div class="modal-overlay" id="editDeckModal">
     <div class="modal">
       <div class="modal-header">
@@ -202,6 +207,10 @@
       <div class="form-group">
         <label class="label">Název balíčku</label>
         <input id="editDeckName" type="text" class="input" maxlength="60">
+      </div>
+      <div class="form-group">
+        <label class="label" for="editDeckGroup">Skupina <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinná, třeba předmět)</span></label>
+        <input id="editDeckGroup" type="text" class="input" list="deckGroupList" placeholder="např. Informatika" maxlength="40" autocomplete="off">
       </div>
       <div class="form-group">
         <label class="label">Barva</label>

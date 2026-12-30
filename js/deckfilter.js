@@ -52,7 +52,7 @@
   }
   function cmp(a, b, sa, sb) {
     switch (state.sort) {
-      case 'name': return String(a.name).localeCompare(String(b.name), 'cs');
+      case 'name': return sbNameCmp(a.name, b.name);
       case 'cards': return (b.cardCount || 0) - (a.cardCount || 0);
       case 'due': return sb.due - sa.due;
       case 'weak': return sa.pct - sb.pct;

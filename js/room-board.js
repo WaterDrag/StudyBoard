@@ -271,10 +271,11 @@ async function travelLoadRemote() {
       if (seen.has(d.id)) return;
       seen.add(d.id);
       const k = d.data();
-      decks.push({ id: d.id, name: k.name || 'Balíček', color: k.color,
+      decks.push({ id: d.id, name: sbDeckLabel(k), color: k.color,
                    count: k.cardCount || 0, roomId: k.roomId || null });
     });
   } catch (_) {}
+  decks.sort((a, b) => sbNameCmp(a.name, b.name));
   TRAVEL_CACHE = { rooms, decks };
   return TRAVEL_CACHE;
 }

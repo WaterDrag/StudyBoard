@@ -67,6 +67,47 @@ function mcWireGroups(el, onAll) {
   });
 }
 
+// ── Seznam balíčků rozdělený do skupin (hlavní stránka a kartičky místnosti)
+// items: [{ deck, key, sub?, el() }] v pořadí, v jakém se mají ukázat balíčky bez skupiny; key odliší stejnou skupinu
+// v různých místnostech. Skupiny jsou zabalené, rozbalení se pamatuje (localStorage sb_deckopen); all = ukázat vše (hledání).
+function sbDeckOpenMap() { try { return JSON.parse(localStorage.getItem('sb_deckopen') || '{}') || {}; } catch (_) { return {}; } }
+function sbDeckSections(grid, items, all) {
+  const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const groups = new Map(), rest = [];
+  items.forEach(it => {
+    const g = sbDeckGroup(it.deck);
+    if (!g) { rest.push(it); return; }
+    const k = (it.key || 'me') + '|' + g.toLowerCase();
+    if (!groups.has(k)) groups.set(k, { k, name: g, sub: it.sub || '', list: [] });
+    groups.get(k).list.push(it);
+  });
+  [...groups.values()].sort((a, b) => sbNameCmp(a.name, b.name) || sbNameCmp(a.sub, b.sub)).forEach(g => {
+    const cards = g.list.sort((a, b) => sbNameCmp(a.deck.name, b.deck.name)).map(it => it.el());
+    const head = document.createElement('button');
+    head.type = 'button'; head.className = 'deck-group';
+    head.innerHTML = `<span class="mc-dgrp-arr" aria-hidden="true"></span><b>${e(g.name)}</b><span class="mc-dgrp-n">${cards.length}</span>${g.sub ? `<small>${e(g.sub)}</small>` : ''}`;
+    const show = on => { head.classList.toggle('folded', !on); head.setAttribute('aria-expanded', on); cards.forEach(c => { c.hidden = !on; }); };
+    head.onclick = () => {
+      const on = head.classList.contains('folded'), m = sbDeckOpenMap();
+      show(on);
+      if (all) return;   // při hledání jen dočasně
+      if (on) m[g.k] = 1; else delete m[g.k];
+      try { localStorage.setItem('sb_deckopen', JSON.stringify(m)); } catch (_) { /* nic */ }
+    };
+    show(!!all || !!sbDeckOpenMap()[g.k]);
+    grid.append(head, ...cards);
+  });
+  if (groups.size && rest.length) grid.insertAdjacentHTML('beforeend', '<div class="deck-group-rest">Bez skupiny</div>');
+  rest.forEach(it => grid.appendChild(it.el()));
+}
+// Nabídka už použitých skupin k políčku Skupina
+function sbFillDeckGroups(decks) {
+  const dl = document.getElementById('deckGroupList');
+  if (!dl) return;
+  dl.innerHTML = '';
+  [...new Set((decks || []).map(sbDeckGroup).filter(Boolean))].sort(sbNameCmp).forEach(g => { const o = document.createElement('option'); o.value = g; dl.appendChild(o); });
+}
+
 // ── Balíčky v čekárně: uloží se do dokumentu hry (pole decks), aby ostatní hráči viděli, z čeho se hraje
 function sbLobbyDecks(ds) { return (ds || []).filter(Boolean).slice(0, 40).map(d => ({ n: String(d.name || 'Balíček').slice(0, 80), c: d.cardCount || 0 })); }
 function sbLobbyDecksHTML(list, label = '🃏 Balíčky') {

@@ -57,7 +57,7 @@ async function loadDeckList() {
         const btn = document.createElement('button');
         btn.className   = 'btn btn-primary';
         btn.textContent = '+ Nový balíček';
-        btn.onclick = () => openModal('newDeckModal');
+        btn.onclick = () => { sbFillDeckGroups(DECK_DOCS.map(x => x.data())); openModal('newDeckModal'); };
         document.getElementById('deckListActions').appendChild(btn);
       }
     } catch (e) { toast('Chyba: ' + e.message); return; }
@@ -191,7 +191,7 @@ function drawDeckGrid() {
   document.getElementById('deckTools').hidden = all.length < 2;
   const q = fold(DECK_QUERY.trim());
   const docs = all.filter(d => (DECK_FILTER === 'all' || deckKindOf(d) === DECK_FILTER) &&
-    (!q || fold(d.data().name + ' ' + (d.data().description || '')).includes(q)));
+    (!q || fold(sbDeckLabel(d.data()) + ' ' + (d.data().description || '')).includes(q)));
   const grid = document.getElementById('decksGrid');
   if (all.length && !docs.length) {
     grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><h3>Nic nenalezeno</h3><p>Zkus jiné slovo nebo jiný filtr.</p></div>';
@@ -210,7 +210,7 @@ function drawDeckGrid() {
     return;
   }
   grid.innerHTML = '';
-  docs.forEach(doc => {
+  const card = doc => {
     const d = doc.data();
     const kind = deckKindOf(doc), K = kind && DECK_KINDS[kind];
     const kinds = d.kinds || DECK_KIND_CACHE.get(doc.id)?.kinds;
@@ -238,8 +238,9 @@ function drawDeckGrid() {
       e.preventDefault(); e.stopPropagation();
       toggleFcFavDeck(doc.id, favBtn);
     });
-    grid.appendChild(a);
-  });
+    return a;
+  };
+  sbDeckSections(grid, docs.map(doc => ({ deck: doc.data(), key: ROOM_ID, el: () => card(doc) })), !!q || DECK_FILTER !== 'all');
   // Srdíčka rozsvítit, až dorazí seznam oblíbených.
   loadFcFavDecks().then(favs => grid.querySelectorAll('[data-fav-deck]').forEach(b => {
     const on = favs.has(b.dataset.favDeck);
@@ -259,16 +260,17 @@ function setupEditDeckModal() {
   document.getElementById('editDeckSubmit').addEventListener('click', async () => {
     const id    = document.getElementById('editDeckSubmit').dataset.deckId;
     const name  = document.getElementById('editDeckName').value.trim();
+    const group = sbDeckGroup({ group: document.getElementById('editDeckGroup').value }) || null;
     const color = colorInput.value;
     if (!name) { toast('Zadej název balíčku.'); return; }
     try {
-      await db.collection('decks').doc(id).update({ name, color });
+      await db.collection('decks').doc(id).update({ name, color, group });
       if (DECK && DECK.id === id) {
-        DECK.name = name; DECK.color = color;
+        DECK.name = name; DECK.color = color; DECK.group = group;
         const deckTitle = document.getElementById('deckTitle');
         const navTitle  = document.getElementById('navTitle');
-        if (deckTitle) deckTitle.textContent = name;
-        if (navTitle)  navTitle.textContent  = name;
+        if (deckTitle) deckTitle.textContent = sbDeckLabel(DECK);
+        if (navTitle)  navTitle.textContent  = sbDeckLabel(DECK);
       }
       closeModal('editDeckModal');
       toast('Balíček uložen!');
@@ -279,6 +281,8 @@ function setupEditDeckModal() {
 function openEditDeckModal(id, deck) {
   document.getElementById('editDeckSubmit').dataset.deckId = id;
   document.getElementById('editDeckName').value = deck.name || '';
+  document.getElementById('editDeckGroup').value = sbDeckGroup(deck);
+  sbFillDeckGroups(DECK_DOCS.map(x => x.data()));
   const color = deck.color || '#6366f1';
   document.getElementById('editDeckColorInput').value = color;
   document.getElementById('editDeckColorSwatch').style.background = color;
@@ -300,13 +304,14 @@ function setupNewDeckModal() {
   document.getElementById('newDeckSubmit').addEventListener('click', async () => {
     const name  = document.getElementById('newDeckName').value.trim();
     const desc  = document.getElementById('newDeckDesc').value.trim();
+    const group = sbDeckGroup({ group: document.getElementById('newDeckGroup').value }) || null;
     const color = colorInput ? colorInput.value : '#6366f1';
     if (!name) { toast('Zadej název balíčku.'); return; }
     const btn = document.getElementById('newDeckSubmit');
     btn.disabled = true; btn.textContent = 'Vytváření...';
     try {
       const ref = await db.collection('decks').add({
-        name, color,
+        name, color, group,
         description: desc || null,
         ownerUid:  ME.uid,
         roomId:    ROOM_ID || null,
@@ -316,6 +321,7 @@ function setupNewDeckModal() {
       closeModal('newDeckModal');
       document.getElementById('newDeckName').value = '';
       document.getElementById('newDeckDesc').value = '';
+      document.getElementById('newDeckGroup').value = '';
       window.location.href = `flashcards.html?deck=${ref.id}${ROOM_ID ? '&room=' + ROOM_ID : ''}`;
     } catch (e) {
       toast('Chyba: ' + e.message);
@@ -367,10 +373,10 @@ async function loadDeck() {
       ? `flashcards.html?room=${ROOM_ID}`
       : (DECK.roomId ? `flashcards.html?room=${DECK.roomId}` : 'dashboard.html');
     document.getElementById('backBtn').href     = backHref;
-    document.getElementById('navTitle').textContent = esc(DECK.name);
+    document.getElementById('navTitle').textContent = sbDeckLabel(DECK);
 
     showView('cards');
-    document.getElementById('deckTitle').textContent = esc(DECK.name);
+    document.getElementById('deckTitle').textContent = sbDeckLabel(DECK);
     LEARN_LOADING = loadLearn();
 
     if (canAddCards()) {

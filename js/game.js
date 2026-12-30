@@ -2907,7 +2907,7 @@ async function loadDeckPicker(){
   // 1) Personal decks
   try{
     const snap=await db.collection('decks').where('ownerUid','==',me.uid).get();
-    snap.docs.forEach(d=>byId.set(d.id,{id:d.id,...d.data(),_mine:true}));
+    snap.docs.forEach(d=>byId.set(d.id,sbDeckNamed({id:d.id,...d.data(),_mine:true})));
   }catch(e){console.warn('[deckPicker] personal:',e);}
   // 2) Decks from rooms the player belongs to (may be owned by others)
   try{
@@ -2921,7 +2921,7 @@ async function loadDeckPicker(){
       snap.docs.forEach(d=>{
         if(byId.has(d.id)){byId.get(d.id)._roomName=roomMap[rid]?.name||'Místnost';return;} // already added as personal — just note its room (filters)
         const data=d.data();
-        byId.set(d.id,{id:d.id,...data,_mine:data.ownerUid===me.uid,_roomName:roomMap[rid]?.name||'Místnost'});
+        byId.set(d.id,sbDeckNamed({id:d.id,...data,_mine:data.ownerUid===me.uid,_roomName:roomMap[rid]?.name||'Místnost'}));
       });
     });
   }catch(e){console.warn('[deckPicker] rooms:',e);}
@@ -2929,6 +2929,9 @@ async function loadDeckPicker(){
   if(typeof sbDeckList==='function')sbDeckList().forEach(d=>{if(!byId.has(d.id))byId.set(d.id,{...d,_roomName:SB_LABEL});});
   ALL_DECKS=[...byId.values()].sort((a,b)=>{
     if(!!a._mine!==!!b._mine)return a._mine?-1:1;            // own decks first
+    const ga=sbDeckGroup(a),gb=sbDeckGroup(b);
+    if(!!ga!==!!gb)return ga?1:-1;                            // balíčky ve skupinách pohromadě a podle názvu
+    if(ga)return sbNameCmp(a.name,b.name);
     return (b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0);
   });
   // Preselect a deck passed via URL (?deck=…) — loads even if not in the list

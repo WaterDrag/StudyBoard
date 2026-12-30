@@ -340,10 +340,10 @@ async function renderMyDecks() {
         db.collection('decks').where('ownerUid', '==', ME.uid).get(),
       ]);
       const all = new Map();
-      personal.docs.forEach(d => all.set(d.id, { id: d.id, ...d.data() }));
-      const roomDecks = await Promise.all(rooms.docs.map(r => db.collection('decks').where('roomId', '==', r.id).get().then(s => s.docs.map(d => ({ id: d.id, ...d.data(), roomName: r.data().name })))));
+      personal.docs.forEach(d => all.set(d.id, sbDeckNamed({ id: d.id, ...d.data() })));
+      const roomDecks = await Promise.all(rooms.docs.map(r => db.collection('decks').where('roomId', '==', r.id).get().then(s => s.docs.map(d => sbDeckNamed({ id: d.id, ...d.data(), roomName: r.data().name })))));
       roomDecks.flat().forEach(d => all.set(d.id, d));
-      MY_DECKS = [...all.values()].sort((a, b) => String(a.name).localeCompare(String(b.name), 'cs'))
+      MY_DECKS = [...all.values()].sort((a, b) => sbNameCmp(a.name, b.name))
         .concat(typeof sbDeckList === 'function' ? sbDeckList() : []);   // + vestavěné balíčky pro všechny
     } catch (e) { el.innerHTML = `<div class="dob-muted">Balíčky se nepodařilo načíst.</div>`; return; }
   }

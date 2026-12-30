@@ -797,7 +797,7 @@ async function renderReview() {
     if (typeof sbIsBuiltin === 'function' && sbIsBuiltin(id)) { const d = sbDeckData(id); DECK_NAME_CACHE[id] = d ? { name: d.name, color: d.color } : { gone: true }; return; }
     try {
       const snap = await db.collection('decks').doc(id).get();
-      DECK_NAME_CACHE[id] = snap.exists ? { name: snap.data().name, color: snap.data().color } : { gone: true };
+      DECK_NAME_CACHE[id] = snap.exists ? { name: sbDeckLabel(snap.data()), color: snap.data().color } : { gone: true };
     } catch (_) { DECK_NAME_CACHE[id] = { gone: true }; }
   }));
   const live = allDue.filter(([id]) => !DECK_NAME_CACHE[id]?.gone);
@@ -1090,13 +1090,14 @@ async function loadDecks(user) {
 
     grid.innerHTML = '';
     DASH_DECKS = [];
-    sorted.forEach(doc => {
+    const items = sorted.map(doc => {
       const deck      = doc.data();
       const room      = deck.roomId ? roomMap[deck.roomId] : null;
       const ownerName = room ? (room.members?.[deck.ownerUid]?.displayName || null) : null;
       DASH_DECKS.push({ id: doc.id, deck, roomName: room?.name || null, ownerName });
-      grid.appendChild(buildDeckCard(doc.id, deck, room?.name || null, ownerName, user.uid));
+      return { deck, key: deck.roomId, sub: room?.name, el: () => buildDeckCard(doc.id, deck, room?.name || null, ownerName, user.uid) };
     });
+    sbDeckSections(grid, items);
     if (!sorted.length) grid.insertAdjacentHTML('beforeend', '<p class="decks-sb-empty">Zatím nemáš vlastní balíčky — vytvoř si je, nebo se uč z těch pro všechny ↓</p>');
     if (builtin.length) {
       grid.insertAdjacentHTML('beforeend', `<div class="decks-sb-head"><h3>📚 Pro všechny</h3><span>Hotové balíčky z různých předmětů — dají se učit i hrát ve všech hrách.</span></div>`);
@@ -1127,7 +1128,7 @@ function renderFavDecks() {
   wrap.hidden = !favs.length;
   grid.innerHTML = '';
   const uid = auth.currentUser?.uid;
-  favs.forEach(d => grid.appendChild(buildDeckCard(d.id, d.deck, d.roomName, d.ownerName, uid)));
+  favs.forEach(d => grid.appendChild(buildDeckCard(d.id, d.deck, d.roomName, d.ownerName, uid, true)));
 }
 
 async function toggleDeckFav(id) {
@@ -1199,7 +1200,7 @@ function syncDeckHearts(id) {
   });
 }
 
-function buildDeckCard(id, deck, roomName, ownerName, myUid) {
+function buildDeckCard(id, deck, roomName, ownerName, myUid, withGroup) {   // withGroup = karta stojí mimo svou skupinu
   const a = document.createElement('a');
   a.href      = `flashcards.html?deck=${id}`;
   a.className = 'deck-card';
@@ -1217,7 +1218,7 @@ function buildDeckCard(id, deck, roomName, ownerName, myUid) {
   a.innerHTML = `
     ${isOwner ? `<button class="card-edit-btn" data-edit-deck="${id}" title="Upravit balíček" aria-label="Upravit balíček">${ICON_PENCIL}</button>` : ''}
     <button class="card-fav-btn${FAV_DECKS.has(id) ? ' on' : ''}" data-fav-deck="${id}" title="${FAV_DECKS.has(id) ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}" aria-label="Oblíbený balíček">${ICON_HEART}</button>
-    <h3>${esc(deck.name)}</h3>
+    <h3>${esc(withGroup ? sbDeckLabel(deck) : deck.name)}</h3>
     ${deck.description ? `<p class="card-desc">${esc(deck.description)}</p>` : ''}
     <p style="margin-bottom:8px;">${deck.cardCount || 0} ${czN(deck.cardCount || 0, 'karta', 'karty', 'karet')}</p>
     <div class="deck-tags">${contextTag}${ownerTag}</div>`;
@@ -1241,12 +1242,14 @@ function setupEditDeck() {
   document.getElementById('editDeckSubmit').addEventListener('click', async () => {
     const id    = document.getElementById('editDeckSubmit').dataset.deckId;
     const name  = document.getElementById('editDeckName').value.trim();
+    const group = sbDeckGroup({ group: document.getElementById('editDeckGroup').value }) || null;
     const color = document.getElementById('editDeckColorInput').value;
     if (!name) { toast('Zadej název balíčku.'); return; }
     try {
-      await db.collection('decks').doc(id).update({ name, color });
+      await db.collection('decks').doc(id).update({ name, color, group });
       closeModal('editDeckModal');
       toast('Balíček uložen!');
+      if (auth.currentUser) loadDecks(auth.currentUser);   // přeřadí balíček do jeho skupiny
     } catch (e) { toast('Chyba: ' + e.message); }
   });
 }
@@ -1254,6 +1257,8 @@ function setupEditDeck() {
 function openEditDeckModal(id, deck) {
   document.getElementById('editDeckSubmit').dataset.deckId = id;
   document.getElementById('editDeckName').value = deck.name || '';
+  document.getElementById('editDeckGroup').value = sbDeckGroup(deck);
+  sbFillDeckGroups(DASH_DECKS.map(x => x.deck));
   const color = deck.color || '#6366f1';
   document.getElementById('editDeckColorInput').value = color;
   document.getElementById('editDeckColorSwatch').style.background = color;
@@ -1262,19 +1267,20 @@ function openEditDeckModal(id, deck) {
 }
 
 function setupNewDeck(user) {
-  document.getElementById('newDeckBtn').addEventListener('click', () => openModal('newDeckModal'));
+  document.getElementById('newDeckBtn').addEventListener('click', () => { sbFillDeckGroups(DASH_DECKS.map(x => x.deck)); openModal('newDeckModal'); });
   setupColorInput('deckColorInput', 'deckColorSwatch', 'deckColorHex');
 
   document.getElementById('deckSubmit').addEventListener('click', async () => {
     const name  = document.getElementById('deckName').value.trim();
     const desc  = document.getElementById('deckDesc').value.trim();
+    const group = sbDeckGroup({ group: document.getElementById('deckGroup').value }) || null;
     const color = document.getElementById('deckColorInput').value;
     if (!name) { toast('Zadej název balíčku.'); return; }
     const btn = document.getElementById('deckSubmit');
     btn.disabled = true; btn.textContent = 'Vytváření...';
     try {
       const ref = await db.collection('decks').add({
-        name, color,
+        name, color, group,
         description: desc || null,
         ownerUid:  user.uid,
         roomId:    null,
@@ -1284,6 +1290,7 @@ function setupNewDeck(user) {
       closeModal('newDeckModal');
       document.getElementById('deckName').value = '';
       document.getElementById('deckDesc').value = '';
+      document.getElementById('deckGroup').value = '';
       window.location.href = `flashcards.html?deck=${ref.id}`;
     } catch (e) {
       toast('Chyba: ' + e.message);
