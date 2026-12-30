@@ -330,7 +330,7 @@ function setNoteCardContent(contentEl, note) {
   const sim = SBSims.card(note);
   contentEl.closest('.note')?.classList.toggle('is-sim', !!sim);
   if (sim) {
-    contentEl.innerHTML = '<div class="note-sim-kind sim-play">Simulace</div>' +
+    contentEl.innerHTML = '<div class="note-sim-kind sim-play">' + (sim.own ? 'Vlastní simulace' : 'Simulace') + '</div>' +
       `<div class="note-card-title">${esc(note.title || sim.title)}</div>` + (sim.partName ? `<div class="note-sim-part">${esc(sim.partName)}</div>` : '');
     return;
   }

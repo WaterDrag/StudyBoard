@@ -165,6 +165,48 @@ service cloud.firestore {
         }
       }
 
+      // Vlastní simulace (js/room-mysims.js). Kód je cizí a běží jen v odděleném rámu bez sítě; tady se hlídá,
+      // kdo ho smí uložit a změnit: editor pod svým jménem, potom jen autor a vlastník. Vypnout ji smí jen vlastník
+      // a vypnutou si nikdo jiný než on a autor nepřečte. Údaje a kód se zapisují spolu (updatedBy, updatedAt),
+      // takže u změněného kódu je vždy vidět, kdo ho naposledy změnil.
+      match /sims/{simId} {
+        function simValid(d) {
+          return d.keys().hasOnly(['title', 'parts', 'size', 'authorId', 'updatedBy', 'updatedAt', 'createdAt', 'off'])
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 80
+            && d.parts is list && d.parts.size() <= 12
+            && d.size is int && d.size <= 700000
+            && d.off is bool;
+        }
+        function simStamped(d) { return d.updatedBy == request.auth.uid && d.updatedAt == request.time; }
+
+        allow read:   if isMember(roomId);
+        allow create: if isAuth() && canEditRoom(roomId)
+          && simValid(request.resource.data) && simStamped(request.resource.data)
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.off == false;
+        allow update: if isAuth() && simValid(request.resource.data) && (
+          (isRoomOwner(roomId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['off'])) ||
+          ((isRoomOwner(roomId) || (roomRole(roomId) == 'editor' && resource.data.authorId == request.auth.uid))
+            && simStamped(request.resource.data)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['authorId', 'createdAt', 'off'])));
+        allow delete: if isAuth() && (isRoomOwner(roomId) ||
+          (roomRole(roomId) == 'editor' && resource.data.authorId == request.auth.uid));
+
+        match /code/{codeId} {
+          function simPath() { return /databases/$(database)/documents/rooms/$(roomId)/sims/$(simId); }
+          allow read: if isMember(roomId) && (isRoomOwner(roomId) ||
+            get(simPath()).data.off == false || get(simPath()).data.authorId == request.auth.uid);
+          allow create, update: if isAuth() && codeId == 'html'
+            && (isRoomOwner(roomId) || (roomRole(roomId) == 'editor' && getAfter(simPath()).data.authorId == request.auth.uid))
+            && simStamped(getAfter(simPath()).data)
+            && request.resource.data.keys().hasOnly(['code'])
+            && request.resource.data.code is string && request.resource.data.code.size() <= 700000;
+          allow delete: if isAuth() && (isRoomOwner(roomId) ||
+            (roomRole(roomId) == 'editor' && get(simPath()).data.authorId == request.auth.uid));
+        }
+      }
+
       // Windows-Explorer-style folders for organizing notes in the list
       // view. Membership lives on the folder doc (noteIds[]), not on the
       // note itself — any editor can file/move any note into any folder as

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<!-- Obal vlastní simulace (js/room-sims.js). StudyBoard ho otevírá v <iframe sandbox="allow-scripts"> a kód simulace mu
+     pošle zprávou, žádná adresa ho nenese. Kód běží až ve vnitřním rámu srcdoc a zákazy níže dědí: žádná síť, žádné
+     cizí soubory a rámy. frame-src 'none' v tomhle souboru hlídá i to, aby vnitřní rám sám neodešel na jinou adresu.
+     Pravidla neoslabovat: bez nich by cizí kód mohl odesílat, co do něj člověk napíše. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; webrtc 'block'">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="referrer" content="no-referrer">
+<title>Vlastní simulace</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}</style>
+</head>
+<body>
+<script>
+// Úvod vložený před kód simulace. Paměť prohlížeče je v odděleném rámu zakázaná a simulace by na ní spadla,
+// proto dostane dočasnou náhradu. Odkazy na #část a přepnutí záložky řeší tady, adresa rámu se nemění.
+function uvod(part, theme, before) {   // before = kolik řádků má úvod sám, ať čísla řádků v chybách sedí na kód autora
+  const store = () => { const m = new Map(); return { getItem: k => m.has(k = String(k)) ? m.get(k) : null, setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+  for (const k of ['localStorage', 'sessionStorage']) try { Object.defineProperty(window, k, { value: store() }); } catch (_) {}
+  for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection']) try { Object.defineProperty(window, k, { value: undefined }); } catch (_) {}
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.add('embed');
+  if (part) location.hash = part;
+  // Chyby a konec načtení pro zkoušku při vkládání (js/room-mysims.js)
+  const say = m => parent.postMessage(m, '*');
+  addEventListener('error', e => say({ sbErr: String(e.message || 'nenačetl se soubor') + (e.lineno > before ? ' (řádek ' + (e.lineno - before) + ')' : '') }), true);
+  addEventListener('unhandledrejection', e => say({ sbErr: String(e.reason?.message || e.reason) }));
+  addEventListener('securitypolicyviolation', e => say({ sbErr: 'zakázané načtení zvenku: ' + String(e.blockedURI).slice(0, 80) }));
+  addEventListener('load', () => setTimeout(() => say({ sbLoaded: 1, sbEmpty: !document.body || (!document.body.innerText.trim() && !document.querySelector('canvas, svg, img, video, button, input')) }), 100));
+  addEventListener('message', e => { if (e.source === parent && typeof e.data?.sbPart === 'string') location.hash = e.data.sbPart; });
+  addEventListener('click', e => { const a = e.target.closest?.('a[href]'), h = a?.getAttribute('href'); if (!a) return; e.preventDefault(); if (h[0] === '#') { location.hash = h; document.getElementById(h.slice(1))?.scrollIntoView(); } });
+}
+let ram = null;
+addEventListener('message', e => {
+  if (!e.data) return;
+  if (ram && e.source === ram.contentWindow) {   // hlášení simulace: jen text a příznaky
+    if (typeof e.data.sbErr === 'string') parent.postMessage({ sbErr: e.data.sbErr.slice(0, 200) }, '*');
+    else if (e.data.sbLoaded) parent.postMessage({ sbLoaded: 1, sbEmpty: e.data.sbEmpty === true }, '*');
+    return;
+  }
+  if (e.source !== parent) return;
+  if (typeof e.data.sbSim === 'string' && !ram) {
+    ram = document.createElement('iframe');
+    ram.setAttribute('sandbox', 'allow-scripts');
+    ram.title = 'Simulace';
+    const args = [e.data.part, e.data.theme].map(x => JSON.stringify(String(x || '')).replace(/</g, '\\u003c')).join();
+    ram.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><script>(' + uvod + ')(' + args + ',' + (String(uvod).split('\n').length - 1) + ')<\/script>' + e.data.sbSim.replace(/^\s*<!doctype[^>]*>/i, '');
+    document.body.append(ram);
+  } else if (typeof e.data.sbPart === 'string') ram?.contentWindow.postMessage({ sbPart: e.data.sbPart }, '*');
+});
+parent.postMessage({ sbReady: 1 }, '*');
+</script>
+</body>
+</html>

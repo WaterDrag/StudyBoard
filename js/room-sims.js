@@ -9,6 +9,9 @@
 // Bezpečnost: poznámka nikdy neurčuje adresu, jen název z pevného seznamu SIMS. Soubor běží v <iframe sandbox>
 // bez allow-same-origin, takže se nedostane k přihlášení ani k datům místnosti. safe-html.js se kvůli tomu nemění.
 //
+// Simulace vložené lidmi z místnosti mají název vlastni-<id> a značka nese i jejich titulek: [[sim:vlastni-abc|Titulek]].
+// Kód, práva a kontrolu řeší room-mysims.js; tady se jen ukážou. Nejdřív je vidět, kdo ji vložil, a spustí se až kliknutím.
+//
 // Nová simulace: soubor ve složce simulace/ (kroky a ovládání má společné simulace/sim.js) a řádek v SIMS. Co má umět:
 //   #cast            otevřít danou část, a na událost hashchange na ni přepnout bez načtení stránky
 //   ?embed=1         schovat vlastní nadpis a přepínač částí (lištu kreslí StudyBoard) a vypnout odkazy ven
@@ -49,22 +52,30 @@
       parts: [['krivka', 'Jak vzniká'], ['uzly', 'Druhy uzlů']],
     },
   };
-  const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?\]\]/gi;
+  const OWN = {};        // vlastní simulace, na které se narazilo ve značkách: id → { title, parts, own, meta }
+  const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?(?:\|([^\]|<]{1,200}))?\]\]/gi;
+  const info = id => (own(SIMS, id) ? SIMS[id] : OWN[id]);
   const SIDE = matchMedia('(min-width: 900px)');    // simulace se vejde vedle textu
 
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // → { id, part } jen pro simulaci ze seznamu, jinak null. Neznámá část = simulace od začátku.
-  function find(id, part) {
+  function find(id, part, title) {
     id = String(id || '').toLowerCase(); part = String(part || '').toLowerCase();
+    if (/^vlastni-[a-z0-9]{8,40}$/.test(id)) {
+      OWN[id] ||= { title: SBMySims.clean(title) || 'Vlastní simulace', parts: [], own: true };
+      return { id, part };
+    }
     if (!own(SIMS, id)) return null;
     return { id, part: (SIMS[id].parts || []).some(p => p[0] === part) ? part : '' };
   }
-  const label = s => SIMS[s.id].title + (s.part ? ' · ' + SIMS[s.id].parts.find(p => p[0] === s.part)[1] : '');
+  const partName = s => (info(s.id).parts || []).find(p => p[0] === s.part)?.[1] || '';
+  const label = s => info(s.id).title + (partName(s) ? ' · ' + partName(s) : '');
   // Hledání, seznam a AI: místo značky název simulace
-  const plain = text => String(text || '').replace(MARK, (m, id, part) => { const s = find(id, part); return s ? label(s) : m; });
+  const plain = text => String(text || '').replace(MARK, (m, id, part, auto, title) => { const s = find(id, part, title); return s ? label(s) : m; });
   // Export: v uloženém souboru simulace neběží, zůstane po ní odkaz
-  const forExport = html => String(html || '').replace(MARK, (m, id, part) => {
-    const s = find(id, part);
+  const forExport = html => String(html || '').replace(MARK, (m, id, part, auto, title) => {
+    const s = find(id, part, title);
+    if (s && info(s.id).own) return `Simulace: ${esc(label(s))} (spustíš ji ve StudyBoardu)`;
     return s ? `Simulace: <a href="${esc(new URL(SIMS[s.id].file, location.href).href + (s.part ? '#' + s.part : ''))}">${esc(label(s))}</a>` : m;
   });
   // Karta simulace: v poznámce není nic než jedna značka → { id, part, title }
@@ -74,12 +85,12 @@
     if (!raw.includes('[[sim:') || /<(img|table|hr)\b/i.test(raw)) return null;
     const text = raw.replace(/<[^>]*>|&nbsp;/g, ' ').trim();
     const m = [...text.matchAll(MARK)];
-    const s = m.length === 1 && m[0][0] === text ? find(m[0][1], m[0][2]) : null;
-    return s && { ...s, title: SIMS[s.id].title, partName: s.part ? label(s).slice(SIMS[s.id].title.length + 3) : '' };
+    const s = m.length === 1 && m[0][0] === text ? find(m[0][1], m[0][2], m[0][4]) : null;
+    return s && { ...s, title: info(s.id).title, partName: partName(s), own: !!info(s.id).own };
   }
   function idsIn(note) {
     const text = [note?.content, ...(Array.isArray(note?.pages) ? note.pages.map(p => p?.content) : [])].join('\n');
-    return [...text.matchAll(MARK)].map(m => find(m[1])?.id).filter(Boolean);
+    return [...text.matchAll(MARK)].map(m => find(m[1], '', m[4])?.id).filter(Boolean);
   }
   const has = note => idsIn(note).length > 0;
 
@@ -92,7 +103,7 @@
       const parts = document.createDocumentFragment();
       let at = 0;
       for (const m of node.data.matchAll(MARK)) {
-        const s = find(m[1], m[2]);
+        const s = find(m[1], m[2], m[4]);
         if (!s) continue;
         parts.append(node.data.slice(at, m.index));
         const el = document.createElement('span');
@@ -118,13 +129,79 @@
   const $ = id => document.getElementById(id);
   const box = () => $('noteDetailBox');
 
-  function frameUrl() {
-    const s = SIMS[CUR.id];
+  function theme() {
     const bg = getComputedStyle(box()).backgroundColor.match(/[\d.]+/g) || [0, 0, 0];
-    const dark = bg[0] * .299 + bg[1] * .587 + bg[2] * .114 < 128;
-    return new URL(`${s.file}?embed=1&theme=${dark ? 'dark' : 'light'}&v=${APP_VERSION}`, location.href).href;
+    return bg[0] * .299 + bg[1] * .587 + bg[2] * .114 < 128 ? 'dark' : 'light';
   }
-  function kill() { FRAME?.remove(); FRAME = null; }
+  const frameUrl = () => new URL(`${SIMS[CUR.id].file}?embed=1&theme=${theme()}&v=${APP_VERSION}`, location.href).href;
+  function kill() { if (FRAME) (FRAME._end || (() => FRAME.remove()))(); FRAME = null; }
+
+  // ── Vlastní simulace ────────────────────────────────────────
+  // Místo rámu je nejdřív úvodní obrazovka se jménem autora. Kód se čte z databáze až po kliknutí na Spustit;
+  // kdo si stejnou verzi už jednou pustil, tomu se spustí rovnou.
+  function ownStart(id, part) {
+    const el = document.createElement('div'), s = OWN[id];
+    el.className = 'sim-start';
+    el._id = id; el._part = part;
+    el.textContent = 'Načítám…';
+    FRAME = el;
+    $('simBody').append(el);
+    SBMySims.meta(id).then(m => {
+      if (FRAME !== el) return;
+      s.meta = m;
+      if (!m) { el.innerHTML = '<p>Tahle simulace v místnosti není. Buď ji někdo smazal, nebo je poznámka z jiné místnosti.</p>'; return; }
+      s.title = m.title; s.parts = m.parts;
+      if (!el._part || !m.parts.some(p => p[0] === el._part)) el._part = m.parts[0]?.[0] || '';
+      heads();
+      if (m.off && !SBMySims.canChange(m)) { el.innerHTML = '<p>Vlastník místnosti tuhle simulaci vypnul.</p>'; return; }
+      if (SBMySims.isOk(m)) { ownRun(el, m); return; }
+      el.innerHTML = `<h3>${esc(m.title)}</h3><p>${m.authorId === ME.uid ? 'Tvoje simulace' : 'Vložil(a) ' + esc(memberName(m.authorId))}${m.updatedBy && m.updatedBy !== m.authorId ? ', naposledy upravil(a) ' + esc(memberName(m.updatedBy)) : ''}</p><button type="button" class="btn btn-primary">Spustit</button><p class="sim-hint">Běží odděleně, k tvému účtu ani k poznámkám se nedostane. Nepiš do ní hesla ani osobní údaje.</p>`;
+      el.querySelector('button').addEventListener('click', () => ownRun(el, m));
+    }).catch(e => { if (FRAME === el) el.textContent = 'Simulaci se nepodařilo načíst: ' + (navigator.onLine ? e.message : 'jsi bez internetu.'); });
+  }
+  async function ownRun(el, m) {
+    el.textContent = 'Spouštím…';
+    try {
+      const src = await SBMySims.code(m.id);
+      if (FRAME !== el) return;
+      if (!src) { el.textContent = 'Simulace nemá žádný kód.'; return; }
+      SBMySims.setOk(m);
+      const f = SBMySims.frame(src, { part: el._part, theme: theme(), title: m.title });
+      f._id = m.id; f._part = el._part;
+      el.replaceWith(f);
+      FRAME = f;
+    } catch (e) { if (FRAME === el) el.textContent = e.code === 'permission-denied' ? 'Vlastník místnosti tuhle simulaci vypnul.' : 'Simulaci se nepodařilo načíst: ' + e.message; }
+  }
+  // Řádek pod nadpisem: kdo ji vložil a co s ní smím udělat
+  function ownBar() {
+    const m = CUR && OWN[CUR.id]?.meta, bar = $('simBy');
+    bar.hidden = !m;
+    if (!m) return;
+    const b = (act, t) => `<button type="button" data-own="${act}">${t}</button>`;
+    bar.innerHTML = `<span>${m.off ? '<b>Vypnutá.</b> ' : ''}${m.authorId === ME.uid ? 'Tvoje vlastní simulace' : 'Vložil(a) ' + esc(memberName(m.authorId)) + ' · nepiš do ní hesla'}</span>`
+      + (SBMySims.canChange(m) ? b('edit', 'Upravit') + (MY_ROLE === 'owner' ? b('off', m.off ? 'Zapnout' : 'Vypnout') : '') + b('del', 'Smazat') : '');
+  }
+  async function ownAct(e) {
+    const act = e.target.closest('[data-own]')?.dataset.own, m = CUR && OWN[CUR.id]?.meta;
+    if (!act || !m) return;
+    try {
+      if (act === 'edit') return void SBMySims.edit(m);
+      if (act === 'off') {
+        await SBMySims.setOff(m, !m.off);
+        logActivity('note', `${m.off ? 'vypnul' : 'zapnul'} simulaci „${m.title}"`);
+        toast(m.off ? 'Vypnutá, ostatní ji nespustí.' : 'Zapnutá pro všechny v místnosti.');
+        return ownBar();
+      }
+      if (!await sbConfirm(`Smazat simulaci „${m.title}“ pro všechny? Vrátit to nejde. V poznámkách po ní zůstane odkaz, který nic nespustí.`, { ok: 'Smazat', danger: true })) return;
+      await SBMySims.remove(m);
+      logActivity('note', `smazal simulaci „${m.title}"`);
+      reload(m.id);
+    } catch (err) { toast('Nepovedlo se: ' + (err.code === 'permission-denied' ? 'na tohle nemáš právo.' : err.message)); }
+  }
+  function reload(id) {
+    if (OWN[id]) OWN[id].meta = null;
+    if (FRAME?._id === id) { const part = FRAME._part; kill(); CUR = { id, part }; show(); }
+  }
 
   // ── Obsah simulací ──────────────────────────────────────────
   // Simulace patřící k otevřené poznámce a k těm, které s ní souvisí (karty i odkazy v textu). Dokud žádná neběží,
@@ -132,11 +209,12 @@
   let SET = [];          // id simulací ze SIMS
   const MENU = matchMedia('(min-width: 1100px)');   // užší okno má místo sloupce tlačítko nad textem
   function offer(notes) {
-    SET = Object.keys(SIMS).filter(id => notes.some(n => idsIn(n).includes(id)));
+    const used = new Set(notes.flatMap(idsIn));
+    SET = [...Object.keys(SIMS).filter(id => used.has(id)), ...[...used].filter(id => !own(SIMS, id))];
     if ($('simMenu')) paintRun();
   }
   function rows(id, cls) {
-    const parts = SIMS[id].parts?.length ? SIMS[id].parts : [['', SIMS[id].title]];
+    const parts = info(id).parts?.length ? info(id).parts : [['', info(id).title]];
     return parts.map(([k, n]) => `<button type="button" class="${cls}" data-sim="${id}" data-part="${k}"${cls === 'sim-tab' ? ` aria-pressed="${id === FRAME._id && k === FRAME._part}"` : ''}>${esc(n)}</button>`).join('');
   }
   function pick(e) {
@@ -151,12 +229,18 @@
   // Text se vedle simulace zúží, čtené místo přitom zůstane na očích
   function open() { if (CUR) SBFlow.hold(show); }
   function show() {
-    const s = SIMS[CUR.id];
+    const s = info(CUR.id);
     box().classList.add('sim-on', 'sim-open');
     if (FRAME && FRAME._id === CUR.id) {
       // Stejná simulace, jiná část: jen se změní část adresy za #, rozehraná stránka se nenačítá znovu
-      if (CUR.part && FRAME._part !== CUR.part) FRAME.contentWindow.location.replace(FRAME._url + '#' + CUR.part);
+      if (CUR.part && FRAME._part !== CUR.part) {
+        if (!s.own) FRAME.contentWindow.location.replace(FRAME._url + '#' + CUR.part);
+        else FRAME._go?.(CUR.part);
+      }
       FRAME._part = CUR.part || FRAME._part;
+    } else if (s.own) {
+      kill();
+      ownStart(CUR.id, CUR.part);
     } else {
       kill();
       FRAME = document.createElement('iframe');
@@ -171,14 +255,20 @@
       $('simBody').append(FRAME);
     }
     $('simPane').hidden = $('simSplit').hidden = false;
-    $('simName').textContent = s.title;
-    const tabs = $('simTabs');
-    tabs.innerHTML = [CUR.id, ...SET.filter(id => id !== CUR.id)].map((id, i) => (i ? `<span class="sim-tabs-of">${esc(SIMS[id].title)}</span>` : '') + rows(id, 'sim-tab')).join('');
-    const on = tabs.querySelector('[aria-pressed="true"]');
-    if (on) tabs.scrollLeft = on.offsetLeft - tabs.clientWidth / 2 + on.offsetWidth / 2;
-    $('simNewTab').href = s.file + (FRAME._part ? '#' + FRAME._part : '');
+    heads();
     paintRun();
     SBFlow.pages().forEach(flowFreeImagesNarrow);   // sloupec s textem se zúžil
+  }
+  function heads() {
+    const s = info(CUR.id);
+    $('simName').textContent = s.title;
+    ownBar();
+    const tabs = $('simTabs');
+    tabs.innerHTML = [CUR.id, ...SET.filter(id => id !== CUR.id)].map((id, i) => (i ? `<span class="sim-tabs-of">${esc(info(id).title)}</span>` : '') + rows(id, 'sim-tab')).join('');
+    const on = tabs.querySelector('[aria-pressed="true"]');
+    if (on) tabs.scrollLeft = on.offsetLeft - tabs.clientWidth / 2 + on.offsetWidth / 2;
+    $('simNewTab').hidden = !!s.own;   // mimo oddělený rám se vlastní simulace nespouští
+    if (!s.own) $('simNewTab').href = s.file + (FRAME._part ? '#' + FRAME._part : '');
   }
   function hide() {
     kill();
@@ -193,7 +283,7 @@
     menu.hidden = !(idle && MENU.matches);
     $('simRun').hidden = !idle || MENU.matches;
     box().classList.toggle('sim-idle', !menu.hidden);
-    menu.innerHTML = menu.hidden ? '' : '<div class="sim-menu-h">Simulace</div>' + SET.map(id => (SIMS[id].parts?.length ? `<div class="sim-menu-of">${esc(SIMS[id].title)}</div>` : '') + rows(id, 'sim-pick')).join('') + '<p class="sim-hint">Kliknutím se simulace spustí tady vedle textu.</p>';
+    menu.innerHTML = menu.hidden ? '' : '<div class="sim-menu-h">Simulace</div>' + SET.map(id => (info(id).parts?.length ? `<div class="sim-menu-of">${esc(info(id).title)}</div>` : '') + rows(id, 'sim-pick')).join('') + '<p class="sim-hint">Kliknutím se simulace spustí tady vedle textu.</p>';
   }
 
   // Odkazy v textu: jen kliknutí na ně přepne simulaci, posouvání textu ne
@@ -357,8 +447,21 @@
     $('simPick').innerHTML = Object.entries(SIMS).map(([k, s]) => `<option value="${k}">${esc(s.title)}</option>`).join('');
     $('simAuto').checked = false;
     fillParts();
+    openInsert(false);
+    if (SBMySims.canAdd()) SBMySims.open((id, title) => put(SBMySims.mark(id, title, '', $('simAuto').checked)));
+  }
+  function openInsert(mine) {
+    $('simKind').hidden = mine || !SBMySims.canAdd();   // při úpravě vlastní simulace není co přepínat
+    $('simInsertTitle').textContent = mine ? 'Upravit simulaci' : 'Přidat simulaci';
+    $('simAutoRow').hidden = mine;
+    kind(mine);
     openModal('simInsertModal');
   }
+  function kind(mine) {
+    $('simInsertModal').classList.toggle('mine', mine);
+    $('simKind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.kind === 'mine') === mine)));
+  }
+  function put(text) { RESTORE?.(); document.execCommand('insertText', false, text); }
   function fillParts() {
     const parts = SIMS[$('simPick').value].parts || [];
     $('simPart').innerHTML = '<option value="">Od začátku</option>' + parts.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
@@ -372,6 +475,8 @@
     setupSplit();
     setupSideSplit();
     $('simFull').addEventListener('click', toggleFull);
+    $('simBy').addEventListener('click', ownAct);
+    $('simKind').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) kind(b.dataset.kind === 'mine'); });
     $('simTabs').addEventListener('click', pick);
     $('simMenu').addEventListener('click', pick);
     MENU.addEventListener('change', paintRun);
@@ -385,8 +490,7 @@
     $('simInsertOk').addEventListener('click', () => {
       const part = $('simPart').value;
       closeModal('simInsertModal');
-      RESTORE?.();
-      document.execCommand('insertText', false, `[[sim:${$('simPick').value}${part ? '#' + part : ''}${$('simAuto').checked ? '|auto' : ''}]]`);
+      put(`[[sim:${$('simPick').value}${part ? '#' + part : ''}${$('simAuto').checked ? '|auto' : ''}]]`);
     });
   }
 
@@ -396,5 +500,5 @@
   // Přehled pro pokyny AI agentovi
   const list = () => Object.entries(SIMS).map(([id, s]) => id + (s.parts?.length ? ` (části ${s.parts.map(p => p[0]).join(', ')})` : '')).join(', ');
 
-  window.SBSims = { list, tag, mount, wire, follow, offer, has, keep: () => { FROM_LIST = true; }, unfold: () => unfold(), stop, pause, resume, plain, forExport, card, insert };
+  window.SBSims = { list, tag, mount, wire, follow, offer, has, keep: () => { FROM_LIST = true; }, unfold: () => unfold(), stop, pause, resume, plain, forExport, card, insert, openInsert, reload };
 })();

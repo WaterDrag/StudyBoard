@@ -363,24 +363,55 @@
 
   <!-- MODAL: Přidat simulaci (js/room-sims.js) -->
   <div class="modal-overlay" id="simInsertModal">
-    <div class="modal" style="max-width:380px;">
+    <div class="modal">
       <div class="modal-header">
-        <h3>Přidat simulaci</h3>
+        <h3 id="simInsertTitle">Přidat simulaci</h3>
         <button class="modal-close" data-close="simInsertModal">✕</button>
       </div>
-      <div class="form-group">
+      <div id="simKind" class="sim-kind" role="group" aria-label="Druh simulace"><button type="button" data-kind="ready" aria-pressed="true">Hotové</button><button type="button" data-kind="mine" aria-pressed="false">Vlastní</button></div>
+      <div class="form-group sim-ready">
         <label class="label" for="simPick">Simulace</label>
         <select id="simPick" class="input"></select>
       </div>
-      <div class="form-group" id="simPartRow">
+      <div class="form-group sim-ready" id="simPartRow">
         <label class="label" for="simPart">Otevřít na části</label>
         <select id="simPart" class="input"></select>
       </div>
-      <label class="sim-auto"><input type="checkbox" id="simAuto"> Otevírat rovnou se simulací</label>
-      <p class="sim-hint">Do textu se vloží značka, z které bude po uložení odkaz. Poznámka, ve které nic jiného není, bude na nástěnce karta simulace.</p>
+      <!-- Vlastní simulace (js/room-mysims.js) -->
+      <div class="sim-mine">
+        <div class="form-group" id="mySimHave" hidden>
+          <label class="label" for="mySimPick">Z téhle místnosti</label>
+          <select id="mySimPick" class="input"></select>
+        </div>
+        <div id="mySimNew">
+          <div class="form-group">
+            <label class="label" for="mySimFile">HTML soubor se simulací</label>
+            <input type="file" id="mySimFile" class="input" accept=".html,.htm,text/html">
+          </div>
+          <div class="form-group">
+            <label class="label" for="mySimCode">Nebo sem vlož kód</label>
+            <textarea id="mySimCode" class="input my-sim-code" rows="6" spellcheck="false" autocomplete="off" placeholder="&lt;!DOCTYPE html&gt; …"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="label" for="mySimName">Název</label>
+            <input type="text" id="mySimName" class="input" maxlength="80" autocomplete="off">
+          </div>
+          <details class="my-sim-how">
+            <summary>Jak takovou simulaci vyrobit</summary>
+            <p>Simulace je jeden HTML soubor do 700 kB, který nic nestahuje z internetu. Nejrychlejší je nechat si ji napsat od AI: zkopíruj zadání, doplň téma a hotový kód vlož sem.</p>
+            <button type="button" id="mySimPrompt" class="btn btn-secondary">Zkopírovat zadání pro AI</button>
+            <p>Záložky s částmi, jako mají Tiskárny, uděláš řádkem v hlavičce souboru: <code>&lt;meta name="casti" content="prvni=První část; druha=Druhá část"&gt;</code></p>
+          </details>
+        </div>
+        <div id="mySimMsg" class="my-sim-msg" role="status"></div>
+        <div id="mySimView" class="my-sim-view" hidden></div>
+      </div>
+      <label class="sim-auto" id="simAutoRow"><input type="checkbox" id="simAuto"> Otevírat rovnou se simulací</label>
+      <p class="sim-hint sim-ready">Do textu se vloží značka, z které bude po uložení odkaz. Poznámka, ve které nic jiného není, bude na nástěnce karta simulace.</p>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-close="simInsertModal">Zrušit</button>
-        <button id="simInsertOk" class="btn btn-primary">Přidat</button>
+        <button id="simInsertOk" class="btn btn-primary sim-ready">Přidat</button>
+        <button id="mySimOk" class="btn btn-primary sim-mine">Zkontrolovat</button>
       </div>
     </div>
   </div>
@@ -962,6 +993,7 @@
             <a id="simNewTab" class="icon-btn" target="_blank" rel="noopener" title="Otevřít simulaci v nové kartě" aria-label="Otevřít simulaci v nové kartě">↗</a>
             <button type="button" id="simClose" class="icon-btn sim-close" title="Zavřít simulaci" aria-label="Zavřít simulaci"><span class="sim-x">✕ Zavřít</span><span class="sim-back">‹ Zpět na text</span></button>
           </div>
+          <div id="simBy" class="sim-by" hidden></div>
           <div id="simTabs" class="sim-tabs" role="group" aria-label="Části simulace"></div>
           <div id="simBody" class="sim-body"></div>
         </section>
@@ -1019,7 +1051,7 @@
     // room.js je rozdělený na moduly (klasické skripty sdílející globály).
     // async=false drží pořadí spouštění; room-init.js MUSÍ být poslední —
     // registruje auth callback, který volá funkce ze všech ostatních souborů.
-    var files = ['bggen.js','drive.js','codehl.js','room-core.js','room-sims.js','room-flow.js','room-list.js','room-notes.js','room-table.js','room-paper.js','room-export.js',
+    var files = ['bggen.js','drive.js','codehl.js','room-core.js','room-mysims.js','room-sims.js','room-flow.js','room-list.js','room-notes.js','room-table.js','room-paper.js','room-export.js',
                  'room-board.js','room-whiteboard.js','room-ai.js','room-social.js',
                  'room-files.js','room-import.js','room-present.js','room-init.js'];
     files.forEach(function(f){
