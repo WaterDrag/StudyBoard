@@ -37,6 +37,7 @@ function showView(name) {
 // ── Deck list ──────────────────────────────────────────────────
 async function loadDeckList() {
   showView('decks');
+  SBPractice.mount(document.getElementById('simsWrap'), ME.uid);
 
   if (ROOM_ID) {
     // Ověř přístup k místnosti
@@ -46,8 +47,8 @@ async function loadDeckList() {
         window.location.href = 'dashboard.html'; return;
       }
       const room = roomDoc.data();
-      document.getElementById('navTitle').textContent       = room.name + ' – kartičky';
-      document.getElementById('deckListTitle').textContent  = 'Kartičky';
+      document.getElementById('navTitle').textContent       = room.name + ' – procvičování';
+      document.getElementById('deckListTitle').textContent  = 'Procvičování';
       document.getElementById('deckListSub').textContent    = 'Balíčky v místnosti ' + room.name;
       document.getElementById('backBtn').href               = `room.html?id=${ROOM_ID}`;
 

@@ -22,6 +22,7 @@ async function init(user) {
   );
 
   setupDashHero(user);
+  SBPractice.mount(document.getElementById('simsWrap'), user.uid);
 
   // Aktualizuj profil – vygeneruj friendCode pokud ještě nemá
   db.collection('users').doc(user.uid).get().then(async snap => {
@@ -634,9 +635,11 @@ function setupDashHero(user) {
 
 function applyDashSearch() {
   const q = document.getElementById('dashSearch').value.trim().toLowerCase();
+  const hit = card => !q || ((card.dataset.group || '') + ' ' + card.textContent).toLowerCase().includes(q);
   document.querySelectorAll('#roomsGrid .room-card, #favRoomsGrid .room-card, #decksGrid .deck-card, #favDecksGrid .deck-card').forEach(card => {
-    card.style.display = !q || card.textContent.toLowerCase().includes(q) ? '' : 'none';
+    card.style.display = hit(card) ? '' : 'none';
   });
+  document.querySelectorAll('#decksGrid .deck-group').forEach(h => h._search?.(q, hit));
   const cont = document.getElementById('dashContinue');
   if (cont) cont.style.display = q ? 'none' : '';
 }
@@ -1098,6 +1101,7 @@ async function loadDecks(user) {
       return { deck, key: deck.roomId, sub: room?.name, el: () => buildDeckCard(doc.id, deck, room?.name || null, ownerName, user.uid) };
     });
     sbDeckSections(grid, items);
+    if (document.getElementById('dashSearch')?.value) applyDashSearch();
     if (!sorted.length) grid.insertAdjacentHTML('beforeend', '<p class="decks-sb-empty">Zatím nemáš vlastní balíčky — vytvoř si je, nebo se uč z těch pro všechny ↓</p>');
     if (builtin.length) {
       grid.insertAdjacentHTML('beforeend', `<div class="decks-sb-head"><h3>📚 Pro všechny</h3><span>Hotové balíčky z různých předmětů — dají se učit i hrát ve všech hrách.</span></div>`);

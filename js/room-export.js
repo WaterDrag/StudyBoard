@@ -360,7 +360,7 @@ async function gatherExportData(opts, onStep) {
               frontLang: c.frontLang || null, codeLang: c.codeLang || null,
             })),
         };
-      }))).filter(dk => dk.cards.length);
+      }))).filter(dk => dk.cards.length).sort((a, b) => sbNameCmp(a.name, b.name));
       step();
     } catch (_) {}
   }

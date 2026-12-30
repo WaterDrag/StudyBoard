@@ -94,6 +94,9 @@ function sbDeckSections(grid, items, all) {
       if (on) m[g.k] = 1; else delete m[g.k];
       try { localStorage.setItem('sb_deckopen', JSON.stringify(m)); } catch (_) { /* nic */ }
     };
+    cards.forEach(c => { c.dataset.group = g.name; });
+    // Hledání na hlavní stránce: s dotazem ukáže nalezené i ze zabalené skupiny, bez něj vrátí uložený stav
+    head._search = (q, hit) => { const n = cards.filter(hit).length; head.hidden = !!q && !n; show(q ? n > 0 : !!all || !!sbDeckOpenMap()[g.k]); };
     show(!!all || !!sbDeckOpenMap()[g.k]);
     grid.append(head, ...cards);
   });
