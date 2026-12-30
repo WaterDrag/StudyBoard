@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Clona, čas a ISO</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
+<style>#form .t span{font-weight:800}.uk2{list-style:none;padding:0;margin:0;display:grid;gap:8px}.uk2 li{padding:9px 12px;border-radius:10px;background:light-dark(#ffffffb0,#ffffff14)}.uk2 li.ok{background:light-dark(#8ff0b9,#0c5a3a);font-weight:700}.fak{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}.fak dt{font-weight:700}.fak dd{margin:0}</style>
+</head><body><script>{
+/* Fotka se počítá z fyziky: objektiv 85 mm, snímač 36 × 24 mm, člověk 3 m daleko, pozadí 15 m, míček letí 3 m/s.
+   Kroky se počítají po celých EV: clonové číslo N² = 2^(1+a), čas t = 2^−e, ISO = 100 · 2^s. */
+const NN = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22], TT = ['1 s', '1/2 s', '1/4 s', '1/8 s', '1/15 s', '1/30 s', '1/60 s', '1/125 s', '1/250 s', '1/500 s', '1/1000 s', '1/2000 s', '1/4000 s'];
+const EV = { slunce: 15, mrak: 12, vecer: 7 }, F = 85, FAR = 15000, SUB = 3000, CoC = .03, V = 3000;
+const U = { a: 4, e: 7, s: 0 };
+const cz = (x, d = 2) => x.toLocaleString('cs-CZ', { maximumFractionDigits: d, minimumFractionDigits: d });
+const N = a => Math.sqrt(2 ** (1 + a)), rozdil = (ev, q) => ev - (1 + q.a + q.e - q.s);
+const dof = a => { const H = F * F / (N(a) * CoC) + F; return [SUB * H / (H + SUB - F), SUB * H / (H - SUB + F)].map(x => x / 1000); };
+const draha = e => V * 2 ** -e / 10;   // kolik cm uletí míček za dobu expozice
+const nf = a => 'f/' + String(NN[Math.round(cl(a, 0, 8))]).replace('.', ','), nt = e => TT[Math.round(cl(e, 0, 12))], ni = s => 'ISO ' + 100 * 2 ** Math.round(s);
+/* ---------- fotka ---------- */
+const PW = 330, PH = 220, lin = new Float32Array(256).map((_, i) => (i / 255) ** 2.2), GAM = new Uint8ClampedArray(4097).map((_, i) => 255 * (i / 4096) ** (1 / 2.2));
+let BG, OS, SUM, RES, last = '', rozm = '', blurred;
+const platno = g => { const v = document.createElement('canvas'); v.width = PW; v.height = PH; const x = v.getContext('2d'); g(x); return x.getImageData(0, 0, PW, PH).data; };
+function priprav() {
+  const R = (x, f, ...a) => { x.fillStyle = f; x.fillRect(...a); }, D = (x, f, a, b, r, ry = r) => { x.fillStyle = f; x.beginPath(); x.ellipse(a, b, r, ry, 0, 0, 7); x.fill(); };
+  const b = platno(x => {
+    R(x, '#9cc4e4', 0, 0, PW, PH); D(x, '#dfeaf2', 70, 26, 34, 9); D(x, '#dfeaf2', 268, 40, 40, 10);
+    [[0, 70, 62, '#a8705a'], [62, 48, 50, '#c2a77d'], [205, 58, 58, '#b98a74'], [263, 82, 67, '#8d99a6']].forEach(([l, t, w, f]) => { R(x, f, l, t, w, 150); for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) R(x, (i * 3 + j * 5 + l) % 4 ? '#3d4650' : '#ffe9a0', l + 7 + i * (w - 12) / 4, t + 10 + j * 22, 7, 11); });
+    [[132, 118, 30], [172, 108, 34], [24, 150, 26], [312, 148, 30]].forEach(([l, t, r]) => { R(x, '#5b4632', l - 3, t, 6, 80); D(x, '#3f7a45', l, t, r); D(x, '#58955a', l - 8, t - 8, r * .55); });
+    R(x, '#7f8a72', 0, 188, PW, 40); for (let i = 0; i < 11; i++) R(x, '#e8e4d4', 6 + i * 32, 176, 5, 20); R(x, '#e8e4d4', 0, 180, PW, 4);
+  });
+  const o = platno(x => {
+    x.fillStyle = '#b3204f'; x.beginPath(); x.moveTo(112, 220); x.quadraticCurveTo(114, 172, 162, 163); x.lineTo(208, 163); x.quadraticCurveTo(256, 172, 258, 220); x.fill();
+    R(x, '#d79c7c', 170, 138, 30, 28); D(x, '#d79c7c', 185, 166, 15, 8); D(x, '#4a2f22', 185, 92, 38, 44); D(x, '#e8b393', 185, 104, 31, 40);
+    x.fillStyle = '#4a2f22'; x.beginPath(); x.moveTo(152, 98); x.quadraticCurveTo(160, 62, 188, 62); x.quadraticCurveTo(214, 64, 218, 98); x.quadraticCurveTo(204, 76, 184, 78); x.quadraticCurveTo(164, 80, 152, 98); x.fill();
+    for (const s of [-1, 1]) { D(x, '#fff', 185 + s * 12, 104, 5.5, 3.6); D(x, '#2f4a3a', 185 + s * 12, 104, 2.8); x.strokeStyle = '#4a2f22'; x.lineWidth = 2; x.beginPath(); x.moveTo(185 + s * 6, 94.5); x.lineTo(185 + s * 18, 96); x.stroke(); }
+    x.strokeStyle = '#b77a5e'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(185, 106); x.lineTo(182, 117); x.lineTo(187, 118); x.stroke();
+    x.strokeStyle = '#8c2f3a'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(174, 127); x.quadraticCurveTo(185, 135, 197, 127); x.stroke();
+  });
+  const L = (d, n) => { const f = new Float32Array(PW * PH * 3); for (let i = 0; i < PW * PH; i++) for (let k = 0; k < 3; k++) f[i * 3 + k] = lin[d[i * 4 + k]]; return f; };
+  BG = L(b); OS = L(o); OS.al = new Float32Array(PW * PH).map((_, i) => o[i * 4 + 3] / 255);
+  SUM = new Float32Array(PW * PH * 3); let z = 7; const u = () => (z = (z * 16807) % 2147483647) / 2147483647; for (let i = 0; i < SUM.length; i++) SUM[i] = Math.sqrt(-2 * Math.log(u())) * Math.cos(6.2832 * u());
+  RES = document.createElement('canvas'); RES.width = PW; RES.height = PH;
+}
+// Kotouček rozostření bodu na pozadí v pixelech fotky
+const kotouc = a => F * F / (N(a) * (SUB - F)) * (FAR - SUB) / FAR / 36 * PW;
+function fotka(q, d, x, y, w, frac = 1) {
+  if (!BG) priprav();
+  const key = [q.a.toFixed(3), q.e.toFixed(3), q.s.toFixed(3), d.toFixed(3), frac.toFixed(3)].join();
+  if (key !== last) {
+    last = key; const n = PW * PH * 3;
+    if (rozm !== q.a.toFixed(3)) {
+      rozm = q.a.toFixed(3); const r = kotouc(q.a) / 2, pts = [[0, 0]]; if (r > .4) for (let i = 1; i < 34; i++) { const h = r * Math.sqrt(i / 33); pts.push([Math.round(Math.cos(i * 2.39996) * h), Math.round(Math.sin(i * 2.39996) * h)]); }
+      blurred = new Float32Array(n);
+      for (let j = 0; j < PH; j++) for (let i = 0; i < PW; i++) { let A = 0, B = 0, C = 0; for (const [dx, dy] of pts) { const m = (cl(j + dy, 0, PH - 1) * PW + cl(i + dx, 0, PW - 1)) * 3; A += BG[m]; B += BG[m + 1]; C += BG[m + 2]; } const m = (j * PW + i) * 3; blurred[m] = A / pts.length; blurred[m + 1] = B / pts.length; blurred[m + 2] = C / pts.length; }
+    }
+    // míček: jakou část expozice zakrýval každý bod
+    const px = F / (SUB - F) / 36 * PW, R = 35 * px, Lc = V * 2 ** -q.e * px, l0 = 74 - Lc / 2, l1 = l0 + Math.max(.01, Lc * frac), by = 78, ball = [lin[255], lin[150], lin[20]];
+    const g = RES.getContext('2d'), im = g.createImageData(PW, PH), k = 2 ** d * frac, sg = .02 * Math.sqrt(2 ** q.s);
+    for (let j = 0; j < PH; j++) {
+      const dy = Math.abs(j - by), ch = dy < R ? Math.sqrt(R * R - dy * dy) : 0;
+      for (let i = 0; i < PW; i++) {
+        const m = j * PW + i, al = OS.al[m], cv = ch ? cl((Math.min(i + ch, l1) - Math.max(i - ch, l0)) / (l1 - l0)) : 0;
+        for (let q3 = 0; q3 < 3; q3++) { const t = m * 3 + q3; let v = blurred[t] * (1 - al) + OS[t] * al; v = (v * (1 - cv) + ball[q3] * cv) * k; v += SUM[t] * sg * Math.sqrt(v); im.data[m * 4 + q3] = GAM[Math.round(cl(v) * 4096)]; }
+        im.data[m * 4 + 3] = 255;
+      }
+    }
+    g.putImageData(im, 0, 0);
+  }
+  c.imageSmoothingQuality = 'high'; c.drawImage(RES, x, y, w, w * 2 / 3); box(x, y, w, w * 2 / 3, 0, 3, K, 3);
+}
+/* ---------- fotoaparát ---------- */
+function irisF(x, y, r, a) { cir(x, y, r, DK, K, 3); const o = r * .92 * 1.4 / N(a), pts = []; for (let i = 0; i < 7; i++) { const u = i / 7 * 6.2832; pts.push([x + Math.cos(u) * o, y + Math.sin(u) * o]); }
+  for (let i = 0; i < 7; i++) { const u = i / 7 * 6.2832 + .9; poly(0, '#8b9097', 2, pts[i], [x + Math.cos(u) * r * .97, y + Math.sin(u) * r * .97]); } poly('#fff', K, 2, ...pts, pts[0]); }
+// Řez: otvor clony je ve správném poměru, paprsky mimo něj skončí na lamelách
+function rez(x, y, a, open) {
+  const w = 284, m = y + 78, ir = x + 104, sh = x + 214, se = x + 246;
+  box(x + 150, y, w - 150, 156, '#6b6f75', 12, K); box(x + 22, y + 14, 140, 128, SL, 8, K); box(x + 28, y + 24, 128, 108, '#fff', 3); box(x + 156, y + 24, 104, 108, '#fff', 3);
+  const o = 46 * 1.4 / N(a);
+  for (let i = -5; i <= 5; i++) { const h = i * 8.8, pass = Math.abs(h) * .82 <= o * .82 + .01, xe = pass ? (open ? se : sh) : ir, yi = h * .82, k = (xe - ir) / (se - ir); poly(0, pass ? '#f2a900' : '#f2a90088', 3, [x, m + h], [x + 58, m + h], [ir, m + yi], ...(pass ? [[xe, m + yi * (1 - k)]] : [])); }
+  c.beginPath(); c.ellipse(x + 58, m, 13, 52, 0, 0, 7); c.fillStyle = '#9fd3f088'; c.fill(); c.strokeStyle = '#2f7fb8'; c.lineWidth = 3; c.stroke();
+  for (const s of [-1, 1]) box(ir - 4, s < 0 ? m - 54 : m + o * .82, 8, 54 - o * .82, K);
+  if (open) { box(sh - 3, m - 54, 6, 10, K); box(sh - 3, m + 44, 6, 10, K); } else box(sh - 3, m - 54, 6, 108, K);
+  box(se, m - 44, 9, 88, '#0a66c2', 2, K);
+  const f = NAR ? 20 : 14; txt('clona', ir - (NAR ? 26 : 0), y + 172, f); txt('závěrka', sh - (NAR ? 0 : 14), y + 172, f); if (!NAR) txt('snímač', se + 26, y - 10, f);
+}
+function meritko(x, y, w, d) {
+  const px = v => x + w / 2 + v / 4 * w / 2; poly(0, K, 3, [x, y], [x + w, y]);
+  for (let v = -4; v <= 4; v++) poly(0, K, v ? 2 : 4, [px(v), y - (v ? 6 : 10)], [px(v), y + (v ? 6 : 10)]);
+  for (const v of [-4, -2, 0, 2, 4]) txt(v > 0 ? '+' + v : v < 0 ? '−' + -v : '0', px(v), y + 21, 14);
+  const p = px(cl(d, -4, 4)); poly(Math.abs(d) < .5 ? '#0c7a4d' : RED, K, 2, [p, y - 5], [p - 9, y - 22], [p + 9, y - 22], [p, y - 5]);
+}
+function hloubka(x, y, w, a) {
+  const [n, f] = dof(a), px = m => x + (m - 2) / 2.5 * w;
+  box(x, y, w, 58, '#fff', 6, K); box(px(n), y + 2, Math.max(3, px(f) - px(n)), 54, '#8ff0b9');
+  cir(px(3), y + 16, 7, '#e8b393', K, 2); box(px(3) - 9, y + 24, 18, 30, MA, 4, K, 2);
+  for (const m of [2, 3, 4]) txt(m + ' m', px(m) + (m === 2 ? 14 : 0), y + 72, 13);
+  txt(`Ostré od ${cz(n)} do ${cz(f)} m`, x + w / 2, y - 13, 14);
+}
+function scena(q, d, { open = false, a = q.a, frac = 1, foto = 1, popis = '' }) {
+  const [x, y, w] = NAR ? [8, 8, 424] : [322, 14, 466];
+  if (foto) fotka(q, d, x, y, w, frac); else { box(x, y, w, w * 2 / 3, '#17140c', 3, K, 3); txt('Snímač je zatím ve tmě', x + w / 2, y + w / 3, 17, '#fff'); }
+  if (popis) tag(popis, x + w / 2, y + w * 2 / 3 - 18, K, '#fff', 14);
+  if (NAR) { meritko(26, 334, 190, foto ? d + Math.log2(Math.max(.01, frac)) : -4); [nf(a), nt(q.e), ni(q.s)].forEach((t, i) => tag(t, [256, 366, 326][i], [320, 320, 358][i], '#fff', K, 16)); c.save(); c.translate(6, 376); c.scale(.66, .66); S *= .66; rez(0, 0, a, open); S /= .66; c.restore(); irisF(326, 434, 44, a); }
+  else { rez(14, 32, a, open); irisF(62, 318, 46, a); txt('Clona zepředu', 62, 384, 13); hloubka(128, 292, 172, a); meritko(332, 374, 176, foto ? d + Math.log2(Math.max(.01, frac)) : -4); [nf(a), nt(q.e), ni(q.s)].forEach((t, i) => tag(t, [551, 634, 734][i], 372, '#fff', K, 16)); }
+}
+const ev = () => EV[opt('sv')];
+function foto(i, p) {
+  const q = { ...U }, s0 = { ...q, s: 0 }, d0 = rozdil(ev(), s0);
+  if (i === 0) scena(q, d0, { a: 0, foto: 0 });
+  if (i === 1) scena(q, d0, { a: q.a * sm(p * 1.3), foto: 0 });
+  if (i === 2) scena(s0, d0, { open: p < .97, frac: Math.max(.02, p), popis: p < .97 ? 'Světlo dopadá na snímač' : 'Závěrka zavřená' });
+  if (i === 3) { const z = { ...q, s: q.s * sm(p * 1.3) }; scena(z, rozdil(ev(), z), {}); }
+}
+const vz = (q, x) => ({ a: 4, e: 7, s: 0, ...q, ...x });
+function vliv(i, p) {
+  const k = sm(p * 1.25), q = [vz({}, { a: mix(4, 2, k) }), vz({}, { e: mix(7, 5, k) }), vz({}, { e: 11, s: mix(0, 4, k) }), vz({}, { a: mix(7, 0, k), e: mix(4, 11, k) })][i];
+  scena(q, rozdil(12, q), {});
+}
+const ex = d => Math.abs(d) < .5 ? 'správná' : `${cz(Math.abs(d), 0)} EV ${d > 0 ? 'přeexponováno, světlá místa jsou vypálená' : 'podexponováno, fotka je tmavá'}`;
+
+SIM({
+  title: 'Clona, čas a ISO',
+  parts: {
+    foto: { n: 'Vyfoť si', f: foto, wide: [800, 412], nar: [440, 500], rh: 'Jak to dopadlo',
+      opts: [['sv', 'Světlo', [['mrak', 'Zataženo'], ['slunce', 'Slunce'], ['vecer', 'Večer pod lampami']], 1]],
+      steps: () => [
+        ['Před stiskem', 'Závěrka je zavřená a clona úplně otevřená. Na snímač nic nedopadá.', 3],
+        ['Clona se přivře', U.a ? `Lamely se nastaví na ${nf(U.a)}. Větší clonové číslo znamená <b>menší</b> otvor a méně světla.` : 'Na f/1,4 zůstane otvor otevřený úplně.', 4],
+        ['Závěrka se otevře', `Po dobu ${nt(U.e)} dopadá světlo na snímač. Fotka se postupně sbírá a míček mezitím uletí ${cz(draha(U.e), draha(U.e) < 10 ? 1 : 0)} cm.`, 6],
+        ['ISO a hotová fotka', U.s ? `Závěrka je zavřená, další světlo nepřibude. ${ni(U.s)} signál ${2 ** U.s}krát zesílí, i s jeho šumem.` : 'Závěrka je zavřená. ISO 100 je základní citlivost, signál se nezesiluje.', 4]],
+      form: () => [['a', 'Clona', 8, nf], ['e', 'Čas', 12, nt], ['s', 'Citlivost', 7, ni]].map(([k, t, m, f]) => `<fieldset><label class="t" for="r${k}">${t}: <span id="v${k}">${f(U[k])}</span></label><input class="wide" type="range" id="r${k}" data-r="${k}" min="0" max="${m}" value="${U[k]}" aria-valuetext="${f(U[k])}"></fieldset>`).join(''),
+      note: () => 'Jeden dílek na kterémkoli posuvníku je 1 EV, tedy dvojnásobek nebo polovina světla.',
+      res: () => { const d = rozdil(ev(), U), [n, f] = dof(U.a), ok = Math.abs(d) < .5, L = draha(U.e); return `<dl class="fak"><dt>Expozice</dt><dd>${ex(d)}</dd><dt>Ostré</dt><dd>od ${cz(n)} do ${cz(f)} m</dd><dt>Míček</dt><dd>rozmazaný na ${cz(L, L < 10 ? 1 : 0)} cm</dd><dt>Šum</dt><dd>${U.s < 3 ? 'není vidět' : U.s < 5 ? 'mírný' : 'výrazný'}</dd></dl><ul class="uk2">${[['Zastav míček (nejvýš 1 cm) při správné expozici', ok && L <= 1], ['Měj ostrý aspoň metr do hloubky při správné expozici', ok && f - n >= 1], ['Vyfoť to správně večer', ok && opt('sv') === 'vecer']].map(([t, z]) => `<li class="${z ? 'ok' : ''}">${z ? '✓ ' : ''}${t}</li>`).join('')}</ul>`; },
+      change(e, ev2) { const k = e.target.dataset?.r; if (ev2 !== 'input' || !k) return; U[k] = +e.target.value; const f = { a: nf, e: nt, s: ni }[k](U[k]); $('v' + k).textContent = f; e.target.setAttribute('aria-valuetext', f); SIM.refresh(false); $('seek').value = 4; $('seek').dispatchEvent(new Event('input')); } },
+    vliv: { n: 'Co dělá co', f: vliv, wide: [800, 412], nar: [440, 500], rh: 'Celá řada',
+      steps: () => [
+        ['Větší otvor clony', 'Z f/5,6 na f/2,8 jsou to dva dílky, tedy čtyřikrát víc světla. Fotka je přeexponovaná a pozadí se víc rozmazalo: klesla <b>hloubka ostrosti</b>.', 7],
+        ['Delší čas', 'Z 1/125 na 1/30 s je to taky čtyřikrát víc světla. Pozadí zůstalo stejné, ale letící míček se rozmazal.', 7],
+        ['Vyšší ISO', 'Čas 1/2000 s míček zastaví, fotka je ale tmavá. ISO 1600 ji zesvětlí na správnou expozici a přidá <b>šum</b>.', 7],
+        ['Stejná expozice, jiná fotka', 'Clona se otevírá a čas se o stejný počet dílků zkracuje. Jas se nemění, mění se rozmazání pozadí a míčku.', 9]],
+      res: () => `<dl class="fak"><dt>Clona</dt><dd>${NN.map(x => String(x).replace('.', ',')).join(' · ')}</dd><dt>Čas</dt><dd>1/1000 · 1/500 · 1/250 · 1/125 · 1/60 · 1/30 · 1/15 s</dd><dt>ISO</dt><dd>100 · 200 · 400 · 800 · 1600 · 3200 · 6400</dd></dl>`,
+      cap: () => 'Sousední hodnoty se liší o 1 EV. Clonové číslo se přitom násobí odmocninou ze dvou, protože plocha otvoru roste s druhou mocninou průměru.' } },
+  table: `<h2>Tři způsoby, jak fotku zesvětlit</h2><table class="stack"><thead><tr><th>Co</th><th>Pro víc světla</th><th>Vedlejší účinek</th><th>Kdy</th></tr></thead><tbody>${[['Clona', 'menší číslo (f/1,4)', 'menší hloubka ostrosti', 'portrét s rozmazaným pozadím'], ['Čas', 'delší (1/30 s)', 'rozmazaný pohyb, bez stativu i celá fotka', 'tekoucí voda, noční město'], ['ISO', 'vyšší (1600)', 'víc šumu', 'málo světla a nejde delší čas']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Pro víc světla', 'Vedlejší účinek', 'Kdy'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+  exam: ['<b>Clonové číslo je obrácené.</b> Je to ohnisko děleno průměrem otvoru, takže f/2 je velký otvor a f/16 malý.', '<b>Hloubku ostrosti</b> zmenší menší clonové číslo, delší ohnisko i kratší vzdálenost.', '<b>ISO nepřidá světlo.</b> Jen zesílí to, co snímač zachytil.', '<b>Čas z ruky.</b> Pomůcka: nejvýš 1/ohnisko, s objektivem 85 mm tedy asi 1/100 s.', '<b>Slunečná šestnáctka.</b> Na slunci f/16 a čas 1/ISO, pro ISO 100 zhruba 1/125 s.', '<b>Režimy.</b> A (Av) volím clonu, S (Tv) čas, druhou hodnotu dopočítá fotoaparát. V režimu M nastavím obojí.'],
+  foot: '<p>Fotka se počítá pro objektiv 85 mm a snímač 36 × 24 mm na stativu. Člověk je 3 m daleko, pozadí 15 m, míček letí 3 m/s. Rozostření, stopa míčku i jas odpovídají vzorcům, síla šumu je zvolená pro názornost. Ve skutečnosti má závěrka dvě lamely a při krátkých časech přes snímač běží jen štěrbina.</p><p>Zdroje: <a href="https://en.wikipedia.org/wiki/Exposure_value">Wikipedia, expoziční hodnota</a>, <a href="https://en.wikipedia.org/wiki/Sunny_16_rule">pravidlo Sunny 16</a>, <a href="https://www.bhphotovideo.com/explora/photography/tips-and-solutions/depth-field-part-ii-math">B&amp;H, výpočet hloubky ostrosti</a>.</p>',
+});
+}</script></body></html>
