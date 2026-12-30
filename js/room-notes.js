@@ -3896,16 +3896,12 @@ function openNoteDetail(el, note) {
   // otevření z okna hledání — jinak by se lišta objevila u běžného kliknutí.
   if (FIND && !FIND.fresh && !document.getElementById('noteDetailModal').classList.contains('open')) FIND = null;
   if (FIND) FIND.fresh = false;
-  const box = document.getElementById('noteDetailBox');
-  box.style.setProperty('--note-accent', note.color || '#fef9c3');
-
-  document.getElementById('detailAuthor').textContent = note.authorName || 'Anon';
-  document.getElementById('detailTime').textContent   = fmtTs(note.updatedAt || note.createdAt);
-
   const contentEl = document.getElementById('detailContent');
+  let page = contentEl;
 
   if (pagesOf(note).length) {
     // A guide — chapters, breadcrumbs and the tree take over the body.
+    SBFlow.close();
     GUIDE = { noteId: note.id, pageId: pagesOf(note)[0].id, history: [], opening: true };
     renderGuide();
     GUIDE.opening = false;
@@ -3914,36 +3910,74 @@ function openNoteDetail(el, note) {
     GUIDE = null;
     document.getElementById('guideBar').style.display = 'none';
     document.getElementById('guideTree').style.display = 'none';
-    setNoteContent(contentEl, note);
-    if (note.title) {
-      const h = document.createElement('h4');
-      h.className = 'note-detail-title';
-      h.textContent = note.title;
-      putDetailTitle(contentEl, h);
-    }
-    SBSims.mount(contentEl, note);
-    buildNoteToc(contentEl);
+    page = SBFlow.open(contentEl, note);   // navazují-li další poznámky, má každá svou stránku
+    fillDetail(page, note);
+    if (page !== contentEl) SBFlow.list(note);
+    SBSims.mount(page, note);
+    buildNoteToc(page, contentEl);
   }
+  detailMeta(note);
+  paintCommentButtons();
 
-  // Upravit rovnou z detailu (návod má vlastní tlačítko u kapitoly)
-  const editBtn = document.getElementById('detailEditBtn');
-  editBtn.hidden = !canEdit(NOTES_MAP.get(note.id) || note) || !!pagesOf(note).length;
-  editBtn.dataset.id = note.id;
-
-  // Open FIRST: comments are a nice-to-have, and while their Firestore rules
-  // are unpublished this call can fail — which used to stop the note opening
-  // at all, with nothing on screen to say why.
   openModal('noteDetailModal');
-  flowFreeImagesNarrow(contentEl);   // až je okno otevřené (měří se výška textu)
-  try { loadComments(note.id); }
-  catch (e) { console.warn('Komentáře se nenačetly:', e); }
+  flowFreeImagesNarrow(page);   // až je okno otevřené (měří se výška textu)
+  contentEl.scrollTop = 0;
+  DETAIL_NOTE_ID = note.id;
+  // Rozbalené komentáře zůstanou, jen když jejich poznámka patří k téhle
+  if (COMMENTS_ID && COMMENTS_ID !== note.id && !SBFlow.lists(COMMENTS_ID)) showComments(null);
+  SBFlow.place();
+  SBFlow.more();
   refreshFind();
 }
 
+// Text poznámky i s názvem do otevřeného detailu
+function fillDetail(el, note) {
+  setNoteContent(el, note);
+  if (note.title) {
+    const h = document.createElement('h4');
+    h.className = 'note-detail-title';
+    h.textContent = note.title;
+    putDetailTitle(el, h);
+  }
+}
+// Bublina s počtem komentářů u názvu v seznamu, a když seznam není vidět, v hlavičce
+function paintCommentButton(b) {
+  if (!b.dataset.id) return;
+  const { count, unread } = commentBadgeInfo(b.dataset.id);
+  const text = count ? String(count) : '';
+  if (b.dataset.n !== text) {
+    b.dataset.n = text;
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' + text;
+  }
+  b.classList.toggle('some', count > 0);
+  b.classList.toggle('unread', unread > 0);
+  const open = b.dataset.id === COMMENTS_ID;
+  b.classList.toggle('on', open);
+  b.setAttribute('aria-expanded', open);
+  b.title = count ? `Komentáře (${count})` : 'Napsat komentář';
+  b.setAttribute('aria-label', b.title);
+}
+const paintCommentButtons = () => document.querySelectorAll('#noteDetailBox .note-cbtn').forEach(paintCommentButton);
+
+// Hlavička detailu a tlačítko Upravit (návod má vlastní u kapitoly). Když na sebe poznámky navazují,
+// patří k té, kterou člověk právě čte, a proto je v hlavičce i její název.
+function detailMeta(note) {
+  document.getElementById('noteDetailBox').style.setProperty('--note-accent', note.color || '#fef9c3');
+  document.getElementById('detailAuthor').textContent = note.authorName || 'Anon';
+  document.getElementById('detailTime').textContent   = fmtTs(note.updatedAt || note.createdAt);
+  const name = note.title || noteToPlainText(note).slice(0, 60) || 'Bez názvu';
+  document.getElementById('detailNow').textContent = name;
+  document.getElementById('detailComments').dataset.id = note.id;
+  const editBtn = document.getElementById('detailEditBtn');
+  editBtn.hidden = !canEdit(NOTES_MAP.get(note.id) || note) || !!pagesOf(note).length;
+  editBtn.dataset.id = note.id;
+}
+
 // Obsah dlouhé poznámky: nadpisy po straně s proklikem, od tří nadpisů výš
-function buildNoteToc(contentEl) {
+// (root = poznámka, contentEl = co se posouvá)
+function buildNoteToc(root, contentEl) {
   const toc = document.getElementById('noteToc');
-  const heads = [...contentEl.querySelectorAll('h1, h2, h3')].filter(h => h.textContent.trim());
+  const heads = [...root.querySelectorAll('h1, h2, h3')].filter(h => h.textContent.trim());
   contentEl.onscroll = null;
   toc.hidden = heads.length < 3;
   if (toc.hidden) { toc.innerHTML = ''; return; }
@@ -3977,6 +4011,8 @@ function buildNoteToc(contentEl) {
 // the comment's author or the room owner can delete a comment.
 let COMMENTS_UNSUB = null;
 let DETAIL_NOTE_ID = null;
+let COMMENTS_ID = null;                // poznámka, jejíž komentáře jsou rozbalené; jiné se z databáze nečtou
+const COMMENT_DRAFTS = new Map();      // rozepsaný komentář patří ke své poznámce, i když člověk odjede na jinou
 
 // Comment counts per note → 💬 badges on board cards and list rows, marked
 // "unread" when there are more comments than the user last saw (seen counts
@@ -4057,6 +4093,7 @@ function commentBadgeInfo(noteId) {
 
 // Decorate the BOARD note cards (list rows bake the badge in at render time).
 function applyCommentBadges() {
+  paintCommentButtons();
   NOTES_MAP.forEach((_, id) => {
     const el = document.getElementById('n-' + id);
     if (!el) return;
@@ -4074,11 +4111,11 @@ function setupComments() {
   const input = document.getElementById('commentInput');
   const send = document.getElementById('commentSendBtn');
   const submit = async () => {
-    const text = input.value.trim();
-    if (!text || !DETAIL_NOTE_ID) return;
+    const text = input.value.trim(), id = COMMENTS_ID;
+    if (!text || !id) return;
     send.disabled = true;
     try {
-      await db.collection('rooms').doc(ROOM_ID).collection('notes').doc(DETAIL_NOTE_ID)
+      await db.collection('rooms').doc(ROOM_ID).collection('notes').doc(id)
         .collection('comments').add({
           text,
           authorId: ME.uid,
@@ -4086,8 +4123,9 @@ function setupComments() {
           authorPhoto: ME.photoURL || null,
           at: firebase.firestore.FieldValue.serverTimestamp(),
         });
-      bumpNoteCommentCount(DETAIL_NOTE_ID, 1);
-      input.value = '';
+      bumpNoteCommentCount(id, 1);
+      COMMENT_DRAFTS.delete(id);
+      if (COMMENTS_ID === id) input.value = '';
     } catch (e) { toast('Chyba: ' + e.message); }
     send.disabled = false;
     input.focus();
@@ -4095,27 +4133,33 @@ function setupComments() {
   send.addEventListener('click', submit);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
 
-  // Stop listening when the detail modal closes (close button or backdrop).
-  document.querySelector('[data-close="noteDetailModal"]')?.addEventListener('click', stopComments);
-  document.getElementById('noteDetailModal')?.addEventListener('click', e => {
-    if (e.target.id === 'noteDetailModal') stopComments();
+  document.getElementById('noteDetailBox').addEventListener('click', e => {
+    const b = e.target.closest('.note-cbtn');
+    if (b) showComments(COMMENTS_ID === b.dataset.id && SBFlow.commentsShown() ? null : b.dataset.id);
+    else if (e.target.closest('.comments-back, .comments-x')) showComments(null);
   });
 }
 
-function stopComments() {
-  if (COMMENTS_UNSUB) { COMMENTS_UNSUB(); COMMENTS_UNSUB = null; }
-  DETAIL_NOTE_ID = null;
-}
-
-function loadComments(noteId) {
-  stopComments();
-  DETAIL_NOTE_ID = noteId;
-  const listEl = document.getElementById('commentsList');
-  listEl.innerHTML = '<div class="comments-empty">Načítám…</div>';
-  COMMENTS_UNSUB = db.collection('rooms').doc(ROOM_ID).collection('notes').doc(noteId)
-    .collection('comments').orderBy('at', 'asc')
-    .onSnapshot(snap => renderComments(snap.docs),
-      () => { listEl.innerHTML = '<div class="comments-empty">Komentáře se nepodařilo načíst.</div>'; });
+// Rozbalí komentáře jedné poznámky, null je zavře. Rozepsaný text zůstává u své poznámky.
+function showComments(id) {
+  const input = document.getElementById('commentInput'), listEl = document.getElementById('commentsList');
+  if (id !== COMMENTS_ID) {
+    if (COMMENTS_UNSUB) { COMMENTS_UNSUB(); COMMENTS_UNSUB = null; }
+    if (COMMENTS_ID) { if (input.value.trim()) COMMENT_DRAFTS.set(COMMENTS_ID, input.value); else COMMENT_DRAFTS.delete(COMMENTS_ID); }
+    COMMENTS_ID = id;
+    if (id) {
+      const note = NOTES_MAP.get(id);
+      input.value = COMMENT_DRAFTS.get(id) || '';
+      document.getElementById('commentsOf').textContent = 'Komentáře · ' + (note?.title || (note && noteToPlainText(note).slice(0, 60)) || 'Bez názvu');
+      listEl.innerHTML = '<div class="comments-empty">Načítám…</div>';
+      COMMENTS_UNSUB = db.collection('rooms').doc(ROOM_ID).collection('notes').doc(id)
+        .collection('comments').orderBy('at', 'asc')
+        .onSnapshot(snap => renderComments(snap.docs),
+          () => { listEl.innerHTML = '<div class="comments-empty">Komentáře se nepodařilo načíst.</div>'; });
+    }
+  }
+  SBFlow.placeComments(true);
+  paintCommentButtons();
 }
 
 function renderComments(docs) {
@@ -4140,8 +4184,8 @@ function renderComments(docs) {
     </div>`;
   }).join('');
   listEl.querySelectorAll('.comment-del').forEach(b => b.addEventListener('click', async () => {
-    if (!DETAIL_NOTE_ID) return;
-    try { await db.collection('rooms').doc(ROOM_ID).collection('notes').doc(DETAIL_NOTE_ID).collection('comments').doc(b.dataset.cid).delete(); }
+    if (!COMMENTS_ID) return;
+    try { await db.collection('rooms').doc(ROOM_ID).collection('notes').doc(COMMENTS_ID).collection('comments').doc(b.dataset.cid).delete(); }
     catch (e) { toast('Chyba: ' + e.message); }
   }));
   listEl.scrollTop = listEl.scrollHeight;
@@ -4152,8 +4196,8 @@ function renderComments(docs) {
 // Viewing the thread marks it read, and is our chance to reconcile the
 // denormalised counter against the real number of comments.
 function reconcileCommentCount(n) {
-  if (!DETAIL_NOTE_ID) return;
-  const nid = DETAIL_NOTE_ID;
+  if (!COMMENTS_ID) return;
+  const nid = COMMENTS_ID;
   COMMENT_COUNTS.set(nid, n);
   if (NOTES_MAP.get(nid)?.commentCount !== n) setNoteCommentCount(nid, n);
   LIST_PREFS.commentSeen = LIST_PREFS.commentSeen || {};

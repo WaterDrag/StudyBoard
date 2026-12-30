@@ -4,7 +4,7 @@
 //   [[sim:tiskarny#laserova]]        odkaz rovnou na jednu část
 //   [[sim:tiskarny#laserova|auto]]   simulace se otevře spolu s poznámkou
 // Poznámka, ve které nic jiného než značka není, je karta simulace: na nástěnce tak vypadá a otevře se rovnou simulace.
-// Neznámý název zůstane tak, jak ho někdo napsal. Vlevo je v detailu seznam poznámek propojených provázkem.
+// Neznámý název zůstane tak, jak ho někdo napsal. Seznam poznámek vlevo a navazování další poznámky řeší room-flow.js.
 //
 // Bezpečnost: poznámka nikdy neurčuje adresu, jen název z pevného seznamu SIMS. Soubor běží v <iframe sandbox>
 // bez allow-same-origin, takže se nedostane k přihlášení ani k datům místnosti. safe-html.js se kvůli tomu nemění.
@@ -22,7 +22,6 @@
   };
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?\]\]/gi;
   const SIDE = matchMedia('(min-width: 900px)');    // simulace se vejde vedle textu
-  const COLS = matchMedia('(min-width: 1200px)');   // vejde se i sloupec se seznamem poznámek
 
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // → { id, part } jen pro simulaci ze seznamu, jinak null. Neznámá část = simulace od začátku.
@@ -100,7 +99,7 @@
   function open() {
     if (!CUR) return;
     const s = SIMS[CUR.id];
-    box().classList.add('sim-open');
+    box().classList.add('sim-on', 'sim-open');
     if (FRAME && FRAME._id === CUR.id) {
       // Stejná simulace, jiná část: jen se změní část adresy za #, rozehraná stránka se nenačítá znovu
       if (CUR.part && FRAME._part !== CUR.part) FRAME.contentWindow.location.replace(FRAME._url + '#' + CUR.part);
@@ -126,6 +125,7 @@
     if (on) tabs.scrollLeft = on.offsetLeft - tabs.clientWidth / 2 + on.offsetWidth / 2;
     $('simNewTab').href = s.file + (FRAME._part ? '#' + FRAME._part : '');
     paintRun();
+    SBFlow.pages().forEach(flowFreeImagesNarrow);   // sloupec s textem se zúžil
   }
   function hide() {
     kill();
@@ -138,32 +138,28 @@
   function paintRun() {
     const run = $('simRun');
     // Odkaz v textu stačí sám, tlačítko je pro simulaci, kterou v textu nic nepřipomíná
-    run.hidden = !CUR || !!FRAME || !!$('detailContent').querySelector('.sim-tag');
+    run.hidden = !CUR || !!FRAME || [...$('detailContent').querySelectorAll('.sim-tag')].some(t => t._sim && t._sim.id === CUR.id && t._sim.part === CUR.part);
     if (CUR) run.textContent = 'Spustit simulaci: ' + (label(CUR).split(' · ')[1] || SIMS[CUR.id].title);
   }
 
-  // Poznámky spojené provázkem, i přes další poznámku nebo nadpis
-  function linked(noteId) {
-    const seen = new Set([noteId]), queue = [noteId];
-    while (queue.length) {
-      const id = queue.shift();
-      CONNS_MAP.forEach(c => {
-        const other = c.fromId === id ? c.toId : c.toId === id ? c.fromId : null;
-        if (other && !seen.has(other) && NOTES_MAP.has(other)) { seen.add(other); queue.push(other); }
-      });
-    }
-    return presReadingOrder([...seen].map(id => NOTES_MAP.get(id)).filter(n => n && !isHeading(n)));
+  // Odkazy v textu: jen kliknutí na ně přepne simulaci, posouvání textu ne
+  function wire(root) {
+    root.querySelectorAll('.sim-tag').forEach(t => {
+      if (!t._sim || t._wired) return;
+      t._wired = true;
+      t.setAttribute('role', 'button'); t.tabIndex = 0;
+      const go = e => { e.stopPropagation(); e.preventDefault(); CLOSED = false; CUR = t._sim; open(); };
+      t.addEventListener('click', go);
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+    });
   }
-  function placeList() {
-    const list = $('simList'), wrap = box().querySelector('.guide-wrap');
-    if (COLS.matches) { wrap.prepend(list); list.after($('sideSplit')); } else { wrap.before(list); $('detailContent').before($('sideSplit')); }
-    list.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-  function renderList(noteId) {
-    const notes = linked(noteId), items = $('simLinks');
-    $('simList').classList.toggle('alone', notes.length < 2);
-    items.innerHTML = notes.length < 2 ? '' : notes.map(n => `<button type="button" class="sim-link${n.id === noteId ? ' on' : ''}" data-id="${esc(n.id)}"` +
-      `${n.id === noteId ? ' aria-current="true"' : ''} style="--row-color:${esc(n.color || '#fef9c3')}"><span>${esc(n.title || noteToPlainText(n).slice(0, 60) || 'Bez názvu')}</span>${has(n) ? '<i class="sim-play" title="Má simulaci"></i>' : ''}</button>`).join('');
+  // Klik v seznamu na poznámku, která už je vykreslená (room-flow.js)
+  function follow(page, note) {
+    const tags = [...page.querySelectorAll('.sim-tag')].filter(t => t._sim), auto = tags.find(t => t._auto);
+    if (!tags.length && !page._sim) return;
+    CUR = page._sim || (auto || tags[0])._sim;
+    if (card(note)) { CLOSED = false; open(); }   // karta nic jiného než simulaci nemá
+    else if (SIDE.matches && (FRAME || ((auto || page._auto) && !CLOSED))) open(); else paintRun();
   }
 
   // Volá openNoteDetail a renderGuide po vykreslení textu
@@ -176,17 +172,10 @@
     if (tags.length) CUR = (auto || tags[0])._sim;
     IS_CARD = !!card(note);
     if (auto || IS_CARD) dropLine(auto || tags[0]);
-    tags.forEach(t => {
-      if (!t.isConnected) return;
-      t.setAttribute('role', 'button'); t.tabIndex = 0;
-      const go = e => { e.stopPropagation(); e.preventDefault(); CLOSED = false; CUR = t._sim; open(); };
-      t.addEventListener('click', go);
-      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
-    });
+    if (tags.length) { contentEl._sim = CUR; contentEl._auto = !!auto; }   // značka mohla z textu zmizet
+    wire(contentEl);
     box().classList.add('sim-on');
-    $('simList').hidden = false;
-    renderList(note.id);
-    placeList();
+    SBFlow.list(note);
     // Sama se otevře karta a poznámka s volbou auto; při přechodu v seznamu zůstává otevřená ta, která běžela
     if (IS_CARD || (SIDE.matches && !CLOSED && (auto || (fromList && FRAME)))) open(); else hide();
     box().classList.toggle('sim-card', IS_CARD);
@@ -227,7 +216,7 @@
     });
     sp.addEventListener('pointermove', e => {
       if (!sp.hasPointerCapture(e.pointerId)) return;
-      const l = $('detailContent').getBoundingClientRect().left, r = $('simPane').getBoundingClientRect().right;
+      const l = $('detailContent').getBoundingClientRect().left, r = $('simPane').parentElement.getBoundingClientRect().right;
       share = setShare((r - e.clientX) / (r - l) * 100);
     });
     sp.addEventListener('lostpointercapture', () => { box().classList.remove('sim-drag'); setShare(share, true); });
@@ -239,6 +228,7 @@
   }
   // Hranice mezi levým sloupcem a textem, i v poznámce bez simulace. Levý sloupec je seznam propojených
   // poznámek, jinak obsah poznámky nebo kapitoly návodu. Přitažením ke kraji se sbalí, zůstane po něm táhlo.
+  let unfold = () => {};   // rozbalí sbalený sloupec
   const SIDE_W = 210, SIDE_MIN = 140, SIDE_MAX = 480;
   function setupSideSplit() {
     const sp = $('sideSplit');
@@ -255,11 +245,13 @@
     const paint = () => {
       if (w) box().style.setProperty('--side-w', w + 'px'); else box().style.removeProperty('--side-w');
       box().classList.toggle('side-off', off);
+      window.SBFlow?.placeComments();   // při startu ještě načtený není
       sp.setAttribute('aria-valuenow', off ? 0 : w || SIDE_W);
       sp.title = off ? 'Kliknutím sloupec vrátíš' : 'Táhnutím změníš šířku, až ke kraji sloupec sbalíš, dvojklik ji vrátí';
     };
     const column = () => [$('simList'), $('noteToc'), $('guideTree')].find(el => el.parentElement === sp.parentElement && el.offsetWidth);
     const width = () => (off ? 0 : column()?.offsetWidth || w || SIDE_W);
+    unfold = () => { if (off) { off = false; paint(); store(); } };
     paint();
     sp.addEventListener('pointerdown', e => {
       if (e.button) return;
@@ -300,9 +292,8 @@
     if (!$('simPane')) return;
     CUR = null; CLOSED = false; IS_CARD = false;
     hide();
-    $('simList').hidden = true;
-    $('detailContent').before($('sideSplit'));
     box().classList.remove('sim-on', 'sim-card');
+    SBFlow.hideList();
   }
 
   // ── Vložení z editoru ───────────────────────────────────────
@@ -335,13 +326,6 @@
     });
     $('simRun').addEventListener('click', () => { CLOSED = false; open(); });
     $('simClose').addEventListener('click', () => { CLOSED = SIDE.matches; hide(); });
-    $('simLinks').addEventListener('click', e => {
-      const b = e.target.closest('[data-id]'), note = b && NOTES_MAP.get(b.dataset.id);
-      if (!note || b.classList.contains('on')) return;
-      FROM_LIST = true;
-      openNoteDetail($('n-' + note.id), note);
-      $('detailContent').scrollTop = 0;
-    });
     SIDE.addEventListener('change', () => {
       if (!CUR) return;
       if (!SIDE.matches && !IS_CARD) hide();   // do úzkého okna se vedle textu nevejde
@@ -353,11 +337,10 @@
       RESTORE?.();
       document.execCommand('insertText', false, `[[sim:${$('simPick').value}${part ? '#' + part : ''}${$('simAuto').checked ? '|auto' : ''}]]`);
     });
-    COLS.addEventListener('change', () => { if (CUR) placeList(); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup);
   else setup();
 
-  window.SBSims = { tag, mount, stop, pause, resume, plain, forExport, card, insert };
+  window.SBSims = { tag, mount, wire, follow, has, keep: () => { FROM_LIST = true; }, unfold: () => unfold(), stop, pause, resume, plain, forExport, card, insert };
 })();

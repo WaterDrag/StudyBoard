@@ -903,7 +903,8 @@
   <div class="modal-overlay" id="noteDetailModal">
     <div class="modal modal-detail" id="noteDetailBox">
       <div class="modal-header">
-        <span id="detailAuthor" style="font-weight:600;font-size:1rem;margin-right:auto;"></span>
+        <span id="detailAuthor" style="font-weight:600;font-size:1rem;"></span><span id="detailNow" class="detail-now"></span>
+        <button type="button" class="note-cbtn" id="detailComments"></button>
         <button type="button" class="btn btn-secondary btn-sm detail-edit-btn" id="detailEditBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>Upravit</button>
         <button class="modal-close" data-close="noteDetailModal">✕</button>
       </div>
@@ -927,14 +928,27 @@
         <button type="button" class="find-btn" id="findNext" title="Další (Enter)" aria-label="Další výskyt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <button type="button" class="find-btn" id="findClose" title="Zavřít hledání (Esc)" aria-label="Zavřít hledání"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
-      <!-- Poznámka se simulací (js/room-sims.js): seznam propojených poznámek je vlevo, v užším okně nad textem -->
-      <nav id="simList" class="sim-list" aria-label="Propojené poznámky" hidden>
+      <!-- Poznámky, které na sebe navazují (js/room-flow.js): seznam je vlevo, v užším okně nad textem -->
+      <nav id="simList" class="sim-list" aria-label="Navazující poznámky" hidden>
         <button type="button" id="simRun" class="btn btn-primary btn-sm sim-run" hidden></button>
         <div id="simLinks" class="sim-links"></div>
       </nav>
       <div class="guide-wrap">
         <aside id="findSide" class="find-side" hidden></aside>
         <aside id="guideTree" class="guide-tree" style="display:none;"></aside><nav id="noteToc" class="note-toc" aria-label="Obsah poznámky" hidden></nav>
+        <!-- Komentáře: rozbalí se v seznamu pod názvem poznámky, bez seznamu vedle textu (placeComments v js/room-flow.js) -->
+        <section id="commentsPane" class="comments-pane" aria-label="Komentáře" hidden>
+          <div class="comments-head">
+            <button type="button" class="btn btn-secondary btn-sm comments-back">‹ Zpět</button>
+            <span id="commentsOf" class="sim-name"></span>
+            <button type="button" class="icon-btn comments-x" title="Zavřít komentáře" aria-label="Zavřít komentáře">✕</button>
+          </div>
+          <div id="commentsList" class="comments-list"></div>
+          <div class="comment-input-row">
+            <input id="commentInput" class="comment-input" placeholder="Napiš komentář…" maxlength="500" autocomplete="off">
+            <button id="commentSendBtn" class="btn btn-primary" style="padding:6px 14px;font-size:0.82rem;flex-shrink:0;">Odeslat</button>
+          </div>
+        </section>
         <div id="sideSplit" class="sim-split side-split" role="separator" aria-orientation="vertical" aria-label="Šířka levého sloupce" aria-valuemin="0" aria-valuemax="480" tabindex="0"></div>
         <div id="detailContent" class="note-detail-content"></div>
         <div id="simSplit" class="sim-split" role="separator" aria-orientation="vertical" aria-label="Šířka simulace" aria-valuemin="25" aria-valuemax="80" tabindex="0" title="Táhnutím změníš šířku, dvojklik ji vrátí" hidden></div>
@@ -950,14 +964,6 @@
         </section>
       </div>
       <div id="detailTime" class="note-detail-time"></div>
-      <div class="note-comments">
-        <div class="note-comments-title">💬 Komentáře</div>
-        <div id="commentsList" class="comments-list"></div>
-        <div class="comment-input-row">
-          <input id="commentInput" class="comment-input" placeholder="Napiš komentář…" maxlength="500" autocomplete="off">
-          <button id="commentSendBtn" class="btn btn-primary" style="padding:6px 14px;font-size:0.82rem;flex-shrink:0;">Odeslat</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -1008,7 +1014,7 @@
     // room.js je rozdělený na moduly (klasické skripty sdílející globály).
     // async=false drží pořadí spouštění; room-init.js MUSÍ být poslední —
     // registruje auth callback, který volá funkce ze všech ostatních souborů.
-    var files = ['bggen.js','drive.js','codehl.js','room-core.js','room-sims.js','room-list.js','room-notes.js','room-table.js','room-paper.js','room-export.js',
+    var files = ['bggen.js','drive.js','codehl.js','room-core.js','room-sims.js','room-flow.js','room-list.js','room-notes.js','room-table.js','room-paper.js','room-export.js',
                  'room-board.js','room-whiteboard.js','room-ai.js','room-social.js',
                  'room-files.js','room-import.js','room-present.js','room-init.js'];
     files.forEach(function(f){

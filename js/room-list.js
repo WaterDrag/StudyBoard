@@ -1186,6 +1186,7 @@ function setupFindInNote() {
 function closeFind() {
   FIND = null;
   refreshFind();
+  SBFlow.more();
 }
 
 // Called after the detail content is (re)rendered: opening a note, switching
@@ -1196,7 +1197,7 @@ function refreshFind() {
   const contentEl = document.getElementById('detailContent');
   if (!bar || !contentEl) return;
   unmarkFind(contentEl);
-  if (!FIND) { bar.hidden = true; side.hidden = true; return; }
+  if (!FIND) { bar.hidden = true; side.hidden = true; SBFlow.place(); return; }
   bar.hidden = false;
   const input = document.getElementById('findInput');
   if (input.value !== FIND.q) input.value = FIND.q;
@@ -1211,6 +1212,7 @@ function refreshFind() {
     marks[FIND.idx].scrollIntoView({ block: 'center' });
   }
   renderFindSide(side);
+  SBFlow.place();
 }
 
 function stepFind(d) {

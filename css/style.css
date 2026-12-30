@@ -2943,9 +2943,33 @@ body:has(.connect-hint.visible) .toast-wrap { bottom: 92px; }   /* hlášky nad 
 }
 
 /* ===== COMMENTS ===== */
-.note-comments { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); flex-shrink: 0; }
-.note-comments-title { font-size: 0.82rem; font-weight: 600; margin-bottom: 10px; color: var(--text-muted); }
-.comments-list { max-height: min(220px, 26vh); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.comments-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 12px 14px; }
+.comments-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.comments-pane[hidden] { display: none; }
+.comments-head { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; }
+.comments-back { display: none; }
+.comments-pane .comment-input-row { flex: none; padding: 8px 12px 12px; }
+/* Rozbalené v seznamu pod názvem poznámky */
+.sim-links > .comments-pane { flex: none; margin: -2px 0 6px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--bg-3); }
+.sim-links > .comments-pane .comments-head { display: none; }
+.sim-links > .comments-pane .comments-list { max-height: 40vh; }
+.sim-links > .comments-pane .comment-input { background: var(--bg-2); }
+/* Seznam vlevo není: vlastní sloupec vedle textu */
+.guide-wrap > .comments-pane { flex: 0 0 300px; border: 1px solid var(--border); border-radius: 10px; }
+.modal-detail.com-side:not(.sim-open) { max-width: min(1400px, 100vw - 40px); }
+.modal-detail.com-list #detailComments { display: none; }
+.sim-row { position: relative; display: flex; }
+.sim-row > .sim-link { flex: 1; min-width: 0; padding-right: 56px; }
+.sim-row > .note-cbtn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 26px; padding: 2px 7px; }
+.sim-row > .note-cbtn:not(.some, .on) { opacity: 0; }
+.sim-row:hover > .note-cbtn, .sim-row > .note-cbtn:focus-visible { opacity: 1; }
+@media (hover: none) { .sim-row > .note-cbtn:not(.some, .on) { opacity: .5; } }
+.note-cbtn { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 32px; padding: 4px 9px; background: none; border: 1px solid transparent; border-radius: 999px; color: var(--text-muted); font: 600 .8rem var(--font); cursor: pointer; }
+.note-cbtn svg { width: 17px; height: 17px; }
+.note-cbtn:hover { background: var(--bg-3); color: var(--text); }
+.note-cbtn.some { border-color: var(--border-strong, var(--border)); color: var(--text); }
+.note-cbtn.unread { background: var(--accent); border-color: var(--accent); color: #fff; }
+.note-cbtn.on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
 .comments-empty { color: var(--text-muted); font-size: 0.82rem; padding: 6px 0; }
 .comment-row { display: flex; gap: 9px; align-items: flex-start; }
 .comment-av {
@@ -5143,7 +5167,21 @@ mark.find-hit.find-cur { background: #FACC15; color: #111; box-shadow: 0 0 0 2px
    Široké okno: propojené poznámky | poznámka | simulace. Pod 1200 px jde seznam nad text,
    pod 900 px se simulace otevírá tlačítkem místo textu. */
 .sim-list[hidden], .sim-pane[hidden], .sim-run[hidden] { display: none; }
-.modal-detail.sim-on .note-toc { display: none; }
+.modal-detail.sim-on .guide-wrap > .note-toc { display: none; }
+/* Poznámky, které na sebe navazují (js/room-flow.js) */
+.detail-now { flex: 1; min-width: 0; margin-right: auto; padding-left: 10px; font-size: .9rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modal-detail:not(.flow-on) .detail-now { visibility: hidden; }
+.note-page { position: relative; }
+.note-page::after { content: ''; display: table; clear: both; }
+.page-sep { display: flex; align-items: center; gap: 12px; margin: 40px 0 20px; font-size: .75rem; color: var(--text-muted); user-select: none; }
+.page-sep::before, .page-sep::after { content: ''; flex: 1; height: 1px; background: var(--border-strong, var(--border)); }
+.page-sep:has(+ .now) { color: var(--accent); font-weight: 600; }
+.page-sep:has(+ .now)::before, .page-sep:has(+ .now)::after { background: var(--accent); }
+.page-end { margin: 40px 0 16px; text-align: center; font-size: .75rem; color: var(--text-muted); }
+.sim-links .note-toc { flex: none; width: auto; max-height: none; overflow: visible; margin: -2px 0 4px; padding: 0 0 0 12px; border: 0; }
+.sim-links .note-toc-h { display: none; }
+/* Při hledání je vlevo seznam nalezených, dva seznamy vedle sebe by textu nenechaly místo */
+.modal-detail:not(.sim-on) .guide-wrap:has(> .find-side:not([hidden])) > :is(.sim-list, .sim-list + .side-split) { display: none; }
 .modal-detail.sim-open { max-width: min(1840px, 100vw - 40px); }
 .sim-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sim-links { display: flex; gap: 4px; min-width: 0; }
@@ -5193,23 +5231,22 @@ mark.find-hit.find-cur { background: #FACC15; color: #111; box-shadow: 0 0 0 2px
 /* Táhlo levého sloupce je vidět, jen když vlevo nějaký sloupec je. Sbalený sloupec po sobě nechá jen táhlo u kraje. */
 .side-split { display: none; }
 .sim-drag:not(.side-drag) .side-split::before { background: var(--border-strong, var(--border)); }
-.modal-detail:not(.sim-on) :is(.guide-tree, .note-toc) { width: var(--side-w, 210px); max-width: 40%; }
-.modal-detail.side-off:not(.sim-on) :is(.guide-tree, .note-toc) { display: none !important; }
+.modal-detail:not(.sim-on) .guide-wrap > :is(.guide-tree, .note-toc) { width: var(--side-w, 210px); max-width: 40%; }
+.modal-detail.side-off:not(.sim-on) .guide-wrap > :is(.guide-tree, .note-toc) { display: none !important; }
 .modal-detail.side-off .side-split { margin: 0; background: var(--bg-3); }
 @media (min-width: 900.1px) { .modal-detail:not(.sim-on) .note-toc:not([hidden]) ~ .side-split { display: flex; } }
 @media (min-width: 700.1px) { .modal-detail:not(.sim-on) .guide-tree:not([style*="none"]) ~ .side-split { display: flex; } }
 .sim-pane:fullscreen { border: 0; border-radius: 0; }
 .modal-detail.sim-max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; padding: 0; border: 0; border-radius: 0; }
 .modal-overlay:has(> .sim-max) { padding: 0; }
-.modal-detail.sim-max .note-comments { display: none; }
-.modal-detail.sim-max :is(.modal-header, #detailContent, .sim-split, .sim-list, .guide-tree, .find-side) { display: none !important; }
-/* Se simulací je výška vzácná: komentáře zůstanou, jen bez nadpisu a hlášky, že žádné nejsou */
-.modal-detail.sim-open :is(.note-detail-time, .note-comments-title, .comments-list:has(.comments-empty)) { display: none; }
-.modal-detail.sim-open .comments-list { max-height: 90px; }
+.modal-detail.sim-max :is(.modal-header, .comments-pane, #detailContent, .sim-split, .sim-list, .guide-tree, .find-side) { display: none !important; }
+/* Se simulací je výška vzácná */
+.modal-detail.sim-open .note-detail-time { display: none; }
 @media (min-width: 1200px) {
   .sim-list { flex: none; width: var(--side-w, 210px); max-width: 40%; overflow-y: auto; padding-right: 10px; border-right: 1px solid var(--border); }
   .sim-list.alone:has(.sim-run[hidden]) { display: none; }
   .sim-links { flex-direction: column; }
+  .sim-list:has(.comments-pane) { min-width: 290px; }
   .guide-wrap > .sim-list:not([hidden]):not(.alone:has(.sim-run[hidden])) + .side-split { display: flex; }
   /* Tlačítko Spustit simulaci zůstává i u sbaleného seznamu, jinak by zavřenou simulaci nešlo pustit znovu */
   .side-off .sim-links, .side-off .sim-list:has(.sim-run[hidden]) { display: none; }
@@ -5219,12 +5256,20 @@ mark.find-hit.find-cur { background: #FACC15; color: #111; box-shadow: 0 0 0 2px
   .sim-list { padding-bottom: 10px; }
   .sim-list.alone:has(.sim-run[hidden]) { display: none; }
   .sim-links { overflow-x: auto; scrollbar-width: thin; }
+  .sim-row { flex: none; }
+  .sim-row > .sim-link { padding-right: 9px; -webkit-touch-callout: none; user-select: none; }
+  .sim-row > .note-cbtn { display: none; }
   .sim-link { flex: none; max-width: 220px; min-height: 40px; }
   .sim-link span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sim-run { align-self: flex-start; min-height: 44px; }
 }
 @media (max-width: 899.9px) {
-  .modal-detail.sim-open :is(#detailContent, .sim-list, .sim-split, .note-comments) { display: none; }
+  .modal-detail:is(.sim-open, .com-side) :is(#detailContent, .sim-list, .sim-split, .note-detail-time) { display: none; }
+  .modal-detail.com-side :is(.guide-tree, .sim-pane) { display: none !important; }
+  .guide-wrap > .comments-pane { flex: 1 1 0; }
+  .comments-back { display: inline-flex; }
+  .comments-x { display: none; }
+  .note-cbtn { min-height: 40px; min-width: 40px; justify-content: center; }
   .sim-x { display: none; }
   .sim-back { display: inline; }
   .sim-head .sim-close { order: -1; width: auto; padding: 0 10px; font-size: .85rem; white-space: nowrap; }
