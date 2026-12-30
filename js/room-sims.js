@@ -44,6 +44,10 @@
       title: 'Clona, čas a ISO', file: 'simulace/expozice.html',
       parts: [['foto', 'Vyfoť si'], ['vliv', 'Co dělá co']],
     },
+    bezier: {
+      title: 'Bézierovy křivky', file: 'simulace/bezier.html',
+      parts: [['krivka', 'Jak vzniká'], ['uzly', 'Druhy uzlů']],
+    },
   };
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?\]\]/gi;
   const SIDE = matchMedia('(min-width: 900px)');    // simulace se vejde vedle textu
