@@ -9,7 +9,7 @@
 // Bezpečnost: poznámka nikdy neurčuje adresu, jen název z pevného seznamu SIMS. Soubor běží v <iframe sandbox>
 // bez allow-same-origin, takže se nedostane k přihlášení ani k datům místnosti. safe-html.js se kvůli tomu nemění.
 //
-// Nová simulace: jeden soubor bez závislostí do složky simulace/ a řádek v SIMS. Co má soubor umět:
+// Nová simulace: soubor ve složce simulace/ (kroky a ovládání má společné simulace/sim.js) a řádek v SIMS. Co má umět:
 //   #cast            otevřít danou část, a na událost hashchange na ni přepnout bez načtení stránky
 //   ?embed=1         schovat vlastní nadpis a přepínač částí (lištu kreslí StudyBoard) a vypnout odkazy ven
 //   &theme=dark      barevný režim podle motivu StudyBoardu (light / dark)
@@ -18,6 +18,10 @@
     tiskarny: {
       title: 'Jak tisknou tiskárny', file: 'simulace/tiskarny.html',
       parts: [['jehlickova', 'Jehličková'], ['inkoustova', 'Inkoustová'], ['laserova', 'Laserová'], ['termalni', 'Termální'], ['3d', '3D tisk']],
+    },
+    podsite: {
+      title: 'Maska a podsíť', file: 'simulace/podsite.html',
+      parts: [['vypocet', 'Výpočet podsítě'], ['deleni', 'Dělení sítě']],
     },
   };
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?\]\]/gi;
@@ -364,5 +368,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup);
   else setup();
 
-  window.SBSims = { tag, mount, wire, follow, offer, has, keep: () => { FROM_LIST = true; }, unfold: () => unfold(), stop, pause, resume, plain, forExport, card, insert };
+  // Přehled pro pokyny AI agentovi
+  const list = () => Object.entries(SIMS).map(([id, s]) => id + (s.parts?.length ? ` (části ${s.parts.map(p => p[0]).join(', ')})` : '')).join(', ');
+
+  window.SBSims = { list, tag, mount, wire, follow, offer, has, keep: () => { FROM_LIST = true; }, unfold: () => unfold(), stop, pause, resume, plain, forExport, card, insert };
 })();

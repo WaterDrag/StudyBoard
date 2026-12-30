@@ -1,0 +1,60 @@
+/* Společný vzhled simulací (sim.js). Simulace tiskáren je starší a má všechno ve svém souboru. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17150f);--ink:light-dark(#17140c,#f6f1e2);--soft:light-dark(#5a5443,#bdb59f);--line:light-dark(#d9d3c0,#454032);--field:light-dark(#fff,#23201a);--acc:light-dark(#c4005f,#ff6fb0);--mono:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{padding-block:18px 0}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.15;margin:0 0 14px;font-weight:800}
+h3{font-size:17px;margin:20px 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid #0083c4;outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{border:0;background:none;padding:8px 15px;border-radius:10px 10px 0 0;font-weight:700}
+nav button:hover{background:var(--line)}
+nav button[aria-pressed=true]{background:#ffdf3d;color:#17140c}
+#stage{background:#ffdf3d;color:#17140c;padding-block:14px 18px;color-scheme:light}
+#cols{display:grid;gap:14px 28px;align-items:start}
+canvas{display:block;width:100%}
+#dom{container-type:inline-size}
+#ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#ctl button{border:2px solid #17140c;background:#fff;border-radius:10px;padding:6px 14px;font-weight:700}
+#ctl #play{background:#17140c;color:#fff;min-width:112px}
+#seek{flex:1 1 150px;height:44px;margin:0;accent-color:#c4005f}
+#txt h2{margin-bottom:8px}
+#txt p{font-size:17px;min-height:4.7em}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+ol button{border:0;border-radius:8px;background:#17140c14;padding:6px 12px;text-align:left}
+ol button[aria-current=step]{background:#17140c;color:#fff;font-weight:700}
+@media(max-width:520px){#txt p{min-height:9.4em}}
+@media(min-width:1000px){#txt p{min-height:7.8em}#cols{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}ol{display:grid}#txt{padding-top:10px}}
+#try{display:grid;gap:22px 40px;padding-block:34px}
+@media(min-width:680px){#try{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+fieldset{border:0;padding:0;margin:0 0 16px}legend,label.t{font-weight:700;padding:0;margin-bottom:6px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{border:1.5px solid var(--line);background:var(--field);border-radius:9px;padding:6px 13px}
+.seg button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
+.in{width:11em;max-width:100%;height:44px;font-size:17px;border:1.5px solid var(--line);border-radius:9px;background:var(--field);padding:0 12px}
+input[type=range].wide{width:100%;height:44px;margin:0;accent-color:var(--acc)}
+#note{border-radius:10px;background:light-dark(#fde8f2,#3c1c2c);padding:12px 14px;margin:16px 0 0}
+#note:empty{display:none}
+#cap{color:var(--soft);margin:10px 0 0}
+#cap:empty{display:none}
+#cmp,#zk{padding-block:34px;border-top:1.5px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
+th{text-align:left}th,td{padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700}
+tr.on td{color:var(--acc)}
+.scroll{overflow-x:auto}
+.num td,.mono{font-family:var(--mono);font-size:14px}
+#zk ul{margin:0;padding-left:1.2em;max-width:75ch}#zk li{margin-bottom:9px}
+footer{padding-block:22px 40px;color:var(--soft);font-size:14px;border-top:1.5px solid var(--line)}
+footer p{max-width:none}a{color:inherit}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-size:18px}.stack td:not(:first-child)::before{content:attr(data-l) ": ";font-weight:700}}
+.embed body>header{display:none}
+/* vedle poznámky je místa míň: popis kroku stojí vedle kresby už od 600 px, ať se vejde bez posouvání */
+@media(min-width:600px) and (max-width:999.9px){.embed #cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px 20px}.embed ol{display:grid}.embed #txt p{font-size:16px;min-height:9em}.embed #txt h2{font-size:22px}}

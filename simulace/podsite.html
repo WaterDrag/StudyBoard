@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Maska a podsíť</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
+<style>
+.bits{display:grid;gap:14px}
+.half{display:grid;gap:5px}
+.row{display:grid;grid-template-columns:repeat(8,1fr) 8px repeat(8,1fr);gap:2px;align-items:center;font:700 15px/1 var(--mono);text-align:center}
+.row i{font-style:normal;padding:7px 0;border-radius:4px;background:#fff;border:1.5px solid #17140c33}
+.row i.n{background:#0a66c2;color:#fff;border-color:#0a66c2}.row i.h{background:#fff;color:#17140c}
+.row i.x{background:#d6006c;color:#fff;border-color:#d6006c}.row i.off{color:transparent;background:#ffffff55;border-style:dashed}
+.row.w{font-size:10.5px}.row.w i{background:none;border:0;padding:0}
+.cap{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;margin-top:4px;line-height:1.2}
+.cap b{font-family:var(--mono)}
+.rest{font-size:14px;line-height:1.4;margin:0 0 10px}
+@container (max-width:639px){.other{display:none}}
+@container (min-width:640px){.rest{display:none}.half:last-child .cap span{visibility:hidden}.bits{grid-template-columns:1fr 1fr}.row{font-size:14px}}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,46%),1fr));gap:8px;margin-top:14px}
+.sum div{background:#fff;border:2px solid #17140c;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35}
+.sum b{display:block;font:700 16px/1.35 var(--mono)}
+.sum .q{opacity:.35}
+.line{display:flex;height:74px;border:2.5px solid #17140c;border-radius:10px;overflow:hidden;background:#fff}
+.line div{flex:1;display:grid;place-content:center;text-align:center;font:700 14px/1.2 var(--mono);border-right:2px solid #17140c;overflow:hidden}
+.line div:last-child{border:0}.line div:nth-child(even){background:#cfe3f7}.line .hit{background:#d6006c!important;color:#fff}
+.ax{display:flex;justify-content:space-between;font:700 13px var(--mono);margin:4px 0 14px}
+.quiz{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;max-width:420px}
+.quiz .in{width:100%}.ok{color:light-dark(#0c7a4d,#5ddba4);font-weight:700}.bad{color:light-dark(#c4001f,#ff8d8d);font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@container (max-width:330px){.row.w{font-size:8.5px}.sum div{padding:5px 7px;font-size:12px}.sum b{font-size:12px}.line div{font-size:12px}}
+</style></head><body><script>{
+const dot = n => [24, 16, 8, 0].map(s => (n >>> s) & 255).join('.');
+const parse = t => { const m = /^\s*(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\s*$/.exec(t); return m && m.slice(1).every(x => +x < 256) ? m.slice(1).reduce((a, x) => (a * 256 + +x), 0) >>> 0 : null; };
+const maskOf = p => p ? (0xffffffff << (32 - p)) >>> 0 : 0;
+const cz = n => n.toLocaleString('cs-CZ');
+function calc(ip, p) {
+  const m = maskOf(p), net = (ip & m) >>> 0, bc = (net | ~m) >>> 0, size = 2 ** (32 - p);
+  return { ip, p, m, net, bc, size, first: p < 31 ? net + 1 : net, last: p < 31 ? bc - 1 : bc, hosts: p < 31 ? size - 2 : size };
+}
+const A = { text: '192.168.10.77', ip: parse('192.168.10.77'), p: 26, bad: false };
+const oct = p => Math.min(3, Math.floor((p - 1) / 8));             // oktet, ve kterém se maska láme
+const val = (n, o) => (n >>> (24 - o * 8)) & 255;
+// Řádek bitů jedné půlky adresy; how(i) → [znak, třída]
+const row = (h, how, cls = '') => `<div class="row ${cls}">${Array.from({ length: 16 }, (_, j) => { const [t, k] = how(h * 16 + j); return (j === 8 ? '<span></span>' : '') + `<i class="${k}">${t}</i>`; }).join('')}</div>`;
+const bit = (n, i) => (n >>> (31 - i)) & 1;
+const two = (n, h) => [0, 1].map(j => val(n, h * 2 + j)).join('.') + (h ? '' : '.');
+
+function vypocet(i, p) {
+  const R = calc(A.ip, A.p), upto = a => i > a ? 32 : i === a ? Math.floor(p * 1.25 * 32) : -1, side = b => b < R.p ? 'n' : 'h';
+  const line = (h, name, n, at, how) => `<div class="cap"><span>${name}</span><b>${upto(at) >= 32 ? two(n, h) : ''}</b></div>` + row(h, b => b < upto(at) ? how(b) : ['0', 'off']);
+  // V úzkém sloupci je vidět jen půlka, ve které se maska láme; druhá se jen opisuje nebo je celá pro zařízení
+  const main = R.p > 16 ? 1 : 0;
+  const half = h => `<div class="half ${h === main ? '' : 'other'}">${row(h, b => [2 ** (7 - b % 8), ''], 'w')}` +
+    line(h, 'IP adresa', R.ip, 0, b => [bit(R.ip, b), i ? side(b) : '']) +
+    line(h, `Maska /${R.p}`, R.m, 1, b => [bit(R.m, b), side(b)]) +
+    line(h, 'Síť = IP AND maska', R.net, 2, b => [bit(R.net, b), b < R.p ? 'n' : 'x']) +
+    line(h, 'Broadcast', R.bc, 3, b => [bit(R.bc, b), b < R.p ? 'n' : 'x']) + '</div>';
+  const item = (at, t, v) => `<div class="${i > at || (i === at && p > .75) ? '' : 'q'}">${t}<b>${i > at || (i === at && p > .75) ? v : '?'}</b></div>`;
+  return `<p class="rest">${main ? `Oktety 1 a 2 (<b>${two(R.ip, 0)}</b>) mají v masce samé jedničky, u sítě i broadcastu se jen opíšou.` : `Oktety 3 a 4 (<b>.${two(R.ip, 1)}</b>) mají v masce samé nuly: u sítě jsou 0.0, u broadcastu 255.255.`}</p><div class="bits">${half(0)}${half(1)}</div><div class="sum">${item(2, 'Adresa sítě', dot(R.net))}${item(3, 'Broadcast', R.p > 30 ? 'není' : dot(R.bc))}${item(4, 'Od', dot(R.first))}${item(4, 'Do', dot(R.last))}${item(4, 'Zařízení', cz(R.hosts))}</div>`;
+}
+const quick = R => {
+  const o = oct(R.p), mv = val(R.m, o), b = 256 - mv, v = val(R.ip, o), n = val(R.net, o);
+  return R.p > 30 ? '' : `Maska se láme ${o ? "ve" : "v"} ${o + 1}. oktetu, je tam ${mv}. Velikost skoku je 256 − ${mv} = <b>${b}</b>. Sítě v tom oktetu začínají na násobcích ${b} a ${v} patří do té, která začíná na <b>${n}</b>${n + b > 255 ? '' : ` (další je až ${n + b})`}.${o < 3 ? ' Oktety za ním jsou u sítě 0 a u broadcastu 255.' : ''}`;
+};
+/* --- procvičování --- */
+let Q = null;
+const newQ = () => { const p = 17 + Math.floor(Math.random() * 14), r = () => Math.floor(Math.random() * 254) + 1; Q = { ...calc((Math.random() < .5 ? (192 * 2 ** 24 + 168 * 65536 + r() * 256 + r()) : (172 * 2 ** 24 + 16 * 65536 + r() * 256 + r())) >>> 0, p), a: ['', '', ''], done: 0 }; };
+newQ();
+const good = () => [parse(Q.a[0]) === Q.net, parse(Q.a[1]) === Q.bc, Q.a[2].replace(/\s/g, '') === String(Q.hosts)];
+const quiz = () => { const w = Q.done ? good() : [], right = [dot(Q.net), dot(Q.bc), cz(Q.hosts)]; return `<p>Adresa <b class="mono">${dot(Q.ip)}/${Q.p}</b>. Spočítej:</p><div class="quiz">${['Síť', 'Broadcast', 'Počet zařízení'].map((t, i) => `<label for="q${i}">${t}</label><div><input class="in" id="q${i}" data-q="${i}" value="${Q.a[i].replace(/[^\d. ]/g, '')}" autocomplete="off" inputmode="decimal">${Q.done ? `<span class="${w[i] ? 'ok' : 'bad'}">${w[i] ? 'Správně' : Q.done > 1 ? 'Má být ' + right[i] : 'Špatně, zkus to znovu'}</span>` : ''}</div>`).join('')}</div>
+<div class="btns"><button class="btn" data-a="check">Zkontrolovat</button><button class="btn" data-a="show">Ukázat výsledek</button><button class="btn" data-a="walk">Projít po krocích</button><button class="btn" data-a="new">Další příklad</button></div>`; };
+
+/* --- dělení sítě --- */
+const base = parse('192.168.1.0'), subs = () => { const b = +opt('n'), p = 24 + b; return Array.from({ length: 2 ** b }, (_, i) => calc(base + i * 2 ** (8 - b), p)); };
+function deleni(i, p) {
+  const b = +opt('n'), L = subs(), n = L.length, m = 256 - 256 / n;
+  const borrowed = i === 0 ? Math.ceil(p * 1.3 * b) : b;
+  const bitsRow = `<div class="row" style="grid-template-columns:repeat(8,1fr);max-width:420px">${Array.from({ length: 8 }, (_, j) => `<i class="${j < Math.min(b, borrowed) ? 'x' : ''}">${i ? (j < b ? 1 : 0) : 0}</i>`).join('')}</div>`;
+  const shown = i < 2 ? 1 : i === 2 ? 2 ** Math.min(b, Math.floor(p * 1.25 * (b + 1))) : n, k = i === 3 ? Math.min(n - 1, Math.floor(p * n)) : -1;
+  const cells = i < 2 ? '<div>192.168.1.0/24</div>' : Array.from({ length: shown }, (_, j) => `<div class="${j === k ? 'hit' : ''}">${shown > 8 ? '' : '.' + j * 256 / shown}</div>`).join('');
+  const s = L[k < 0 ? 0 : k], q = (at, t, v) => `<div class="${i >= at ? '' : 'q'}">${t}<b>${i >= at ? v : '?'}</b></div>`;
+  return `<div class="cap" style="justify-content:start"><em style="font-style:normal">Poslední oktet masky</em></div>${bitsRow.replace('class="row"', 'class="row" ')}<div class="cap" style="margin:16px 0 6px"><em style="font-style:normal">256 adres původní sítě</em></div><div class="line">${cells}</div><div class="ax"><b>.0</b><b>.255</b></div>
+<div class="sum">${q(1, 'Nová maska', `/${24 + b}`)}${q(1, 'Desítkově', `255.255.255.${m}`)}${q(2, 'Skok', 256 / n)}${q(3, k < 0 ? 'Podsíť' : `Podsíť ${k + 1} z ${n}`, i > 3 ? 'všechny' : dot(s.net))}${q(3, 'Broadcast', i > 3 ? 'poslední adresa' : dot(s.bc))}${q(4, 'Zařízení v jedné', 256 / n - 2)}</div>`;
+}
+
+SIM({
+  title: 'Maska a podsíť',
+  parts: {
+    vypocet: { n: 'Výpočet podsítě', dom: vypocet, rh: 'Procvič si to',
+      steps() { const R = calc(A.ip, A.p), h = 32 - R.p; return [
+        ['Adresa po bitech', `IPv4 adresa má 32 bitů, zapisuje se jako čtyři čísla po osmi bitech (oktety). Nad bity jsou jejich hodnoty 128 až 1. Třeba ${val(R.ip, 3)} složíš jako ${[128, 64, 32, 16, 8, 4, 2, 1].filter(b => val(R.ip, 3) & b).join(' + ') || '0'}.`, 5],
+        ['Maska', `Prefix /${R.p} znamená, že maska má zleva ${R.p} jedniček a zbytek nul. Jedničky označují část adresy pro síť (modrá), nuly část pro zařízení (bílá). Desítkově je to ${dot(R.m)}.`, 5],
+        ['Adresa sítě', 'Adresa a maska se porovnají bit po bitu operací AND: jednička vyjde jen tam, kde je v obou. Síťová část se opíše, v části pro zařízení vyjdou samé nuly.', 6],
+        ['Broadcast', R.p > 30 ? 'U /31 a /32 se broadcast nepoužívá, adres je na něj málo.' : 'Když se do části pro zařízení dají samé jedničky, vyjde poslední adresa podsítě. Na broadcast slyší všechna zařízení v síti.', 5],
+        ['Rozsah pro zařízení', R.p === 31 ? 'V /31 jsou jen 2 adresy. Na spoji mezi dvěma routery se smí použít obě (RFC 3021), v běžné síti ne.' : R.p === 32 ? 'Prefix /32 označuje jedinou adresu, třeba loopback routeru.' : `Na zařízení zbývá ${h} bitů, tedy 2<sup>${h}</sup> = ${cz(R.size)} adres. První (síť) a poslední (broadcast) se zařízení dát nesmí, zůstane ${cz(R.size)} − 2 = ${cz(R.hosts)}.`, 4]]; },
+      form: () => `<fieldset><label class="t" for="ip">IP adresa</label><input class="in mono" id="ip" value="${A.text}" autocomplete="off" inputmode="decimal"></fieldset><fieldset><label class="t" for="pf">Prefix <span id="pl">/${A.p} = ${dot(maskOf(A.p))}</span></label><input class="wide" type="range" id="pf" min="8" max="32" value="${A.p}"></fieldset>`,
+      note: () => A.bad ? 'Tohle není platná adresa. Zadej čtyři čísla od 0 do 255 oddělená tečkami.' : quick(calc(A.ip, A.p)) && '<b>Rychle bez dvojkové soustavy:</b> ' + quick(calc(A.ip, A.p)),
+      res: quiz,
+      change(e, ev) {
+        const t = e.target;
+        if (ev === 'input') {
+          if (t.dataset.q) { Q.a[t.dataset.q] = t.value; return; }
+          if (t.id === 'ip') { A.text = t.value; const n = parse(t.value); A.bad = n === null; if (n !== null) A.ip = n; }
+          if (t.id === 'pf') { A.p = +t.value; $('pl').textContent = `/${A.p} = ${dot(maskOf(A.p))}`; }
+          SIM.refresh(false);
+        } else {
+          const a = t.dataset.a; if (!a) return;
+          if (a === 'new') newQ();
+          if (a === 'check') Q.done = 1;
+          if (a === 'show') Q.done = 2;
+          if (a === 'walk') { A.ip = Q.ip; A.p = Q.p; A.text = dot(Q.ip); A.bad = false; SIM.refresh(true, true); $('stage').scrollIntoView({ block: 'start' }); return; }
+          $('res').innerHTML = quiz();
+        }
+      } },
+    deleni: { n: 'Dělení sítě', dom: deleni, rh: 'Všechny podsítě',
+      opts: [['n', 'Na kolik podsítí rozdělit 192.168.1.0/24', [['2', '4'], ['1', '2'], ['3', '8'], ['4', '16']]]],
+      steps() { const b = +opt('n'), n = 2 ** b; return [
+        ['Půjčit si bity', `Potřebuješ ${n} ${n < 5 ? 'podsítě' : 'podsítí'}. Kolik bitů na to stačí? 2<sup>${b}</sup> = ${n}, takže si z části pro zařízení půjčíš ${b} ${b === 1 ? 'bit' : b < 5 ? 'bity' : 'bitů'}, a to vždycky zleva.`, 5],
+        ['Nová maska', `K původním 24 bitům přibudou ${b === 1 ? 'jeden' : b}, prefix je /${24 + b}. V posledním oktetu masky jsou teď jedničky na místech ${[128, 64, 32, 16].slice(0, b).join(' + ')} = ${256 - 256 / n}.`, 4],
+        ['Velikost skoku', `256 − ${256 - 256 / n} = ${256 / n}. Po tolika adresách začíná další podsíť. S každým půjčeným bitem se počet podsítí zdvojnásobí a jejich velikost klesne na půlku.`, 5],
+        ['Podsíť po podsíti', `Začátky jsou násobky ${256 / n}: ${Array.from({ length: Math.min(n, 5) }, (_, i) => i * 256 / n).join(', ')}${n > 5 ? ' …' : ''}. Broadcast je vždy o jedna menší než začátek další podsítě.`, Math.min(12, 3 + n)],
+        ['Kolik zařízení se vejde', `V každé podsíti je ${256 / n} adres, bez sítě a broadcastu zbývá ${256 / n - 2}. Zařízení z různých podsítí se mezi sebou domluví jen přes router.`, 4]]; },
+      res: () => `<div class="scroll"><table class="num"><thead><tr><th>Síť</th><th>Zařízení</th><th>Broadcast</th></tr></thead><tbody>${subs().map(s => `<tr><td>${dot(s.net)}/${s.p}</td><td>.${s.first & 255} až .${s.last & 255}</td><td>.${s.bc & 255}</td></tr>`).join('')}</tbody></table></div>` },
+  },
+  table: `<h2>Masky, které se vyplatí umět zpaměti</h2><div class="scroll"><table class="num"><thead><tr><th>Prefix</th><th>Maska</th><th>Skok</th><th>Zařízení</th></tr></thead><tbody>${[16, 24, 25, 26, 27, 28, 29, 30].map(p => `<tr><td>/${p}</td><td>${dot(maskOf(p))}</td><td>${p < 25 ? '1 (' + (oct(p) + 1) + '. oktet)' : 2 ** (32 - p)}</td><td>${cz(2 ** (32 - p) - 2)}</td></tr>`).join('')}</tbody></table></div>`,
+  exam: ['<b>Mínus dva.</b> Adresa sítě a broadcast se zařízení nepřidělují. Výjimka je /31 na spoji dvou routerů.', '<b>Gateway se do počtu zařízení počítá.</b> Router má v podsíti taky jednu adresu, takže na počítače zbude o jednu míň.', '<b>Maska má jedničky vždycky souvisle zleva.</b> 255.255.0.255 maska není. V oktetu může být jen 0, 128, 192, 224, 240, 248, 252, 254 nebo 255.', '<b>Broadcast nekončí vždycky na 255.</b> U 192.168.10.64/26 je to 192.168.10.127.', '<b>Wildcard maska u Cisca</b> (OSPF, ACL) je maska obráceně: k 255.255.255.192 patří 0.0.0.63.', '<b>Privátní rozsahy:</b> 10.0.0.0/8, 172.16.0.0/12 a 192.168.0.0/16. Na internetu se nesměrují, ven jdou přes NAT.'],
+  foot: '<p>Zdroje: <a href="https://www.rfc-editor.org/rfc/rfc4632">RFC 4632, zápis prefixem (CIDR)</a>, <a href="https://www.rfc-editor.org/rfc/rfc1918">RFC 1918, privátní adresy</a>, <a href="https://www.rfc-editor.org/rfc/rfc3021">RFC 3021, prefix /31</a>.</p>',
+});
+}</script></body></html>
