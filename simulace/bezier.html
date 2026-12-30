@@ -67,11 +67,11 @@ const PART = {
     note: () => opt('u') === 'oblouk' ? 'Je to čtvrtina kružnice. Bézierova křivka ji nakreslí jen přibližně, ale rozdíl okem nepoznáš.' : opt('u') === 'vlna' ? 'Nejdřív posaď krajní body, pak srovnej směr táhel a nakonec jejich délku.' : 'Zkus táhlo prodloužit: křivka se k němu přitáhne víc.',
     res: () => { const P = Q[stup()], o = opt('u') ? odch() : 0; return (opt('u') ? `<p class="cil${o < 3.5 ? ' ok' : ''}">${o < 3.5 ? '✓ Sedí. ' : ''}Největší odchylka: ${o.toFixed(1).replace('.', ',')}${o < 3.5 ? '' : ' (cíl je pod 3,5)'}</p>` : '') + `<pre class="kodik">&lt;path d="M ${r1(P[0])}\n  ${stup() === 3 ? 'C' : 'Q'} ${P.slice(1).map(r1).join(', ')}" /&gt;</pre><p>M je začátek, ${stup() === 3 ? 'C kubická křivka: dvě táhla a konec' : 'Q kvadratická křivka: táhlo a konec'}. Osa y jde v SVG dolů.</p>`; },
     cap: () => 'Uložená jsou jen tahle čísla. Proto jde vektor zvětšit bez ztráty kvality a soubor je malý.' },
-  uzly: { n: 'Druhy uzlů', f: uzly, wide: [800, 500], nar: [440, 275], rh: 'Co si zapamatovat',
+  uzly: { n: 'Druhy uzlů', f: uzly, wide: [800, 500], nar: [440, 275], rh: 'Co si zapamatovat', note: () => 'Chyť konec táhla v obrázku a táhni. Sleduj, co udělá táhlo na druhé straně.',
     steps: () => [
       ['Rohový uzel', 'Každé táhlo se hýbe samo. V uzlu může být ostrý zlom. Hodí se na rohy a špičky.', 7],
       ['Hladký uzel', 'Táhla leží v jedné přímce, takže křivka plynule navazuje. Délku má každé vlastní, na jedné straně může být oblouk prudší.', 7],
-      ['Symetrický uzel', 'Táhla jsou v jedné přímce a mají i stejnou délku. Oblouk je u uzlu na obou stranách stejný.', 7]],
+      ['Symetrický uzel', 'Táhla jsou v jedné přímce a mají i stejnou délku. Křivka se na obě strany drží směru stejně dlouho.', 7]],
     res: () => '<p>Táhlo určuje <b>směr</b>, kterým křivka z uzlu vyjíždí, a jeho délka <b>jak dlouho</b> se ho drží. Bez táhel je mezi uzly rovná čára.</p>',
     cap: () => 'Čím míň uzlů, tím hladší křivka. Dávej je na krajní body tvaru.' } };
 
