@@ -67,12 +67,20 @@ footer p{max-width:none}a{color:inherit}
 .jedno #txt h2{font-size:clamp(24px,4vw,32px);margin:2px 0 6px}
 .jedno #txt p{font-size:18px;line-height:1.5;min-height:4.5em;max-width:74ch;margin-bottom:14px}
 .jedno sup{line-height:0}
+#hl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
+.jedno #hl button{min-height:34px;border:2px solid #17140c;background:none;border-radius:9px;padding:2px 12px;font-weight:700;font-size:14px}
+.jedno #opts{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px}.jedno #opts:empty{display:none}
+.jedno #opts fieldset{margin:0}.jedno #opts legend{font-size:14px;margin-bottom:4px}
+.jedno #opts button{border:2px solid #17140c;background:#fff;border-radius:10px;font-weight:700}.jedno #opts button[aria-pressed=true]{background:#17140c;color:#fff;box-shadow:none;border-color:#17140c}
 .jedno #obr{min-height:var(--obr,250px);display:grid;align-content:center}
+.jedno #ovl:not(:empty){margin-top:12px}.jedno .pos{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 16px;align-items:center;font-weight:700;font-size:17px}.jedno .pos span{min-width:9.5em}.jedno .pos input{width:100%;height:44px;margin:0;accent-color:#c4005f}
 .jedno #ctl{display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;margin-top:20px}
+.jedno #ctl[hidden]{display:none}
 .jedno #next{background:#17140c;color:#fff}
 .jedno #prev:disabled{opacity:.35;cursor:default}
 .jedno ol{display:flex;flex-wrap:nowrap;justify-content:center;gap:0}
-.jedno #ctl ol button{background:none;border:0;padding:0;width:26px;display:grid;place-items:center}
+.jedno ol li{flex:0 1 26px}
+.jedno #ctl ol button{background:none;border:0;padding:0;width:100%;display:grid;place-items:center}
 .jedno ol button::before{content:"";width:11px;height:11px;border-radius:50%;border:2px solid #17140c}
 .jedno ol button[aria-current=step]{background:none}.jedno ol button[aria-current=step]::before{background:#17140c}
 .jedno #try{display:block;padding-block:26px}
@@ -81,4 +89,4 @@ footer p{max-width:none}a{color:inherit}
 #more details{border-top:1.5px solid var(--line)}
 #more summary{padding:13px 0;font-weight:700;cursor:pointer}
 #more .telo{padding-bottom:16px}#more ul{margin:0;padding-left:1.2em;max-width:75ch}#more li{margin-bottom:9px}
-@media(max-width:640px){.jedno #ctl{grid-template-columns:auto 1fr}.jedno ol{grid-column:1/-1;grid-row:1}.jedno #txt p{font-size:17px;min-height:0}}
+@media(max-width:640px){.jedno .pos{grid-template-columns:1fr}.jedno #ctl{grid-template-columns:auto 1fr}.jedno ol{grid-column:1/-1;grid-row:1}.jedno #txt p{font-size:17px}}

@@ -3,7 +3,9 @@
 <title>Kolize na síti (CSMA/CD)</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
-<style>.ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.ln b{min-width:1.6em;text-align:center;font-size:20px}.losy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}.losy div{background:light-dark(#ffffffb0,#ffffff14);border-radius:10px;padding:10px 12px}.losy strong{display:block;font-size:26px;line-height:1.2}.vys{font-weight:700;margin:12px 0 0;min-height:3em}</style>
+<style>
+.ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.ln b{min-width:1.6em;text-align:center;font-size:20px}.losy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}.losy div{background:light-dark(#ffffffb0,#ffffff14);border-radius:10px;padding:10px 12px}.losy strong{display:block;font-size:26px;line-height:1.2}.vys{font-weight:700;margin:12px 0 0;min-height:3em}
+</style>
 </head><body><script>{
 /* Čas se měří v průchodech kabelem: signál přeběhne z jednoho konce na druhý za 1. Každé vysílání je [stanice, začátek, konec, jam].
    V místě x je v čase t slyšet to, co stanice vyslala v čase t − vzdálenost. Kolize je tam, kde se v jednu chvíli potkají dva signály. */
@@ -14,82 +16,107 @@ const TX = {
   kratky: [['A', 0, .8], ['D', D0, DET_D], ['D', DET_D, DET_D + JAM, 1]],
 };
 const TM = { kolize: [[-.5, 0], [0, D0], [D0, DET_D], [DET_D, DET_A + JAM], [DET_A + JAM, A2 + dist + .06], [A2 + dist + .06, D2 + F + dist]], kratky: [[-.5, 0], [0, D0], [D0, DET_D + .02], [DET_D + .02, 2.6]] };
-const mode = () => opt('s');
+const mode = () => st.k;
 const heard = (x, t) => TX[mode()].filter(([k, a, b]) => { const q = t - Math.abs(x - X[k]); return q >= a && q < b; });
 const sends = (k, t) => TX[mode()].find(([s, a, b]) => s === k && t >= a && t < b);
 const color = h => h.length > 1 ? RED : h[0][3] ? ORA : COL[h[0][0]];
 function stav(k, t) {
   const me = sends(k, t), h = heard(X[k], t);
-  if (me && me[3]) return ['Kolize! Posílá jam', ORA, '#fff'];
+  if (me && me[3]) return ['Kolize! Ruší', ORA, '#fff'];
   if (me) return ['Vysílá', COL[k], '#fff'];
   if (h.length > 1) return ['Slyší kolizi', '#ffd5d5', K];
-  if (mode() === 'kolize' && k === 'A' && t >= DET_A + JAM && t < A2) return ['Čeká (los 0)', '#fff', K];
-  if (mode() === 'kolize' && k === 'D' && t >= DET_D + JAM && t < D2) return [t < DET_D + JAM + 2 ? 'Čeká (los 1)' : 'Obsazeno, čeká', '#fff', K];
+  if (mode() === 'kolize' && k === 'A' && t >= DET_A + JAM && t < A2) return ['Čeká kratší dobu', '#fff', K];
+  if (mode() === 'kolize' && k === 'D' && t >= DET_D + JAM && t < D2) return [t < DET_D + JAM + 2 ? t < DET_A + JAM ? 'Čeká' : 'Čeká delší dobu' : 'Obsazeno, čeká', '#fff', K];
   if (h.length) return ['Slyší signál', '#fff', K];
   if (k === 'A' && t < 0) return ['Poslouchá: ticho', '#8ff0b9', K];
   if (k === 'D' && t > .3 && t < D0) return ['Poslouchá: ticho', '#8ff0b9', K];
   return ['', PA, K];
 }
+const PO = { A: 'signál od A', D: 'signál od D' };
+/* Pruhy signálu na kabelu v čase tt: [kde začíná, kde končí, barva, co to je], místa jako 0–1 */
+function pruhy(n, tt) {
+  const out = []; let run = null, from = 0;
+  for (let q = 0; q <= n; q++) { const h = q < n ? heard((q + .5) / n, tt) : [], f = h.length ? color(h) : null; if (f !== run) { if (run) out.push([from / n, q / n, run, run === RED ? 'kolize' : run === ORA ? 'rušení' : PO[Object.keys(COL).find(k => COL[k] === run)]]); run = f; from = q; } }
+  return out;
+}
+const kx = () => NAR ? [14, 412] : [40, 720];
 function bus(i, p) {
-  if (mode() === 'full') return full(i, p);
-  const [a, b] = TM[mode()][i], t = mix(a, b, p), x0 = NAR ? 14 : 40, w = NAR ? 412 : 720, px = x => x0 + x * w, by = NAR ? 158 : 138, py = NAR ? 78 : 62;
-  // kabel a signál na něm
-  box(x0, by - 15, w, 30, '#fff', 6, K);
-  const pruh = (n, tt, g) => { let run = null, from = 0; for (let q = 0; q <= n; q++) { const h = q < n ? heard((q + .5) / n, tt) : [], f = h.length ? color(h) : null; if (f !== run) { if (run) g(x0 + from / n * w, (q - from) / n * w, run); run = f; from = q; } } };
-  pruh(w / 2, t, (x, l, f) => { const k2 = f === RED ? 14 : 9; box(x, by - k2, l, k2 * 2, f); });
-  for (const k of NM) { const x = px(X[k]), s = stav(k, t); poly(0, K, 4, [x, py + 30], [x, by - 15]); pc(x + (NAR ? { A: 16, D: -16 }[k] || 0 : 0), py, k); if (s[0]) { const hi = NAR && (k === 'B' || k === 'C'); if (!hi) tag(s[0], x, NAR ? 22 : 16, s[1], s[2], 14); } }
-  // časový diagram
-  const y0 = NAR ? 214 : 192, hh = NAR ? 268 : 222, span = 3.5, s0 = Math.max(-.3, t - span + .2), rows = hh / 2;
+  const T = TM[mode()]; if (i >= T.length) return graf(p);
+  const [a, b] = T[i], t = mix(a, b, p) - 1e-4, [x0, w] = kx(), px = x => x0 + x * w, by = NAR ? 218 : 224, py = NAR ? 118 : 116;
+  box(x0, by - 20, w, 40, '#fff', 8, K);
+  const P = pruhy(Math.round(w / 2), t);
+  if (!P.length) txt('společný kabel', W / 2, by + 40, 16);
+  for (const [q, r, f] of P) { const h = f === RED ? 18 : 13; box(px(q), by - h, (r - q) * w, h * 2, f); }
+  for (const k of NM) poly(0, K, 4, [px(X[k]), py + 30], [px(X[k]), by - 20]);
+  for (const jm of new Set(P.map(q => q[3]))) { const [q, r, f] = P.filter(z => z[3] === jm).sort((m, n) => n[1] - n[0] - m[1] + m[0])[0]; if ((r - q) * w > 24) { const X0 = px((q + r) / 2); if (f === RED) tag(jm, X0, by - 38, RED, '#fff', 16); else txt(jm, cl(X0, x0 + 46, x0 + w - 46), by + (f === ORA ? 62 : 38), 16, f === ORA ? '#8a4500' : f); } }
+  for (const k of NM) {
+    const x = px(X[k]), s = stav(k, t), on = 'AD'.includes(k); 
+    c.globalAlpha = on ? 1 : .55; pc(x + (NAR ? { A: 16, D: -16 }[k] || 0 : 0), py, k); c.globalAlpha = 1;
+    if (s[0] && on) tag(s[0], x, NAR ? 58 : 56, s[1], s[2], 16);
+  }
+}
+/* Celý průběh najednou: vodorovně místo na kabelu, dolů čas. Každý řádek je kabel v jednom okamžiku. */
+function graf(p) {
+  const [x0, w] = kx(), px = x => x0 + x * w, T = TM[mode()], t0 = -.25, t1 = T[T.length - 1][1], y0 = 46, hh = H - y0 - 8, rows = hh / 2, t = mix(t0, t1, p);
+  for (const k of ['A', 'D']) txt('počítač ' + k, px(X[k]) + (k === 'A' ? 24 : -24), 26, 16);
   box(x0, y0, w, hh, '#fff', 4);
-  for (let r = 0; r < rows; r++) { const tt = s0 + (r + .5) / rows * span; if (tt > t) break; pruh(w / 4, tt, (x, l, f) => box(x, y0 + r * 2, l, 2.5, f)); }
-  for (const k of NM) poly(0, '#17140c40', 1.5, [px(X[k]), y0], [px(X[k]), y0 + hh]);
-  const ty = y0 + (t - s0) / span * hh; if (ty > y0) { poly(0, K, 3, [x0, ty], [x0 + w, ty]); if (ty < y0 + hh - 26) tag('teď', x0 + w / 2, ty + 16, K, '#fff', 13); }
-  box(x0, y0, w, hh, 0, 4, K);
-  txt(NAR ? 'Totéž v čase, shora dolů' : 'Totéž v čase: shora dolů běží čas, zleva doprava je místo na kabelu', x0, y0 - 14, 14, K, 'left');
+  for (let r = 0; r < rows; r++) { const tt = mix(t0, t1, (r + .5) / rows); if (tt > t) break; for (const [q, e, f] of pruhy(Math.round(w / 4), tt)) box(px(q), y0 + r * 2, (e - q) * w, 2.5, f); }
+  for (const k of ['A', 'D']) poly(0, '#17140c50', 2, [px(X[k]), y0], [px(X[k]), y0 + hh]);
+  const Y = v => y0 + (v - t0) / (t1 - t0) * hh, ty = Y(t);
+  for (const [v, x, s, f] of [[.45, .22, 'A vysílá', '#fff'], [1.35, .8, 'kolize', '#fff'], [A2 + 1.6, .5, 'A podruhé', '#fff'], [D2 + 1.4, .5, 'D podruhé', '#fff']]) if (t > v + .2 && v > 1 | s === 'A vysílá') { if (s === 'kolize') tag(s, px(.62), Y(1.45), RED, '#fff', 15); else if (s === 'A vysílá') tag('A vysílá', px(.22), Y(.75), '#fff', K, 15); else tag(s, px(x), Y(v), '#fff', K, 15); }
+  if (p < 1) poly(0, K, 3, [x0, ty], [x0 + w, ty]);
+  box(x0, y0, w, hh, 0, 4, K); txt('čas běží dolů ↓', W / 2, 26, 15);
 }
 function full(i, p) {
-  const m = NAR ? 220 : 400, y = NAR ? 200 : 190, xa = NAR ? 60 : 110, xd = NAR ? 380 : 690;
-  for (const [f, s, dy] of [[COL.A, 1, -9], [COL.D, -1, 9]]) { poly(0, DK, 5, [xa, y + dy], [xd, y + dy]); if (i || s > 0) for (let q = 0; q < 6; q++) { const z = (q / 6 + p) % 1, x = s > 0 ? mix(xa, xd, z) : mix(xd, xa, z); box(x - 14, y + dy - 7, 28, 14, f, 3, K, 2); } }
-  pc(xa, y, 'A'); pc(xd, y, 'D'); swtch(m, y, NAR ? 110 : 150);
-  tag('A vysílá', xa, y - 52, COL.A, '#fff'); if (i) tag('D vysílá zároveň', xd, y - 52, COL.D, '#fff');
-  txt('Tam a zpátky vede jiná cesta', m, y + 70, 17); txt('kolize nemá kde vzniknout', m, y + 96, 17);
+  const m = NAR ? 220 : 400, y = 170, xa = NAR ? 60 : 110, xd = NAR ? 380 : 690;
+  for (const [f, s, dy] of [[COL.A, 1, -14], [COL.D, -1, 14]]) { poly(0, DK, 5, [xa, y + dy], [xd, y + dy]); if (i || s > 0) for (let q = 0; q < 6; q++) { const z = (q / 6 + p) % 1, x = s > 0 ? mix(xa, xd, z) : mix(xd, xa, z); box(x - 14, y + dy - 8, 28, 16, f, 3, K, 2); } }
+  pc(xa, y, 'A'); pc(xd, y, 'D'); box(m - (NAR ? 48 : 70), y - 36, NAR ? 96 : 140, 72, '#2f7fb8', 10, K); txt('Switch', m, y, 18, '#fff');
+  tag('Vysílá', xa, y - 58, COL.A, '#fff', 16); if (i) tag('Vysílá taky', xd, y - 58, COL.D, '#fff', 16);
+  txt('cesta od A', NAR ? 146 : 250, y - 40, 15, COL.A); if (i) txt('cesta od D', NAR ? 294 : 550, y + 40, 15, COL.D);
 }
-const KR = {
-  kolize: () => [
-    ['Poslech před vysíláním', 'Stanice A chce vysílat. Nejdřív poslouchá, jestli na společném kabelu někdo nemluví. To je <b>CS</b>, carrier sense.', 3],
-    ['A vysílá, D nic neslyší', 'Je ticho, A začne. Signál ale potřebuje čas, než kabelem doběhne. Ke stanici D ještě nedorazil, a tak D slyší taky ticho.', 5],
-    ['Kolize', 'D začne vysílat. K médiu mají všichni stejný přístup, <b>MA</b>, multiple access. Signály se kousek od D potkají a zničí (červená).', 5],
-    ['Zjištění a jam', 'Kdo vysílá, zároveň poslouchá: <b>CD</b>, collision detection. D pozná kolizi skoro hned, A až k ní signál doběhne. Každá pošle krátký rušicí signál jam (32 bitů, oranžová) a přestane.', 8],
-    ['Náhodné čekání', 'Obě si vylosují, kolik časových slotů počkají. Po první kolizi 0 nebo 1. Tady má A nulu a D jedničku, takže A začne dřív.', 7],
-    ['Druhý pokus', 'Když D dočká, slyší signál od A a nechá ji domluvit. Pak vyšle svůj rámec i D. Obě data dorazila.', 11]],
-  kratky: () => [
-    ['Poslech před vysíláním', 'Stanice A chce poslat rámec, který je kratší než povolené minimum. Nejdřív poslouchá a slyší ticho.', 3],
-    ['A vysílá krátký rámec', 'Signál běží kabelem k D. Ta ho ještě neslyší.', 5],
-    ['Kolize', 'D začne vysílat a signály se potkají. A mezitím svůj krátký rámec dovysílala.', 5],
-    ['A o kolizi neví', 'Zničený signál doběhne k A, až když už nevysílá. Myslí si, že je rámec v pořádku, a znovu ho nepošle. Proto má rámec Ethernetu nejméně <b>64 bajtů</b>: vysílá se aspoň tak dlouho, než signál doběhne na konec a zpátky.', 9]],
-  full: () => [
-    ['Switch: každý má svoje', 'Mezi počítačem a switchem není nikdo další. Kabel má zvlášť cestu tam a zvlášť zpátky.', 4],
-    ['Vysílají oba naráz', 'V plném duplexu může počítač zároveň vysílat i přijímat. Kolize nevznikají a CSMA/CD je <b>vypnuté</b>. Tak dnes fungují prakticky všechny kabelové sítě.', 6]],
-};
 /* --- losování --- */
-const R = { n: 1, a: null, d: null };
-const slots = () => 2 ** Math.min(R.n, 10), us = k => (k * (opt('r') === '100' ? 5.12 : 51.2)).toLocaleString('cs-CZ', { maximumFractionDigits: 2 }) + ' µs';
-const vys = () => R.n === 16 ? 'Po šestnácté kolizi to stanice vzdá, rámec zahodí a ohlásí chybu.' : R.a === null ? '' : R.a === R.d ? 'Obě mají stejné číslo, začnou naráz a přijde další kolize. Zvyš počet kolizí a losuj znovu.' : `${R.a < R.d ? 'A' : 'D'} začne první, druhá stanice uslyší signál a počká.`;
+const R = { n: 1, a: null, d: null, r: 10 };
+const slots = () => 2 ** Math.min(R.n, 10), us = k => (k * (R.r === 100 ? 5.12 : 51.2)).toLocaleString('cs-CZ', { maximumFractionDigits: 2 }) + ' µs';
+const vys = () => R.n === 16 ? 'Po šestnácté kolizi to počítač vzdá, rámec zahodí a ohlásí chybu.' : R.a === null ? '' : R.a === R.d ? 'Oba mají stejné číslo, začnou naráz a přijde další kolize. Zvyš počet kolizí a losuj znovu.' : `${R.a < R.d ? 'A' : 'D'} začne první, druhý uslyší signál a počká.`;
+const DIM = { wide: [800, 330], nar: [440, 330] };
 
 SIM({
-  title: 'Kolize na síti (CSMA/CD)',
-  parts: { kolize: { n: 'Kolize', f: bus, steps: () => KR[mode()](), wide: [800, 424], nar: [440, 492], rh: 'Losování čekání',
-    opts: [['s', 'Situace', [['kolize', 'Kolize a nový pokus'], ['kratky', 'Příliš krátký rámec'], ['full', 'Switch a plný duplex']]], ['r', 'Rychlost pro losování', [['10', '10 Mb/s'], ['100', '100 Mb/s']], 1]],
-    res: () => `<div class="ln"><span>Kolizí po sobě:</span><button class="btn" data-z="-1" aria-label="Méně" ${R.n < 2 ? 'disabled' : ''}>−</button><b>${R.n}</b><button class="btn" data-z="1" aria-label="Více" ${R.n > 15 ? 'disabled' : ''}>+</button><button class="btn" data-z="los" ${R.n > 15 ? 'disabled' : ''}>Losovat</button></div>
-      <p>${R.n > 15 ? 'Dál se nelosuje.' : `Losuje se číslo od 0 do <b>${slots() - 1}</b>. Slot trvá 512 bitů, tedy ${us(1)}.`}</p>
-      <div class="losy">${['a', 'd'].map(k => `<div>Stanice ${k.toUpperCase()}<strong>${R[k] === null ? '?' : R[k]}</strong>${R[k] === null ? 'zatím nic' : 'čeká ' + us(R[k])}</div>`).join('')}</div><p class="vys">${vys()}</p>`,
-    cap: () => 'Rozsah se s každou kolizí zdvojnásobí, od desáté už zůstává 0 až 1023.',
-    change(e, ev) {
-      const b = e.target.closest('[data-z]'); if (ev !== 'click' || !b) return;
-      if (b.dataset.z === 'los') { R.a = Math.floor(Math.random() * slots()); R.d = Math.floor(Math.random() * slots()); } else { R.n = Math.max(1, Math.min(16, R.n + +b.dataset.z)); R.a = R.d = null; }
-      $('res').innerHTML = this.res(); $('res').querySelector(`[data-z="${b.dataset.z}"]:not(:disabled)`)?.focus();
-    } } },
-  table: `<h2>Kde se kolize řeší</h2><table class="stack"><thead><tr><th>Síť</th><th>Metoda</th><th>Jak to je</th></tr></thead><tbody>${[['Koaxiál, hub', 'CSMA/CD', 'jeden společný kabel, poloviční duplex, kolize se zjistí a vysílání se opakuje'], ['Switch, plný duplex', 'není potřeba', 'každý port je samostatný, kolize nevznikají'], ['Wi-Fi', 'CSMA/CA', 'kolizi při vysílání nejde poznat, proto se jí předchází čekáním a příjem se potvrzuje']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Metoda', 'Jak to je'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+  title: 'Kolize na síti (CSMA/CD)', jedno: true,
+  parts: {
+    kolize: { n: 'Jak vznikne kolize', f: bus, ...DIM, rh: 'Losuj, kdo začne dřív',
+      steps: () => [
+        ['A poslouchá', 'Všechny počítače visí na jednom kabelu. Než A začne vysílat, poslouchá, jestli je na kabelu ticho.', 3],
+        ['A vysílá', 'Je ticho, A začne. Signál ale chvíli běží. K počítači D ještě nedorazil, takže D si myslí, že je volno.', 5],
+        ['Kolize', 'D začne taky vysílat. Signály se kousek od D srazí a navzájem se zničí. To je <b>kolize</b>.', 6],
+        ['Oba to poznají', 'Kdo vysílá, zároveň poslouchá. D pozná kolizi hned, A až k ní signál doběhne. Každý krátce vyšle rušení (jam) a přestane.', 8],
+        ['Náhodné čekání', 'Kdyby začali hned, srazili by se znovu. Proto si oba vylosují, jak dlouho počkají. A má kratší čekání a začne první.', 7],
+        ['Druhý pokus', 'D slyší, že je obsazeno, a počká. Když A skončí, vyšle svoje data i D. Obojí dorazí.', 11],
+        ['Celé v jednom obrázku', 'Každý řádek je kabel v jednom okamžiku, čas běží dolů. Šikmé hrany ukazují, že signál potřebuje na cestu čas.', 9]],
+      res: () => `<div class="ln"><span>Kolizí po sobě:</span><button class="btn" data-z="-1" aria-label="Méně" ${R.n < 2 ? 'disabled' : ''}>−</button><b>${R.n}</b><button class="btn" data-z="1" aria-label="Více" ${R.n > 15 ? 'disabled' : ''}>+</button><button class="btn" data-z="los" ${R.n > 15 ? 'disabled' : ''}>Losovat</button></div>
+      <p>${R.n > 15 ? 'Dál se nelosuje.' : `Losuje se číslo od 0 do <b>${slots() - 1}</b>. Jeden dílek čekání (slot) trvá ${us(1)}.`}</p>
+      <div class="losy">${['a', 'd'].map(k => `<div>Počítač ${k.toUpperCase()}<strong>${R[k] === null ? '?' : R[k]}</strong>${R[k] === null ? 'zatím nic' : 'čeká ' + us(R[k])}</div>`).join('')}</div><p class="vys">${vys()}</p>
+      <div class="ln"><span>Rychlost sítě:</span><span class="seg">${[10, 100].map(r => `<button data-z="r${r}" aria-pressed="${R.r === r}">${r} Mb/s</button>`).join('')}</span></div>`,
+      cap: () => 'Rozsah se s každou kolizí zdvojnásobí, od desáté už zůstává 0 až 1023. Slot trvá 512 bitů.',
+      more: [['Co znamená CSMA/CD', () => '<p><b>CS</b> (carrier sense): poslechni si, jestli je ticho. <b>MA</b> (multiple access): na kabel může každý. <b>CD</b> (collision detection): poznej kolizi a přestaň.</p>']],
+      change(e, ev) {
+        const b = e.target.closest('[data-z]'); if (ev !== 'click' || !b) return; const z = b.dataset.z;
+        if (z === 'los') { R.a = Math.floor(Math.random() * slots()); R.d = Math.floor(Math.random() * slots()); } else if (z[0] === 'r') R.r = +z.slice(1); else { R.n = Math.max(1, Math.min(16, R.n + +z)); R.a = R.d = null; }
+        $('res').innerHTML = this.res(); $('res').querySelector(`[data-z="${z}"]:not(:disabled)`)?.focus({ preventScroll: true });
+      } },
+    kratky: { n: 'Moc krátký rámec', f: bus, ...DIM,
+      steps: () => [
+        ['A poslouchá', 'A chce poslat rámec, který je kratší, než se smí. Na kabelu je ticho.', 3],
+        ['A vysílá', 'Signál běží k D. Ten ho ještě neslyší.', 5],
+        ['Kolize', 'D začne vysílat a signály se srazí. A mezitím svůj krátký rámec dovysílal.', 5],
+        ['A o kolizi neví', 'Zničený signál doběhne k A, až když už nevysílá. Myslí si, že je všechno v pořádku. Proto musí mít rámec aspoň <b>64 bajtů</b>.', 9]],
+      more: [['Proč zrovna 64 bajtů', () => '<p>Vysílání musí trvat aspoň tak dlouho, než signál doběhne na druhý konec sítě a zpátky. U 10 a 100 Mb/s je to 512 bitů, tedy 64 bajtů. Kratší data se doplní vycpávkou.</p>']] },
+    full: { n: 'Proč to dnes nehrozí', f: full, ...DIM,
+      steps: () => [
+        ['Každý má svůj kabel', 'Dnes vede od každého počítače vlastní kabel do switche. A v něm je zvlášť cesta tam a zvlášť zpátky.', 4],
+        ['Vysílají oba naráz', 'Signály se nemají kde srazit. Říká se tomu <b>plný duplex</b> a CSMA/CD je při něm vypnuté.', 6]] },
+  },
+  tableName: 'Kde se kolize řeší',
+  table: `<table class="stack"><thead><tr><th>Síť</th><th>Metoda</th><th>Jak to je</th></tr></thead><tbody>${[['Koaxiál, hub', 'CSMA/CD', 'jeden společný kabel, poloviční duplex, kolize se zjistí a vysílání se opakuje'], ['Switch, plný duplex', 'není potřeba', 'každý port je samostatný, kolize nevznikají'], ['Wi-Fi', 'CSMA/CA', 'kolizi při vysílání nejde poznat, proto se jí předchází čekáním a příjem se potvrzuje']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Metoda', 'Jak to je'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
   exam: ['<b>Zkratka.</b> Carrier Sense Multiple Access with Collision Detection: poslech média, společný přístup, zjištění kolize.', '<b>CD, nebo CA.</b> CD kolizi zjistí a je u Ethernetu. CA se jí vyhýbá a je u Wi-Fi.', '<b>Hub a switch.</b> Hub je jedna velká kolizní doména, u switche je každý port vlastní.', '<b>64 bajtů.</b> Nejmenší rámec, aby vysílající stihl kolizi poznat. Kratší data se doplní vycpávkou.', '<b>Duplex musí sedět na obou koncích.</b> Když je na jednom plný a na druhém poloviční, síť funguje, ale pomalu a s chybami.'],
   foot: '<p>Zjednodušení: délka kabelu a trvání rámce nejsou v měřítku, poměry jsou zvolené tak, aby byl průběh vidět. Čekání mezi rámci je naznačené krátkou mezerou.</p><p>Zdroje: <a href="https://standards.ieee.org/ieee/802.3/10422/">IEEE 802.3</a>, <a href="https://en.wikipedia.org/wiki/Carrier-sense_multiple_access_with_collision_detection">Wikipedia, CSMA/CD</a>.</p>',
 });

@@ -5,7 +5,8 @@
 //   f(i, p)  nakreslí krok i v čase p 0–1 na plátno W × H (NAR = úzké plátno na výšku), nebo dom(i, p) → HTML
 //   opts     [[klíč, nadpis, [[hodnota, název]], keep]]; keep = po změně zůstat na stejném kroku
 //   jedno: true u celé simulace = přehledná podoba: jedna věc na obrazovce, text nad kresbou, jen Zpět a Další;
-//            tap(e) reaguje na kliknutí do kresby, more [[nadpis, () => HTML]] jsou sbalené doplňky pod ní
+//            volby (opts) jsou nad kresbou, tap(klíč) reaguje na kliknutí na [data-t] v kresbě z HTML, more [[nadpis, () => HTML]] jsou sbalené doplňky pod ní,
+//            posuv(i, p) → popisek posuvníku pod kresbou, kterým jde krok projet rukou, ovl(i) → HTML vlastních polí pod kresbou
 //   form()   HTML vlastních polí, change(e) na ně reaguje; res() HTML výsledku vpravo dole; note(), cap()
 const $ = i => document.getElementById(i);
 const K = '#17140c', RED = '#e8381b', BLU = '#0a66c2', GRN = '#12805c', PUR = '#8d3fc4', MA = '#d6006c', ORA = '#e07b00', ST = '#8b8f94', SL = '#d5d8db', DK = '#4d5156', PA = '#ffffff';
@@ -37,10 +38,10 @@ function SIM(D) {
   const J = !!D.jedno;
   document.body.classList.toggle('jedno', J);
   document.body.innerHTML = `<header class="band"><h1>${D.title}</h1><nav id="tabs" aria-label="Části simulace">${keys.length > 1 ? keys.map(k => `<button data-k="${k}">${P[k].n}</button>`).join('') : ''}</nav></header>
-${J ? `<section id="stage" class="band"><div id="txt"><span id="kde"></span><h2 id="st"></h2><p id="sp" aria-live="polite"></p></div>
-<div id="obr"><canvas id="cv" role="img"></canvas><div id="dom"></div></div>
+${J ? `<section id="stage" class="band"><div id="txt"><div id="hl"><span id="kde"></span><button id="znovu"></button></div><h2 id="st"></h2><p id="sp" aria-live="polite"></p></div>
+<div id="opts"></div><div id="obr"><canvas id="cv" role="img"></canvas><div id="dom"></div></div><div id="ovl"></div>
 <div id="ctl"><button id="prev">Zpět</button><ol id="steps"></ol><button id="next"></button></div></section>
-<section id="try" class="band"><h2 id="rh"></h2><div id="opts"></div><div id="form"></div><p id="note" role="status"></p><div id="res"></div><p id="cap"></p></section>
+<section id="try" class="band"><h2 id="rh"></h2><div id="form"></div><p id="note" role="status"></p><div id="res"></div><p id="cap"></p></section>
 <section id="more" class="band"></section>` : `<section id="stage" class="band"><div id="cols"><div><canvas id="cv" role="img"></canvas><div id="dom"></div>
 <div id="ctl"><button id="prev" aria-label="Předchozí krok">Zpět</button><button id="play">Přehrát</button><button id="next" aria-label="Další krok">Další</button><input id="seek" type="range" min="0" step="0.01" aria-label="Posun v čase"></div></div>
 <div id="txt"><h2 id="st"></h2><p id="sp"></p><ol id="steps"></ol></div></div></section>
@@ -53,7 +54,7 @@ ${J ? '' : `<section id="cmp" class="band">${D.table || ''}</section>
   const cv = $('cv'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   c = cv.getContext('2d');
   for (const k of keys) for (const [o, , l] of P[k].opts || []) st.o[k + o] = l[0][0];
-  let g = 0, run = false, stop = 0, last = 0, raf = 0, shown = '', html = '';
+  let g = 0, run = false, stop = 0, last = 0, raf = 0, shown = '', html = '', ovl = '';
   const now = () => P[st.k], N = () => now().steps();
   const cur = n => Math.min(n - 1, g > 0 && g === stop && Number.isInteger(g) ? g - 1 : Math.floor(g));
 
@@ -79,8 +80,15 @@ ${J ? '' : `<section id="cmp" class="band">${D.table || ''}</section>
       [...$('steps').querySelectorAll('button')].forEach((b, a) => a === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
     }
     if (J) {
+      if (ovl !== st.k + i) {
+        ovl = st.k + i;
+        $('ovl').innerHTML = (T.posuv?.(i, p) ? '<label class="pos"><span id="posT"></span><input type="range" id="posR" min="0" max="1" step="0.001"></label>' : '') + (T.ovl?.(i) || '');
+      }
+      if ($('posT')) { const t = T.posuv(i, p); $('posT').innerHTML = t; $('posR').value = p; $('posR').setAttribute('aria-valuetext', $('posT').textContent); }
+      $('ctl').hidden = $('kde').hidden = s.length < 2;
       $('kde').textContent = `Krok ${i + 1} z ${s.length}`; $('prev').disabled = !i;
-      $('next').textContent = i + 1 < s.length ? `Další: ${s[i + 1][0]}` : 'Znovu od začátku';
+      $('znovu').hidden = s[i][2] < 2 || calm; $('znovu').textContent = run ? 'Pauza' : g < stop ? 'Pokračovat' : 'Přehrát znovu';
+      $('next').innerHTML = i + 1 < s.length ? `Další: ${s[i + 1][0]}` : 'Znovu od začátku';
     } else $('play').textContent = run ? 'Pauza' : g >= s.length ? 'Od začátku' : 'Přehrát';
   }
   function tick(t) {
@@ -98,7 +106,7 @@ ${J ? '' : `<section id="cmp" class="band">${D.table || ''}</section>
   function paint(form = true) {
     const T = now();
     $('opts').innerHTML = (T.opts || []).map(([o, t, l]) => `<fieldset><legend>${t}</legend><div class="seg">${l.map(([v, n]) => `<button data-o="${o}" data-v="${v}" aria-pressed="${opt(o) === v}">${n}</button>`).join('')}</div></fieldset>`).join('');
-    if (form) $('form').innerHTML = T.form ? T.form() : '';
+    if (form) { ovl = ''; $('form').innerHTML = T.form ? T.form() : ''; }
     $('note').innerHTML = T.note?.() || ''; $('rh').textContent = T.rh || (J ? '' : 'Výsledek');
     $('res').innerHTML = T.res?.() || ''; $('cap').innerHTML = T.cap?.() || '';
     if (J) { $('try').hidden = !T.rh; [...$('more').querySelectorAll('.telo')].forEach((d, i) => { d.innerHTML = more()[i][1](); }); }
@@ -111,6 +119,8 @@ ${J ? '' : `<section id="cmp" class="band">${D.table || ''}</section>
   // Po změně vlastního pole: kroky zůstanou, kde jsou, jen se překreslí (steady), nebo se pustí od začátku
   SIM.refresh = (again, form = false) => { paint(form); if (again) restart(); else { if (!run && g === 0) g = stop = 1; draw(); } };
   SIM.step = step;
+  SIM.krok = () => cur(N().length);
+  SIM.konec = i => { g = stop = i + 1; run = false; draw(); };   // krok i, už doběhnutý
   function pick(k) {
     st.k = k; run = false; g = 0;
     [...$('tabs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
@@ -120,6 +130,7 @@ ${J ? '' : `<section id="cmp" class="band">${D.table || ''}</section>
   $('tabs').onclick = e => { const k = e.target.dataset.k; if (k) { history.replaceState(null, '', '#' + k); pick(k); } };
   $('steps').onclick = e => { const b = e.target.closest('button'); if (b) step(+b.dataset.i); };
   $('prev').onclick = () => step(cur(N().length) - 1); $('next').onclick = () => { const i = cur(N().length) + 1; step(J && i >= N().length ? 0 : i); };
+  if (J) $('znovu').onclick = () => { if (run) { run = false; draw(); } else if (g < stop) go(stop); else step(cur(N().length)); };
   if (!J) $('play').onclick = () => { if (run) { run = false; draw(); } else { if (g >= N().length) g = 0; go(N().length); } };
   if (!J) $('seek').oninput = e => { run = false; stop = 0; g = +e.target.value; if (g >= N().length) stop = g; draw(); };
   // Kresba se po kliknutí překreslí celá, takže se vrátí i zaměření na stejné místo
@@ -128,13 +139,14 @@ ${J ? '' : `<section id="cmp" class="band">${D.table || ''}</section>
     const t = b.dataset.t; now().tap?.(t); run = false; g = stop = cur(N().length) + 1;
     SIM.refresh(false, true); $('dom').querySelector(`[data-t="${t}"]`)?.focus({ preventScroll: true });
   };
+  if (J) $('ovl').addEventListener('input', e => { if (e.target.id !== 'posR') return; const i = cur(N().length); run = false; stop = i + 1; g = i + Math.min(+e.target.value, 1); if (g < stop && g === i && i) g += 1e-6; draw(); });
   $('opts').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const { o, v } = b.dataset; st.o[st.k + o] = v;
     SIM.refresh(!now().opts.find(x => x[0] === o)[3]);
     $('opts').querySelector(`[data-o="${o}"][data-v="${v}"]`).focus({ preventScroll: true });
   };
-  for (const id of J ? ['form', 'res', 'more'] : ['form', 'res']) for (const ev of ['input', 'click']) $(id).addEventListener(ev, e => now().change?.(e, ev));
+  for (const id of J ? ['ovl', 'form', 'res', 'more'] : ['form', 'res']) for (const ev of ['input', 'click']) $(id).addEventListener(ev, e => now().change?.(e, ev));
   const hash = () => { const k = location.hash.slice(1); return Object.hasOwn(P, k) ? k : ''; };
   addEventListener('hashchange', () => { if (hash() && hash() !== st.k) pick(hash()); });
   if (document.documentElement.classList.contains('embed')) document.querySelectorAll('a[href]').forEach(a => a.removeAttribute('href'));

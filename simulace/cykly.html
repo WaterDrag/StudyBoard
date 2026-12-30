@@ -4,75 +4,67 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
 <style>
-.cy{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
-.kod,.pan,.pan p,.uk{font-variant-ligatures:none!important}
-.kod{background:#17140c;color:#f6f1df;border-radius:12px;padding:14px 12px;font:600 14px/1.75 var(--mono);margin:0;overflow-wrap:anywhere}
-.kod div{white-space:pre-wrap;padding-left:2em;text-indent:-2em}.kod div::before{content:attr(data-r);display:inline-block;width:2em;text-indent:0;color:#a59f8c;font-weight:400}
+.cy{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.kod,.uk,.prom b,.vyp p{font-variant-ligatures:none!important}
+.kod{background:#17140c;color:#f6f1df;border-radius:12px;padding:16px;font:600 17px/1.9 var(--mono);margin:0;min-height:13em;overflow-wrap:anywhere}
+.kod div{white-space:pre-wrap;padding-left:1.2em;text-indent:-1.2em}
 .kod i{font-style:normal;color:#8ecbff}.kod u{text-decoration:none;color:#ffd0a8}
-.kod span{border-radius:5px;padding:2px 0}.kod .on{background:#d6006c;color:#fff;box-shadow:0 0 0 3px #d6006c}.kod .on *{color:#fff}
-.str{display:grid;gap:10px;align-content:start}.pan{background:#fff;color:#17140c;border-radius:12px;padding:10px 12px;border:2px solid #17140c}
-.pan h3{margin:0 0 4px;font-size:14px;font-weight:700}.pan p{margin:0;font:700 16px/1.5 var(--mono);border-radius:5px;padding:0 5px;margin-inline:-5px;min-height:1.5em}
-.pan p.ch{background:#ffdf3d}.pan p.t{background:#8ff0b9}.pan p.f{background:#ffc9c9}.kon{min-height:calc(1.3em + 9em * 1.1)}.kon p{font-size:15px;line-height:1.4;min-height:0}
-@container (max-width:520px){.cy{grid-template-columns:1fr;gap:10px}.kod{font-size:13px;padding:10px 8px;line-height:1.7}.kod div{padding-left:1.7em;text-indent:-1.7em}.kod div::before{width:1.7em}.str{grid-template-columns:1.25fr 1fr}.pan{padding:8px 10px}.vp{display:grid;gap:10px;align-content:start}.pan p{font-size:14px}}
-@container (min-width:521px){.vp{display:grid;gap:10px}}
-.uk{background:#17140c;color:#f6f1df;border-radius:10px;padding:12px;font:600 14px/1.6 var(--mono);white-space:pre-wrap;margin:0 0 12px}.ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ln input{width:5em}.vys{font-weight:700;margin:12px 0 0;min-height:3em}
+.kod span{border-radius:5px;padding:3px 0}.kod .on{background:#fff;color:#17140c;box-shadow:0 0 0 2px #fff}.kod .on *{color:#17140c}
+.kod .t{background:#8ff0b9;box-shadow:0 0 0 2px #8ff0b9}.kod .f{background:#ffb3a8;box-shadow:0 0 0 2px #ffb3a8}
+.str{display:grid;gap:14px}.prom,.vyp{background:#fff;color:#17140c;border-radius:12px;padding:12px 16px;border:2.5px solid #17140c}
+.str h3{margin:0;font-size:15px;font-weight:600}.prom b{display:block;font:700 34px/1.3 var(--mono);overflow-wrap:anywhere}.prom.ch{background:#ffdf3d;box-shadow:inset 0 0 0 2px #fff}.prom .neni{font-size:18px;line-height:2.45;color:#6b6658}
+.prom.slovo b:not(.neni){font-size:26px;line-height:1.7}.vyp p{margin:4px 0 0;font:700 19px/1.4 var(--mono);min-height:2.8em}.vyp mark{background:#8ff0b9;color:inherit;border-radius:4px;padding:1px 5px;margin:0 -5px}
+@container (max-width:560px){.cy{grid-template-columns:1fr;gap:10px}.kod{font-size:15px;padding:12px;min-height:0}.str{grid-template-columns:1fr 1fr;gap:10px}.prom,.vyp{padding:8px 12px}.prom b{font-size:28px}}
+.uk{background:#17140c;color:#f6f1df;border-radius:10px;padding:12px;font:600 15px/1.6 var(--mono);white-space:pre-wrap;margin:0 0 12px}.ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ln input{width:5em}.vys{font-weight:700;margin:12px 0 0;min-height:3em}
 </style>
 </head><body><script>{
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const barva = t => esc(t).replace(/("[^"]*")|\b(int|for|while|do|foreach|in|string|if|break|continue)\b/g, (m, s, k) => s ? `<u>${s}</u>` : `<i>${k}</i>`);
-const JM = ['Ada', 'Bob', 'Cyril', 'Dana', 'Eva'], C = { n: 3 }, MAXKOL = 4;
-/* Program se opravdu krok po kroku provede: každý krok má místo v kódu, stav proměnných, výstup a u podmínky výsledek. */
+const JM = ['Ada', 'Bob', 'Cyril', 'Dana'], C = { n: 3 }, MAXKOL = 2;
+/* Program se opravdu krok po kroku provede: každý krok má místo v kódu, hodnotu proměnné, výpis a u podmínky výsledek. */
 function program() {
-  const typ = opt('c'), n = C.n, up = opt('u'), each = typ === 'foreach', zap = up === 'zap' && !each, skok = up === 'break' || up === 'cont' ? up : '';
-  const slovo = up === 'break' ? 'break' : 'continue', pod = each ? 'jmeno == "Bob"' : 'i == 2', K = [], T = [], out = [];
-  const L = (...s) => K.push(s), telo = () => { if (skok) L([0, '    if ('], ['if', pod], [0, ') '], ['skok', slovo + ';']); L([0, '    '], ['telo', each ? 'Console.WriteLine(jmeno);' : 'Console.WriteLine(i * 2);']); };
-  if (each) { L(['pole', n ? `string[] jmena = { ${JM.slice(0, n).map(x => `"${x}"`).join(', ')} };` : 'string[] jmena = { };']); L([0, 'foreach ('], ['dalsi', 'string jmeno in jmena'], [0, ')']); L([0, '{']); telo(); L([0, '}']); }
-  else {
-    L(['n', `int n = ${n};`]);
-    if (typ === 'for') { L([0, 'for ('], ['init', 'int i = 1'], [0, '; '], ['pod', 'i <= n'], [0, zap ? '; )' : '; '], ...(zap ? [] : [['inc', 'i++'], [0, ')']])); L([0, '{']); telo(); L([0, '}']); }
-    if (typ === 'while') { L(['init', 'int i = 1;']); L([0, 'while ('], ['pod', 'i <= n'], [0, ')']); L([0, '{']); telo(); if (!zap) L([0, '    '], ['inc', 'i++;']); L([0, '}']); }
-    if (typ === 'do') { L(['init', 'int i = 1;']); L([0, 'do']); L([0, '{']); telo(); if (!zap) L([0, '    '], ['inc', 'i++;']); L([0, '} while ('], ['pod', 'i <= n'], [0, ');']); }
-  }
-  L(['konec', 'Console.WriteLine("Konec");']);
+  const uprava = st.k === 'uprava', typ = opt('c'), n = uprava ? 3 : C.n, up = uprava ? opt('u') : '', each = typ === 'foreach', zap = up === 'zap', skok = up === 'break' || up === 'cont' ? up : '';
+  const slovo = up === 'break' ? 'break' : 'continue', K = [], T = [], out = [];
+  const L = (...s) => K.push(s), telo = () => { if (skok) L([0, '    if ('], ['if', 'i == 2'], [0, ') '], ['skok', slovo + ';']); L([0, '    '], ['telo', each ? 'Console.WriteLine(jmeno);' : 'Console.WriteLine(i * 2);']); };
+  if (each) { L([0, `string[] jmena = { ${JM.slice(0, n).map(x => `"${x}"`).join(', ')} };`]); L([0, 'foreach ('], ['dalsi', 'string jmeno in jmena'], [0, ')']); L([0, '{']); telo(); L([0, '}']); }
+  if (typ === 'for') { L([0, 'for ('], ['init', 'int i = 1'], [0, '; '], ['pod', 'i <= ' + n], [0, zap ? '; )' : '; '], ...(zap ? [] : [['inc', 'i++'], [0, ')']])); L([0, '{']); telo(); L([0, '}']); }
+  if (typ === 'while') { L(['init', 'int i = 1;']); L([0, 'while ('], ['pod', 'i <= ' + n], [0, ')']); L([0, '{']); telo(); if (!zap) L([0, '    '], ['inc', 'i++;']); L([0, '}']); }
+  if (typ === 'do') { L(['init', 'int i = 1;']); L([0, 'do']); L([0, '{']); telo(); L([0, '    '], ['inc', 'i++;']); L([0, '} while ('], ['pod', 'i <= ' + n], [0, ');']); }
   const v = {}; let kolo = 0, nek = false;
   const S = (id, t, x, o = {}) => T.push({ id, t, x, v: { ...v }, out: [...out], ...o });
-  const podm = () => { const ok = v.i <= n; S('pod', `Podmínka: ${v.i} <= ${n}`, ok ? `Platí (true), ${typ === 'do' ? 'jde se znovu na začátek těla' : 'provede se tělo cyklu'}.` : `Neplatí (false), cyklus končí a program pokračuje za ním.`, { c: `${v.i} <= ${n}`, ok }); return ok; };
-  // Vrátí 'break', 'cont' nebo ''
+  const podm = () => { const ok = v.i <= n; S('pod', `Platí ${v.i} <= ${n}?`, ok ? `<b>Ano</b>, ${typ === 'do' ? 'tělo se provede znovu' : 'provede se tělo cyklu'}.` : '<b>Ne</b>, cyklus končí. Program pokračuje za ním.', { ok }); return ok; };
   const provedTelo = () => {
     kolo++;
-    if (skok) { const h = each ? v.jmeno === 'Bob' : v.i === 2, c = each ? `"${v.jmeno}" == "Bob"` : `${v.i} == 2`; S('if', `If: ${c}`, h ? `Platí, provede se ${slovo}.` : 'Neplatí, pokračuje se dál v těle.', { c, ok: h });
-      if (h) { S('skok', slovo, skok === 'break' ? 'Cyklus okamžitě končí, zbytek těla i další průchody se vynechají.' : 'Zbytek těla se přeskočí. Cyklus ale nekončí' + (typ === 'for' ? ', pokračuje přes i++.' : each ? ', vezme si další prvek.' : ', jde na podmínku. Přeskočilo se přitom i i++!')); return skok; } }
-    const s = each ? v.jmeno : String(v.i * 2); out.push(s); S('telo', `Výpis: ${s}`, each ? 'Na konzoli se vypíše prvek, který je teď v proměnné jmeno.' : `Spočítá se i * 2, tedy ${v.i} * 2, a vypíše se ${s}.`, { w: 1 }); return '';
+    if (skok) { const h = v.i === 2; S('if', `Je i rovno 2?`, h ? `<b>Ano</b>, provede se ${slovo}.` : '<b>Ne</b>, pokračuje se dál v těle.', { ok: h });
+      if (h) { S('skok', slovo, skok === 'break' ? 'Break okamžitě ukončí celý cyklus. Trojka už nepřijde na řadu.' : 'Continue přeskočí zbytek těla, takže se nic nevypíše. Cyklus ale běží dál' + (typ === 'for' ? ', pokračuje na i++.' : '. Přeskočilo se i i++!')); return skok; } }
+    const s = each ? v.jmeno : String(v.i * 2); out.push(s); S('telo', 'Tělo cyklu', each ? 'Vypíše se jméno, které je právě v proměnné.' : `Vypočítá se ${v.i} * 2 a vypíše se ${s}.`, { w: 1 }); return '';
   };
-  const inc = () => { if (zap) return; v.i++; S('inc', `i++: i je ${v.i}`, 'Proměnná i se zvětší o jedna.', { ch: 'i' }); };
+  const inc = () => { if (zap) return; v.i++; S('inc', 'Zvětšení i', `Příkaz i++ zvětší i o jedna. Teď je ${v.i}.`, { ch: 1 }); };
   if (each) {
-    v.jmena = n; S('pole', 'Pole jmen', n ? `Vytvoří se pole. Počet prvků: ${n}.` : 'Vytvoří se prázdné pole.', { ch: 'jmena' });
     let konec = false;
-    for (const j of JM.slice(0, n)) { v.jmeno = j; S('dalsi', `Další prvek: ${j}`, 'Foreach si sám vezme další prvek pole a uloží ho do proměnné jmeno.', { ch: 'jmeno' }); if (provedTelo() === 'break') { konec = true; break; } }
-    if (!konec) { delete v.jmeno; S('dalsi', 'Žádný další prvek', n ? 'Pole je celé projité, cyklus končí.' : 'Pole je prázdné, tělo se neprovede ani jednou.'); } delete v.jmeno;
+    JM.slice(0, n).forEach((j, a) => { v.jmeno = j; S('dalsi', a ? 'Další jméno' : 'První jméno', a ? `Cyklus si sám vezme další jméno: ${j}.` : `Foreach prochází seznam. Vezme první jméno a uloží ho do proměnné jmeno.`, { ch: 1 }); provedTelo(); });
+    delete v.jmeno; S('dalsi', 'Seznam je u konce', n ? 'Žádné další jméno není, cyklus končí.' : 'Seznam je prázdný. Tělo se neprovede ani jednou.');
   } else {
-    v.n = n; S('n', `n = ${n}`, 'Do proměnné n se uloží, kolikrát se má cyklus zopakovat.', { ch: 'n' });
-    v.i = 1; S('init', 'i = 1', typ === 'for' ? 'Příprava proběhne jen jednou, před prvním průchodem.' : 'Řídicí proměnná se musí připravit před cyklem.', { ch: 'i' });
+    v.i = 1; S('init', 'Začátek', typ === 'for' ? 'Vytvoří se proměnná i s hodnotou 1. To proběhne jen jednou.' : 'Před cyklem se vytvoří proměnná i s hodnotou 1.', { ch: 1 });
     if (typ !== 'do' ? podm() : true) for (;;) {
       const r = provedTelo(); if (r === 'break') break;
       if (typ === 'for' || r !== 'cont') inc();
       if (!podm()) break;
-      if (kolo >= MAXKOL + (n > MAXKOL ? 1 : 0) && (zap || (skok === 'cont' && typ !== 'for'))) { nek = true; break; }
+      if (kolo >= MAXKOL + (skok ? 1 : 0) && (zap || (skok === 'cont' && typ !== 'for'))) { nek = true; break; }
     }
-    if (typ === 'for') delete v.i;
   }
-  if (nek) S('pod', 'A pořád dokola', `Proměnná i zůstává ${T[T.length - 1].v.i}, takže podmínka bude platit vždycky. Je to <b>nekonečný cyklus</b> a řádek za ním se nikdy neprovede.`, { c: 'pořád true', ok: true });
-  else { out.push('Konec'); S('konec', 'Za cyklem', typ === 'for' ? 'Program pokračuje dál. Proměnná i z hlavičky for už tady neexistuje.' : 'Program pokračuje řádkem za cyklem.', { w: 1 }); }
-  return { K, T, kolo, nek };
+  if (nek) S('pod', 'A tak pořád dokola', `Proměnná i zůstává ${T[T.length - 1].v.i}, podmínka platí vždycky. Je to <b>nekonečný cyklus</b>.`, { ok: true });
+  return { K, T, kolo, nek, each };
 }
 let klic = '', prg;
-const P = () => { const k = opt('c') + opt('u') + C.n; if (k !== klic) { klic = k; prg = program(); } return prg; };
+const P = () => { const k = [st.k, opt('c'), opt('u'), C.n].join(); if (k !== klic) { klic = k; prg = program(); } return prg; };
 function obraz(i, p) {
-  const { K, T } = P(), a = T[i], done = p >= .4, s = done ? a : { ...(T[i - 1] || { v: {}, out: [] }), ch: '', c: '', w: 0 }, each = opt('c') === 'foreach';
-  const kod = K.map((r, j) => `<div data-r="${j + 1}">${r.map(([id, t]) => id ? `<span${id === a.id ? ' class="on"' : ''}>${barva(t)}</span>` : barva(t)).join('')}</div>`).join('');
-  const pr = (each ? ['jmena', 'jmeno'] : ['n', 'i']).map(k => `<p class="${s.ch === k ? 'ch' : ''}">${k}${k === 'jmena' ? (k in s.v ? `: ${s.v[k]} prvků`.replace(/: (\d) prvků/, (m, d) => `: ${d} ${d === '1' ? 'prvek' : d > 1 && d < 5 ? 'prvky' : 'prvků'}`) : ': není') : k in s.v ? ' = ' + (k === 'jmeno' ? `"${s.v[k]}"` : s.v[k]) : ': není'}</p>`).join('');
-  return `<div class="cy"><div class="kod">${kod}</div><div class="str"><div class="vp"><div class="pan"><h3>Proměnné</h3>${pr}</div><div class="pan"><h3>Podmínka</h3><p class="${s.c ? (s.ok ? 't' : 'f') : ''}">${s.c ? esc(s.c) + (s.c.includes('true') ? '<br>&nbsp;' : '<br>' + (s.ok ? 'true' : 'false')) : '&nbsp;<br>&nbsp;'}</p></div></div><div class="pan kon"><h3>Konzole</h3>${s.out.map((o, j) => `<p class="${s.w && j === s.out.length - 1 ? 'ch' : ''}">${o}</p>`).join('')}</div></div></div>`;
+  const { K, T, each } = P(), a = T[i], done = p >= .45, s = done ? a : { ...(T[i - 1] || { v: {}, out: [] }), ch: 0, w: 0 }, jm = each ? 'jmeno' : 'i', ma = jm in s.v;
+  const kod = K.map(r => `<div>${r.map(([id, t]) => id ? `<span${id === a.id ? ` class="on ${done && a.ok !== undefined ? (a.ok ? 't' : 'f') : ''}"` : ''}>${barva(t)}</span>` : barva(t)).join('')}</div>`).join('');
+  return `<div class="cy"><div class="kod">${kod}</div><div class="str"><div class="prom ${s.ch ? 'ch' : ''} ${each ? 'slovo' : ''}"><h3>Proměnná ${jm}</h3><b class="${ma ? '' : 'neni'}">${ma ? s.v[jm] : 'zatím není'}</b></div><div class="vyp"><h3>Vypsalo se</h3><p>${s.out.map((o, j) => s.w && j === s.out.length - 1 ? `<mark>${o}</mark>` : o).join('<br class="zl"> ')}</p></div></div></div>`.replace(/<br class="zl">/g, '');
 }
+const prubeh = () => { const { T, each } = P(); return `<div class="scroll"><table><thead><tr><th>Krok</th><th>${each ? 'jmeno' : 'i'}</th><th>Vypsalo se</th></tr></thead><tbody>${T.map(t => `<tr><td>${esc(t.t)}</td><td>${(each ? t.v.jmeno : t.v.i) ?? ''}</td><td>${t.w ? t.out[t.out.length - 1] : ''}</td></tr>`).join('')}</tbody></table></div>`; };
+const steps = () => P().T.map(s => [esc(s.t), s.x, 2]);
 /* --- kolikrát se provede --- */
 const R = n => Math.floor(Math.random() * n);
 let Q;
@@ -89,20 +81,24 @@ const nova = () => {
 nova();
 
 SIM({
-  title: 'Cykly krok po kroku (C#)',
-  parts: { cykly: { n: 'Cykly', dom: obraz, rh: 'Kolikrát se tělo provede?',
-    opts: [['c', 'Cyklus', [['for', 'for'], ['while', 'while'], ['do', 'do-while'], ['foreach', 'foreach']]], ['u', 'Úprava v těle', [['', 'Beze změny'], ['break', 'break'], ['cont', 'continue'], ['zap', 'Zapomenuté i++']]]],
-    steps: () => P().T.map(s => [esc(s.t), s.x, 2.6]),
-    form: () => `<fieldset><label class="t" for="pn">Počet opakování n: <span id="pl">${C.n}</span></label><input class="wide" type="range" id="pn" min="0" max="5" value="${C.n}"></fieldset>`,
-    note: () => { const { kolo, nek } = P(), c = opt('c'), u = opt('u'); return nek ? (u === 'cont' ? 'Continue přeskočilo i++, takže se i nikdy nezmění. Ve for by to fungovalo, tam je i++ v hlavičce.' : 'Bez i++ se podmínka nikdy nezmění a cyklus neskončí.') : c === 'foreach' && u === 'zap' ? 'Foreach si další prvek bere sám, žádné i++ v něm není, a tak není co zapomenout.' : C.n === 0 ? (c === 'do' ? 'I pro n = 0 proběhne tělo jednou, podmínka se zkouší až na konci.' : 'Pro n = 0 se tělo neprovede ani jednou.') : `Průchodů tělem: ${kolo}.`; },
-    res: () => `<pre class="uk">${esc(Q.t)}</pre><div class="ln"><label for="od">Počet průchodů</label><input class="in" id="od" inputmode="numeric" autocomplete="off" value="${Q.a === null ? '' : Q.a}"><button class="btn" data-z="ok">Zkontrolovat</button><button class="btn" data-z="dal">Jiný příklad</button></div><p class="vys" role="status">${Q.a === null ? '' : Q.a === Q.n ? 'Správně. ' + Q.x : 'Ne, je to ' + Q.n + '. ' + Q.x}</p>`,
-    change(e, ev) {
-      if (ev === 'input' && e.target.id === 'pn') { C.n = +e.target.value; $('pl').textContent = C.n; SIM.refresh(true); return; }
-      const b = ev === 'click' && e.target.closest('[data-z]'); if (!b) return;
-      if (b.dataset.z === 'dal') nova(); else { const t = $('od').value.trim(); if (!/^\d{1,3}$/.test(t)) { $('od').focus(); return; } Q.a = +t; }
-      $('res').innerHTML = this.res(); (b.dataset.z === 'dal' ? $('od') : $('res').querySelector('[data-z="dal"]')).focus();
-    } } },
-  table: `<h2>Který cyklus kdy</h2><table class="stack"><thead><tr><th>Cyklus</th><th>Podmínka</th><th>Nejméně průchodů</th><th>Hodí se</th></tr></thead><tbody>${[['for', 'na začátku', '0', 'když předem znám počet opakování'], ['while', 'na začátku', '0', 'když počet neznám, třeba čtení do konce souboru'], ['do-while', 'na konci', '1', 'když se tělo musí provést aspoň jednou, třeba zadání od uživatele'], ['foreach', 'žádnou nepíšu', '0', 'na projití všech prvků pole nebo seznamu']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Podmínka', 'Nejméně průchodů', 'Hodí se'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+  title: 'Cykly krok po kroku (C#)', jedno: true,
+  parts: {
+    cykly: { n: 'Jak cyklus běží', dom: obraz, steps, rh: 'Kolikrát se tělo provede?',
+      opts: [['c', 'Cyklus', [['for', 'for'], ['while', 'while'], ['do', 'do-while'], ['foreach', 'foreach']]]],
+      res: () => `<pre class="uk">${esc(Q.t)}</pre><div class="ln"><label for="od">Počet průchodů</label><input class="in" id="od" inputmode="numeric" autocomplete="off" value="${Q.a === null ? '' : Q.a}"><button class="btn" data-z="ok">Zkontrolovat</button><button class="btn" data-z="dal">Jiný příklad</button></div><p class="vys" role="status">${Q.a === null ? '' : Q.a === Q.n ? 'Správně. ' + Q.x : 'Ne, je to ' + Q.n + '. ' + Q.x}</p>`,
+      more: [['Změnit počet opakování', () => `<label class="t" for="pn">${opt('c') === 'foreach' ? 'Počet jmen v seznamu' : 'Číslo v podmínce'}: <span id="pl">${C.n}</span></label><input class="wide" type="range" id="pn" min="0" max="4" value="${C.n}"><p>Zkus nulu: do-while tělo provede i tak jednou, ostatní ani jednou.</p>`], ['Celý průběh v tabulce', prubeh]],
+      change(e, ev) {
+        if (ev === 'input' && e.target.id === 'pn') { C.n = +e.target.value; SIM.refresh(true); $('pn').focus({ preventScroll: true }); return; }
+        const b = ev === 'click' && e.target.closest('[data-z]'); if (!b) return;
+        if (b.dataset.z === 'dal') nova(); else { const t = $('od').value.trim(); if (!/^\d{1,3}$/.test(t)) { $('od').focus(); return; } Q.a = +t; }
+        $('res').innerHTML = this.res(); (b.dataset.z === 'dal' ? $('od') : $('res').querySelector('[data-z="dal"]')).focus();
+      } },
+    uprava: { n: 'break a continue', dom: obraz, steps,
+      opts: [['u', 'Co je v těle navíc', [['break', 'break'], ['cont', 'continue'], ['zap', 'Zapomenuté i++']]], ['c', 'Cyklus', [['for', 'for'], ['while', 'while']]]],
+      more: [['Celý průběh v tabulce', prubeh]] },
+  },
+  tableName: 'Který cyklus kdy',
+  table: `<table class="stack"><thead><tr><th>Cyklus</th><th>Podmínka</th><th>Nejméně průchodů</th><th>Hodí se</th></tr></thead><tbody>${[['for', 'na začátku', '0', 'když předem znám počet opakování'], ['while', 'na začátku', '0', 'když počet neznám, třeba čtení do konce souboru'], ['do-while', 'na konci', '1', 'když se tělo musí provést aspoň jednou, třeba zadání od uživatele'], ['foreach', 'žádnou nepíšu', '0', 'na projití všech prvků pole nebo seznamu']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Podmínka', 'Nejméně průchodů', 'Hodí se'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
   exam: ['<b>Pořadí ve for.</b> Příprava jednou, pak pořád dokola podmínka, tělo, i++. I++ se provede až po těle.', '<b>&lt; a &lt;=.</b> Od nuly s &lt; n proběhne cyklus n-krát, od nuly s &lt;= n o jednou víc.', '<b>Středník za do-while.</b> Za závorkou s podmínkou musí být. Za while (…) naopak nesmí, vznikl by prázdný cyklus.', '<b>break a continue.</b> Break ukončí celý cyklus, continue jen tento průchod.', '<b>Foreach je na čtení.</b> Do jeho proměnné nejde přiřadit a seznam se během něj nesmí měnit.', '<b>Pole začíná nulou.</b> Poslední prvek má index Length − 1.'],
   foot: '<p>Zdroj: <a href="https://learn.microsoft.com/cs-cz/dotnet/csharp/language-reference/statements/iteration-statements">Microsoft Learn, iterační příkazy C#</a> a <a href="https://learn.microsoft.com/cs-cz/dotnet/csharp/language-reference/statements/jump-statements">příkazy skoku</a>.</p>',
 });
