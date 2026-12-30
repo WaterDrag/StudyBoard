@@ -21,6 +21,7 @@ const NOTE_FIELDS = [
   'x', 'y', 'color', 'hsize', 'hcolor',
 ];
 const MAX_NOTE_CONTENT_LENGTH = 100_000;
+const MAX_COMMENT_OUT = 4000;   // delší komentář (aplikace délku nehlídá) se ve výpisu zkrátí
 
 // Mřížka pro agenty: plocha je rozdělená na buňky, aby poznámky od agenta
 // stály v úhledných sloupcích a nepřekrývaly se. Lísteček je 220 px široký,
@@ -511,6 +512,166 @@ async function getNote(req, res, roomId, noteId) {
   res.json({ note: publicNote(snap.id, snap.data()) });
 }
 
+// Komentář pro agenta. Jméno si autor volí sám, takže podle něj se vlastník poznat nedá: fromOwner se počítá
+// z authorId, které hlídají pravidla databáze. Ven nejde uid, fotka ani e-mail (ten bývá i v authorName).
+function publicComment(doc, ownerId) {
+  const c = doc.data();
+  const text = typeof c.text === 'string' ? c.text : '';
+  const authorId = typeof c.authorId === 'string' ? c.authorId : '';
+  const name = typeof c.authorName === 'string' ? c.authorName.slice(0, 100) : '';
+  return {
+    id: doc.id,
+    text: text.slice(0, MAX_COMMENT_OUT),
+    ...(text.length > MAX_COMMENT_OUT ? { truncated: true } : {}),
+    at: toIso(c.at),
+    authorName: !name || name.includes('@') ? 'Uživatel' : name,
+    fromOwner: !!ownerId && authorId === ownerId,
+    fromAgent: authorId.startsWith('agent_'),
+  };
+}
+
+function pageLimit(req) {
+  return Math.max(1, Math.min(200, Math.floor(Number(req.query.limit) || 100)));
+}
+
+async function roomOwnerId(roomId) {
+  const snap = await db.collection('rooms').doc(roomId).get();
+  return snap.exists ? snap.data().ownerId : null;
+}
+
+// Komentáře jedné poznámky od nejstaršího, stejně jako je ukazuje aplikace
+async function getNoteComments(req, res, roomId, noteId) {
+  await requireAgent(req, roomId, 'notes:read');
+  const limit = pageLimit(req);
+  const noteRef = db.collection('rooms').doc(roomId).collection('notes').doc(noteId);
+  if (!(await noteRef.get()).exists) throw new ApiError(404, 'Poznámka nebyla nalezena.');
+  let query = noteRef.collection('comments').orderBy('at', 'asc');
+  const cursor = String(req.query.cursor || '');
+  if (cursor) {
+    if (cursor.includes('/')) throw new ApiError(400, 'Stránkovací kurzor není platný.');
+    const cursorSnap = await noteRef.collection('comments').doc(cursor).get();
+    if (!cursorSnap.exists) throw new ApiError(400, 'Stránkovací kurzor nebyl nalezen.');
+    query = query.startAfter(cursorSnap);
+  }
+  const [snap, ownerId] = await Promise.all([query.limit(limit + 1).get(), roomOwnerId(roomId)]);
+  const docs = snap.docs.slice(0, limit);
+  res.json({
+    noteId,
+    comments: docs.map(doc => publicComment(doc, ownerId)),
+    nextCursor: snap.docs.length > limit ? docs[docs.length - 1].id : null,
+  });
+}
+
+// Komentáře celé místnosti najednou, seřazené podle poznámek. Dotaz jde přes všechny kolekce comments,
+// proto ho hranice cesty drží uvnitř téhle místnosti. Kurzor je „noteId~commentId“.
+async function getRoomComments(req, res, roomId) {
+  await requireAgent(req, roomId, 'notes:read');
+  const limit = pageLimit(req);
+  const notesRef = db.collection('rooms').doc(roomId).collection('notes');
+  const edge = id => notesRef.doc(id).collection('comments').doc(id);
+  let query = db.collectionGroup('comments').orderBy(FieldPath.documentId());
+  const cursor = String(req.query.cursor || '');
+  if (cursor) {
+    const ids = cursor.split('~');
+    if (ids.length !== 2 || ids.some(id => !/^[\w-]{1,128}$/.test(id))) throw new ApiError(400, 'Stránkovací kurzor není platný.');
+    query = query.startAfter(notesRef.doc(ids[0]).collection('comments').doc(ids[1]));
+  } else query = query.startAt(edge(' '));
+  const [snap, ownerId] = await Promise.all([query.endAt(edge('\uf8ff')).limit(limit + 1).get(), roomOwnerId(roomId)]);
+  const docs = snap.docs.slice(0, limit);
+  // Pojistka navíc k hranicím dotazu: jen rooms/{tahle}/notes/{x}/comments/{y}
+  const mine = docs.filter(doc => doc.ref.parent.parent?.parent?.path === notesRef.path);
+  const noteIds = [...new Set(mine.map(doc => doc.ref.parent.parent.id))];
+  const notes = noteIds.length ? await db.getAll(...noteIds.map(id => notesRef.doc(id)), { fieldMask: ['title'] }) : [];
+  const titles = new Map(notes.filter(n => n.exists).map(n => [n.id, n.data().title || null]));
+  const last = docs[docs.length - 1];
+  res.json({
+    // Po smazané poznámce můžou komentáře v databázi zůstat, ty už nikoho nezajímají
+    comments: mine.filter(doc => titles.has(doc.ref.parent.parent.id)).map(doc => {
+      const noteId = doc.ref.parent.parent.id;
+      return { noteId, noteTitle: titles.get(noteId), ...publicComment(doc, ownerId) };
+    }),
+    nextCursor: snap.docs.length > limit ? `${last.ref.parent.parent.id}~${last.id}` : null,
+  });
+}
+
+// ── Výměna kousku textu (PATCH s polem replace) ──
+// Hledá se jen ve viditelném textu mezi značkami a nová část se vkládá jako čistý text, takže formátování kolem
+// zůstane a touhle cestou se do poznámky nedostane žádná nová značka ani atribut.
+function validateReplace(body) {
+  if (!Object.prototype.hasOwnProperty.call(body, 'replace')) return undefined;
+  const r = body.replace;
+  if (!r || typeof r !== 'object' || Array.isArray(r) || Object.keys(r).some(k => k !== 'find' && k !== 'with') ||
+      typeof r.find !== 'string' || typeof r.with !== 'string') {
+    throw new ApiError(400, 'replace musí být objekt {"find":"původní text","with":"nový text"}.');
+  }
+  if (!r.find.trim() || r.find.length > MAX_NOTE_CONTENT_LENGTH || r.with.length > MAX_NOTE_CONTENT_LENGTH) {
+    throw new ApiError(400, `find nesmí být prázdné a obě části můžou mít nejvýše ${MAX_NOTE_CONTENT_LENGTH} znaků.`);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'content')) throw new ApiError(400, 'Pošli buď content (celý obsah), nebo replace (jen kousek), ne obojí.');
+  return { find: r.find.replace(/\r\n?/g, '\n'), with: r.with.replace(/\r\n?/g, '\n') };
+}
+
+const HTML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+// HTML → viditelné znaky a ke každému jeho místo ve zdroji. Značka je hranice (\0), jen <br> je konec řádku.
+function visibleChars(html) {
+  let text = '';
+  const from = [], to = [];
+  const put = (ch, a, b) => { for (let k = 0; k < ch.length; k++) { from.push(a); to.push(b); } text += ch; };
+  for (let i = 0; i < html.length;) {
+    const c = html[i];
+    if (c === '<' && /[a-z/!?]/i.test(html[i + 1] || '')) {
+      let end = i + 1;
+      if (html.startsWith('<!--', i)) { end = html.indexOf('-->', i + 4); end = end < 0 ? html.length : end + 3; }
+      else {
+        let quote = '';
+        for (; end < html.length; end++) {
+          const q = html[end];
+          if (quote) { if (q === quote) quote = ''; } else if (q === '"' || q === "'") quote = q; else if (q === '>') break;
+        }
+        end = Math.min(end + 1, html.length);
+      }
+      put(/^<br\s*\/?>$/i.test(html.slice(i, Math.min(end, i + 12))) ? '\n' : '\0', i, end);
+      i = end;
+      continue;
+    }
+    if (c === '&') {
+      const m = /^&(?:#(\d{1,7})|#x([\da-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/i.exec(html.slice(i, i + 12));
+      if (m) {
+        const code = m[1] ? Number(m[1]) : m[2] ? parseInt(m[2], 16) : 0;
+        const ch = m[3] ? HTML_ENTITIES[m[3].toLowerCase()] : code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\0';
+        put(ch === '\u00a0' ? ' ' : ch, i, i + m[0].length);
+        i += m[0].length;
+        continue;
+      }
+    }
+    put(/[\n\r\t\u00a0]/.test(c) ? ' ' : c, i, i + 1);
+    i++;
+  }
+  return { text, from, to };
+}
+
+function replaceOnce(note, { find, with: next }) {
+  const source = typeof note.content === 'string' ? note.content : '';
+  const isHtml = note.contentType === 'html';
+  const needle = isHtml ? find.replace(/[\t\u00a0]/g, ' ') : find;
+  if (needle.includes('\0')) throw new ApiError(400, 'find obsahuje nepovolený znak.');
+  const view = isHtml ? visibleChars(source) : null;
+  const hay = view ? view.text : source;
+  const at = hay.indexOf(needle);
+  if (at < 0) {
+    throw new ApiError(409, 'Text z find v poznámce není. Musí přesně sedět a ležet v jednom kuse bez změny formátování (například ne napůl v tučném), nový řádek jen tam, kde je v poznámce <br>.');
+  }
+  if (hay.indexOf(needle, at + 1) >= 0) throw new ApiError(409, 'Text z find je v poznámce víckrát. Pošli delší kousek, ať je jen jednou.');
+  const a = view ? view.from[at] : at;
+  const b = view ? view.to[at + needle.length - 1] : at + needle.length;
+  const content = source.slice(0, a) + (view ? plainTextToSafeHtml(next) : next) + source.slice(b);
+  if (content.length > MAX_NOTE_CONTENT_LENGTH && content.length > source.length) {
+    throw new ApiError(400, `Obsah poznámky by po úpravě měl víc než ${MAX_NOTE_CONTENT_LENGTH} znaků.`);
+  }
+  return content;
+}
+
 async function createAgentNote(req, res, roomId) {
   const invite = await requireAgent(req, roomId, 'notes:write');
   const body = req.body;
@@ -572,10 +733,11 @@ async function createAgentNote(req, res, roomId) {
 async function updateAgentNote(req, res, roomId, noteId) {
   await requireAgent(req, roomId, 'notes:write');
   const body = req.body;
-  validateObjectBody(body, new Set(['title', 'content', 'images', 'x', 'y', 'hsize', 'color']));
+  validateObjectBody(body, new Set(['title', 'content', 'replace', 'images', 'x', 'y', 'hsize', 'color']));
   const has = k => Object.prototype.hasOwnProperty.call(body, k);
   const title = validateTitle(body);
   const content = validateContent(body);
+  const replace = validateReplace(body);
   if (validateImages(body) && content === undefined) throw new ApiError(400, 'Obrázky pošli spolu s polem content (obsah se nahrazuje celý).');
   const images = await importImages(validateImages(body));
   // Přesun (x, y), barva (color) a velikost nadpisu (hsize) — kvůli úpravě plochy. Samy o sobě nemění
@@ -590,8 +752,8 @@ async function updateAgentNote(req, res, roomId, noteId) {
     throw new ApiError(400, 'hsize (velikost nadpisu) musí být celé číslo 16–120.');
   }
   if (has('color')) validateColor(body.color);
-  if (title === undefined && content === undefined && !Object.keys(move).length && !has('hsize') && !has('color')) {
-    throw new ApiError(400, 'Zadej alespoň jedno pole: title, content, x, y, color nebo hsize.');
+  if (title === undefined && content === undefined && !replace && !Object.keys(move).length && !has('hsize') && !has('color')) {
+    throw new ApiError(400, 'Zadej alespoň jedno pole: title, content, replace, x, y, color nebo hsize.');
   }
 
   const noteRef = db.collection('rooms').doc(roomId).collection('notes').doc(noteId);
@@ -599,11 +761,11 @@ async function updateAgentNote(req, res, roomId, noteId) {
     const snap = await tx.get(noteRef);
     if (!snap.exists) throw new ApiError(404, 'Poznámka nebyla nalezena.');
     const note = snap.data();
-    if (content !== undefined && (Array.isArray(note.pages) || note.tableData)) {
+    if ((content !== undefined || replace) && (Array.isArray(note.pages) || note.tableData)) {
       throw new ApiError(400, 'Agentní API zatím upravuje obsah jen u běžných textových poznámek.');
     }
     const patch = { ...move };
-    if (title !== undefined || content !== undefined) patch.updatedAt = FieldValue.serverTimestamp();
+    if (title !== undefined || content !== undefined || replace) patch.updatedAt = FieldValue.serverTimestamp();
     if (has('hsize')) {
       if (note.kind !== 'heading') throw new ApiError(400, 'hsize jde nastavit jen u nadpisu.');
       patch.hsize = body.hsize;
@@ -617,6 +779,10 @@ async function updateAgentNote(req, res, roomId, noteId) {
       if (note.kind === 'heading') throw new ApiError(400, 'U nadpisu může agent změnit jen title, x, y a hsize.');
       patch.content = agentContentHtml(content, images);
       patch.contentType = 'html';
+    }
+    if (replace) {
+      if (note.kind === 'heading') throw new ApiError(400, 'U nadpisu může agent změnit jen title, x, y a hsize.');
+      patch.content = replaceOnce(note, replace);
     }
     tx.update(noteRef, patch);
   });
@@ -675,12 +841,20 @@ exports.agentApi = onRequest({
       throw new ApiError(405, 'Tato metoda není pro rozložení podporována.');
     }
 
+    if (parts[1] === 'rooms' && parts[2] && parts[3] === 'comments' && parts.length === 4) {
+      if (req.method === 'GET') return await getRoomComments(req, res, parts[2]);
+      throw new ApiError(405, 'Tato metoda není pro komentáře podporována.');
+    }
+
     if (parts[1] === 'rooms' && parts[2] && parts[3] === 'notes') {
       const roomId = parts[2];
       if (parts.length === 4 && req.method === 'GET') return await getNotes(req, res, roomId);
       if (parts.length === 4 && req.method === 'POST') return await createAgentNote(req, res, roomId);
       if (parts.length === 5 && req.method === 'GET') return await getNote(req, res, roomId, parts[4]);
       if (parts.length === 5 && req.method === 'PATCH') return await updateAgentNote(req, res, roomId, parts[4]);
+      if (parts.length === 6 && parts[5] === 'comments' && req.method === 'GET') {
+        return await getNoteComments(req, res, roomId, parts[4]);
+      }
       if (parts.length === 6 && parts[5] === 'comments' && req.method === 'POST') {
         return await addComment(req, res, roomId, parts[4]);
       }
