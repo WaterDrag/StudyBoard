@@ -84,10 +84,6 @@ CREATE TABLE Autor (IdAutora INT IDENTITY(1,1) PRIMARY KEY, Jmeno NVARCHAR(60) N
 
 const PARTS = {
 tabulky: { n: 'Tabulky', list: [
-  { id: 'databaze', t: 'Vytvoření databáze', w: 'Nejdřív databázi vytvoříš, pak do ní přejdeš. Bez USE by tabulky skončily jinde.', base: '',
-    ex: [['CREATE DATABASE Kino;', 'vytvoří databázi Kino'], ['GO', 'pošle to, co je nad ním, a teprve pak se pokračuje'], ['USE Kino;', 'přejde do databáze Kino']],
-    fill: '[[CREATE DATABASE]] HudebniFestival;\n[[GO]]\n[[USE]] HudebniFestival;', fq: 'Vytvoř databázi HudebniFestival a přejdi do ní.',
-    v: ['Skola', 'Knihovna', 'Eshop'].map(n => ({ q: `Vytvoř databázi <b>${n}</b> a přejdi do ní.`, ref: `CREATE DATABASE ${n};\nGO\nUSE ${n};` })) },
   { id: 'tabulka', t: 'Tabulka s primárním klíčem', w: 'Každá tabulka potřebuje sloupec, podle kterého se pozná každý řádek. To je primární klíč.', base: DB0,
     ex: [['CREATE TABLE Film (', 'začátek tabulky Film'], ['  IdFilmu INT IDENTITY(1,1) PRIMARY KEY,', 'celé číslo, čísluje se samo od 1 po 1, primární klíč'], ['  Nazev NVARCHAR(100) NOT NULL,', 'text do 100 znaků, povinný'], ['  Rok INT', 'celé číslo, smí zůstat prázdné; za posledním není čárka'], [');', 'konec tabulky']],
     fill: `CREATE [[TABLE]] Zanr (\n  IdZanru INT [[IDENTITY(1,1)]] [[PRIMARY KEY]],\n  Nazev [[NVARCHAR(50)]] [[NOT NULL]]\n);`, fq: 'Tabulka Zanr: IdZanru čísluje se samo a je to primární klíč, Nazev je povinný text do 50 znaků.',
@@ -193,7 +189,7 @@ spojeni: { n: 'Spojení', list: [
 ] },
 pokrocile: { n: 'Pohledy a procedury', list: [
   { id: 'pohled', t: 'Pohled (VIEW)', w: 'Pohled je uložený dotaz. Pak se z něj čte jako z tabulky. Před ním i za ním musí být GO a uvnitř nesmí být ORDER BY.', base: FULL,
-    ex: [['CREATE VIEW FilmyZanry AS', 'vytvoř pohled z tohohle dotazu'], ['SELECT f.Nazev, z.Nazev AS Zanr', 'dva sloupce Nazev by se pletly, proto AS'], ['FROM Film f', ''], ['INNER JOIN Zanr z ON f.IdZanru = z.IdZanru;', ''], ['GO', 'konec pohledu'], ["SELECT * FROM FilmyZanry WHERE Zanr = 'Sci-fi';", 'čtu z něj jako z tabulky']],
+    ex: [['CREATE VIEW FilmyZanry AS', 'vytvoř pohled z tohohle dotazu'], ['SELECT f.Nazev, z.Nazev AS Zanr', 'dva sloupce Nazev by se pletly, proto AS'], ['FROM Film f', ''], ['INNER JOIN Zanr z ON f.IdZanru = z.IdZanru;', ''], ['GO', 'konec pohledu; píše se samo na řádek, bez středníku'], ["SELECT * FROM FilmyZanry WHERE Zanr = 'Sci-fi';", 'čtu z něj jako z tabulky']],
     fill: 'CREATE [[VIEW]] VelkaPodia [[AS]]\nSELECT Nazev, Kapacita\nFROM Podium\nWHERE Kapacita >= 1000;\n[[GO]]\nSELECT * [[FROM]] [[VelkaPodia]];', fq: 'Pohled na pódia aspoň pro 1000 lidí a výpis z něj.',
     v: [{ q: 'Vytvoř pohled <b>NoviInterpreti</b> s názvem a rokem založení interpretů založených <b>po roce 2010</b>. Pak z něj všechno vypiš.', ref: 'CREATE VIEW NoviInterpreti AS\nSELECT Nazev, RokZalozeni\nFROM Interpret\nWHERE RokZalozeni > 2010;\nGO\nSELECT * FROM NoviInterpreti;' },
       { q: 'Vytvoř pohled <b>ClenoveKapel</b> se sloupci Prijmeni a Kapela (název interpreta). Pak z něj vypiš všechno, kde Kapela je <b>Kamenný déšť</b>.', names: true, ref: "CREATE VIEW ClenoveKapel AS\nSELECT c.Prijmeni, i.Nazev AS Kapela\nFROM Clen c\nINNER JOIN Interpret i ON c.IdInterpreta = i.IdInterpreta;\nGO\nSELECT * FROM ClenoveKapel WHERE Kapela = 'Kamenný déšť';" }] },
@@ -253,7 +249,6 @@ const TEMATA = [
 function zkouska(t) {
   const { A, a, an, B, b, bn, J, x, V } = t, n = 2000;
   const s = [
-    { t: 'Databáze', q: `Vytvoř databázi <b>${t.db}</b> a přejdi do ní.`, ref: `CREATE DATABASE ${t.db};\nGO\nUSE ${t.db};` },
     { t: 'Tabulky', q: `Vytvoř tabulky <b>${A}</b> (${a}, ${an} text 100) a <b>${B}</b> (${b}, ${bn} text 60). Klíče se číslují samy, texty jsou povinné.`, ref: `CREATE TABLE ${A} (\n  ${a} INT IDENTITY(1,1) PRIMARY KEY,\n  ${an} NVARCHAR(100) NOT NULL\n);\nCREATE TABLE ${B} (\n  ${b} INT IDENTITY(1,1) PRIMARY KEY,\n  ${bn} NVARCHAR(60) NOT NULL\n);` },
     { t: 'Vztah mezi tabulkami', q: `Podle pravidel ze zadání vytvoř spojovací tabulku <b>${J}</b> (${a}, ${b}) se všemi klíči.`, ref: `CREATE TABLE ${J} (\n  ${a} INT NOT NULL,\n  ${b} INT NOT NULL,\n  PRIMARY KEY (${a}, ${b}),\n  FOREIGN KEY (${a}) REFERENCES ${A}(${a}),\n  FOREIGN KEY (${b}) REFERENCES ${B}(${b})\n);` },
     { t: 'Nový sloupec', q: `Do tabulky ${A} přidej sloupec <b>${x}</b>, celé číslo, nepovinné.`, ref: `ALTER TABLE ${A} ADD ${x} INT;` },
@@ -267,8 +262,8 @@ function zkouska(t) {
     { t: 'Transakce', q: `V transakci smaž z ${J} všechno, co patří k číslu <b>2</b> z ${A}, a pak číslo 2 i z tabulky ${A}. Změny <b>potvrď</b>.`, need: [[/\bBEGIN\s+TRAN(SACTION)?\b/i, 'Chybí BEGIN TRANSACTION.']], ref: `BEGIN TRANSACTION;\nDELETE FROM ${J} WHERE ${a} = 2;\nDELETE FROM ${A} WHERE ${a} = 2;\nCOMMIT;` },
     { t: 'Procedura', q: `Vytvoř proceduru <b>Spocitej</b>: dovnitř <b>@Id</b> (celé číslo), ven <b>@Pocet</b> (celé číslo) s počtem řádků v ${J}, kde ${a} je @Id. Spusť ji pro číslo <b>3</b> a výsledek vypiš.`, ref: `CREATE PROCEDURE Spocitej\n  @Id INT,\n  @Pocet INT OUTPUT\nAS\nBEGIN\n  SELECT @Pocet = COUNT(*) FROM ${J} WHERE ${a} = @Id;\nEND;\nGO\nDECLARE @Vysledek INT;\nEXEC Spocitej @Id = 3, @Pocet = @Vysledek OUTPUT;\nSELECT @Vysledek;`, probe: [['DECLARE @x INT; EXEC Spocitej @Id = ?, @Pocet = @x OUTPUT; SELECT @x', [1, 5], 'Pro jiné číslo vrací procedura špatný počet. Je v ní použitý parametr?']] },
   ];
-  let base = '';
-  s.forEach(k => { k.base = base; base += '\n' + (base ? '' : '') + k.ref + '\nGO\n' + (k.after ? k.after + '\nGO\n' : ''); });
+  let base = `CREATE DATABASE ${t.db};\nGO\nUSE ${t.db};\nGO\n`;   // jen podklad, zakládání databáze se neprocvičuje (ve škole se nebralo)
+  s.forEach(k => { k.base = base; base += '\n' + k.ref + '\nGO\n' + (k.after ? k.after + '\nGO\n' : ''); });
   return s;
 }
 root.ULOHY = { PARTS, NORM, TEMATA, zkouska, FULL, JINAK };

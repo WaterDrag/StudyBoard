@@ -215,7 +215,7 @@ function zkouskaKresli(nahoru) {
   const Z = S.zk, { t, s, i } = Z;
   const zadani = `<div class="entity"><div><b>${t.A}</b><ul><li>Id: ${t.a}</li><li>${t.al}</li></ul></div><div><b>${t.B}</b><ul><li>Id: ${t.b}</li><li>${t.bl}</li></ul></div></div><p style="margin:0">${t.r.join('<br>')}</p>`;
   if (!Z.start) {
-    M.innerHTML = `<div class="hl"><span>Zadání jako u maturity</span></div><h2>Zkouška nanečisto</h2><p class="uvod">Z tohohle zadání postavíš celou databázi, ve ${s.length} krocích a zpaměti. Každý krok se hned spustí a zkontroluje.</p><div class="zad">${zadani}</div><div class="akce"><button type="button" class="b hlavni" data-start>Začít</button><button type="button" class="b" data-tema>Jiné zadání</button></div>`;
+    M.innerHTML = `<div class="hl"><span>Zadání jako u maturity</span></div><h2>Zkouška nanečisto</h2><p class="uvod">Z tohohle zadání postavíš celou databázi, v ${s.length} krocích a zpaměti. Každý krok se hned spustí a zkontroluje.</p><div class="zad">${zadani}</div><div class="akce"><button type="button" class="b hlavni" data-start>Začít</button><button type="button" class="b" data-tema>Jiné zadání</button></div>`;
     $('[data-start]').onclick = () => { Z.start = true; zkouskaKresli(1); };
     $('[data-tema]').onclick = () => { novaZkouska(); zkouskaKresli(1); };
     return hotovo(nahoru);

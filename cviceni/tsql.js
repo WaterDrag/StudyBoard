@@ -224,7 +224,7 @@ class Parser {
       if (!body.length) bad('Procedura nemá žádné tělo. Za AS napiš, co má dělat.', this.c);
       return { k: 'proc', mode, name, params, body };
     }
-    this.fail('TABLE, VIEW, PROCEDURE' + (alt ? '' : ' nebo DATABASE'));
+    this.fail('TABLE, VIEW nebo PROCEDURE');
   }
   // jedno omezení: PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK; col = zapsané přímo u sloupce
   constraint(col) {
@@ -736,7 +736,7 @@ class Run {
         this.sets.push({ cols: r.cols.map(c => c.name), rows: r.rows, z: r.z }); return;
       }
       case 'createDb': if (db.dbs.some(d => low(d) === low(s.name))) bad(`Databáze ${s.name} už existuje.`); db.dbs.push(s.name); this.msgs.push(`Databáze ${s.name} vytvořena.`); return;
-      case 'use': { const d = db.dbs.find(q => low(q) === low(s.name)); if (!d) bad(`Databáze ${s.name} neexistuje. Nejdřív ji vytvoř pomocí CREATE DATABASE.`); db.cur = d; this.msgs.push(`Pracuješ v databázi ${d}.`); return; }
+      case 'use': { const d = db.dbs.find(q => low(q) === low(s.name)); if (!d) bad(`Databáze ${s.name} neexistuje.`); db.cur = d; this.msgs.push(`Pracuješ v databázi ${d}.`); return; }
       case 'table': {
         this.free(s.name);
         const t = { name: s.name, cols: [], pk: null, fks: [], uq: [], ck: [], rows: [] };

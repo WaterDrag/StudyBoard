@@ -181,11 +181,9 @@ function pozor(r) {
   P.forEach(({ s, batch, rc }, i) => {
     if ((s.k === 'update' || s.k === 'delete') && !s.where && rc > 1) v.push(`Řádek ${s.line}: ${s.k === 'update' ? 'UPDATE' : 'DELETE'} nemá WHERE, takže ${s.k === 'update' ? 'změnil' : 'smazal'} všechny řádky (${rc}).`);
     const drive = P.slice(0, i).filter(x => x.batch === batch);
-    if (s.k === 'use' && drive.some(x => x.s.k === 'createDb' && low(x.s.name) === low(s.name))) v.push(`Řádek ${s.line}: mezi CREATE DATABASE a USE dej na samostatný řádek GO. SQL Server jinak databázi ještě nezná.`);
     const a = drive.find(x => x.s.k === 'alter' && x.s.a === 'add' && x.s.cols.some(c => new RegExp(`"${c.name}"`, 'i').test(JSON.stringify(s))));
     if (a && /^(select|insert|update|delete)$/.test(s.k)) v.push(`Řádek ${s.line}: nový sloupec z ALTER TABLE zná SQL Server až v další dávce. Dej mezi ně na samostatný řádek GO.`);
   });
-  if (S.start === 'prazdna' && nove.length && r.db.cur === 'master') v.push('Tabulky vznikají v databázi master. U zkoušky nejdřív vytvoř vlastní: CREATE DATABASE, GO, USE.');
   for (const t of nove) {
     if (!t.pk) v.push(`Tabulka ${t.name} nemá primární klíč.`);
     for (const c of t.cols) { const o = tabs.find(x => x !== t && x.pk?.cols.length === 1 && x.pk.cols[0] === c.key && c.key !== 'id'); if (o && !(t.pk?.cols.length === 1 && t.pk.cols[0] === c.key) && !t.fks.some(f => f.cols.includes(c.key))) v.push(`${t.name}.${c.name} vypadá jako cizí klíč na tabulku ${o.name}, ale chybí mu FOREIGN KEY.`); }

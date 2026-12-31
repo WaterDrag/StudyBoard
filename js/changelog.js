@@ -1,6 +1,7 @@
 // ═══ changelog.js — VYGENEROVANÉ z gitu (node tools/changelog.js), ručně neupravovat
 // Záložka Novinky v nastavení; načítá se až při jejím otevření.
-window.SB_CHANGELOG = [{"v":"1.6.2","d":"2026-12-31","t":["Skupina balíčku se vybírá z rozbalovacího seznamu; novou založíš volbou Nová skupina"]},
+window.SB_CHANGELOG = [{"v":"1.6.3","d":"2026-12-31","t":["Databáze SQL a SQL editor: pryč je zakládání databáze příkazem (CREATE DATABASE), začíná se rovnou tabulkami"]},
+{"v":"1.6.2","d":"2026-12-31","t":["Skupina balíčku se vybírá z rozbalovacího seznamu; novou založíš volbou Nová skupina"]},
 {"v":"1.6.1","d":"2026-12-31","t":["Okno simulace na Procvičování jde táhnutím za okraj roztáhnout až na šířku monitoru, dvojklik ho vrátí","SQL editor: táhnutím za hranici mezi kódem a tabulkami si rozdělíš místo"]},
 {"v":"1.6.0","d":"2026-12-31","t":["SQL editor s živými tabulkami: tabulky se mění při psaní, chyby najde tlačítko Zkontrolovat a u JOINu je vidět, které řádky se spojily","Databáze SQL: vzor je jeden souvislý příkaz, vysvětlení je vedle něj nebo pod ním"]},
 {"v":"1.5.0","d":"2026-12-31","t":["Procvičování Databáze SQL k praktické maturitě (okruh 6): 23 příkazů od vzoru po psaní zpaměti, normalizace a zkouška nanečisto"]},
