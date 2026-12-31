@@ -61,7 +61,7 @@
     },
     site: {
       title: 'Síťová topologie', file: 'cviceni/site.html',
-      parts: [['zaklad', 'Základ'], ['podsite', 'Podsítě'], ['vlan', 'VLAN'], ['trunk', 'Trunk'], ['router', 'Mezi VLAN'], ['staticke', 'Statické cesty'], ['dynamicke', 'OSPF a RIP'], ['stp', 'STP'], ['etherchannel', 'EtherChannel'], ['zabezpeceni', 'Zabezpečení'], ['wifi', 'Wi-Fi'], ['zkouska', 'Zkouška']],
+      parts: [['zaklad', 'Základ'], ['podsite', 'Podsítě'], ['vlan', 'VLAN'], ['trunk', 'Trunk'], ['router', 'Mezi VLAN'], ['staticke', 'Statické cesty'], ['dynamicke', 'OSPF a RIP'], ['stp', 'STP'], ['etherchannel', 'EtherChannel'], ['zabezpeceni', 'Zabezpečení'], ['wifi', 'Wi-Fi'], ['zkouska', 'Zkouška'], ['nuly', 'Od nuly: dvě oddělení'], ['nuly2', 'Od nuly: dvě pobočky'], ['nuly3', 'Od nuly: škola se zálohou']],
     },
   };
   const OWN = {};        // vlastní simulace, na které se narazilo ve značkách: id → { title, parts, own, meta }
