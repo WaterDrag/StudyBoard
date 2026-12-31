@@ -10,6 +10,7 @@
 (function () {
   'use strict';
   const LIST = [
+    { id: 'sql', title: 'Databáze SQL', kind: 'Praktická maturita, okruh 6', task: 'Slož zkoušku nanečisto celou zpaměti' },
   ];
   const OFF = 'sb_simsoff';
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));

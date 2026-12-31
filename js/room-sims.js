@@ -51,6 +51,11 @@
       title: 'Bézierovy křivky', file: 'simulace/bezier.html',
       parts: [['krivka', 'Jak vzniká'], ['uzly', 'Druhy uzlů']],
     },
+    // cvičení ze sekce Simulace na Procvičování (js/practice.js), stejný soubor
+    sql: {
+      title: 'Databáze SQL', file: 'cviceni/sql.html',
+      parts: [['normalizace', 'Normalizace'], ['tabulky', 'Tabulky'], ['data', 'Data'], ['dotazy', 'Dotazy'], ['spojeni', 'Spojení'], ['pokrocile', 'Pohledy a procedury'], ['zkouska', 'Zkouška']],
+    },
   };
   const OWN = {};        // vlastní simulace, na které se narazilo ve značkách: id → { title, parts, own, meta }
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?(?:\|([^\]|<]{1,200}))?\]\]/gi;

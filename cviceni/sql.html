@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Databáze SQL</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js a js/practice.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(parent!==window)r.classList.add('uvnitr');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');for(const f of ['tsql','sql-kontrola','sql-ulohy'])document.write(`<script src="${f}.js${v}"><\/script>`)}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17150f);--ink:light-dark(#17140c,#f6f1e2);--line:light-dark(#d9d3c0,#454032);--mono:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(16px,calc((100vw - 900px)/2))}
+header{padding-top:18px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+.uvnitr h1{display:none}.embed header{display:none}
+button,input,textarea{font:inherit;color:inherit}button{min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid #0a66c2;outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{border:0;background:none;padding:8px 13px;border-radius:10px 10px 0 0;font-weight:700}
+nav button:hover{background:var(--line)}nav button[aria-pressed=true]{background:#ffdf3d;color:#17140c}
+main{background:#ffdf3d;color:#17140c;padding-block:16px 20px;color-scheme:light;min-height:100vh}
+header+main{min-height:calc(100vh - 60px)}.embed main{min-height:100vh!important}
+.hl{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700}
+h2{font-size:clamp(23px,4vw,31px);line-height:1.15;margin:4px 0 6px;font-weight:800}
+p{margin:0 0 12px;max-width:74ch}.uvod{font-size:17px}
+.faze{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.b,.faze button,.moz button{border:2px solid #17140c;background:#fff;border-radius:10px;padding:6px 15px;font-weight:700}
+.faze button[aria-pressed=true],.b.hlavni{background:#17140c;color:#fff}
+.b:hover,.moz button:hover{box-shadow:0 0 0 2px #17140c}
+.zad{font-size:18px;background:#fff;border:2px solid #17140c;border-radius:12px;padding:12px 15px;margin:0 0 12px;max-width:none}
+.vzor{display:grid;border-radius:12px;overflow:hidden;border:2px solid #17140c;background:#fff}
+.vzor>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.vzor code{background:#17140c;color:#f6f1e2;padding:5px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.5 var(--mono)}
+.vzor span{padding:5px 14px;font-size:15px;border-bottom:1px solid #17140c22}
+.vzor>div:first-child>*{padding-top:12px}.vzor>div:last-child>*{padding-bottom:12px}.vzor>div:last-child span{border:0}
+.k{color:#7cc4ff}.s{color:#9be7b0}
+.kod{display:block;width:100%;background:#17140c;color:#f6f1e2;border:2px solid #17140c;border-radius:12px;padding:12px 14px;font:600 16px/1.6 var(--mono);margin:0}
+textarea.kod{resize:vertical;min-height:150px;caret-color:#fff;tab-size:2}
+textarea.kod::placeholder{color:#a9a18b}
+div.kod{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2}
+.kod input{font:inherit;line-height:1.3;color:#17140c;background:#fff;border:2px solid #fff;border-radius:6px;padding:2px 6px;max-width:100%}
+.kod input.spatne{border-color:#ff5c5c;background:#ffe3e3}
+.akce{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.vys{border-radius:12px;padding:11px 15px;margin:0 0 12px;border:2px solid #17140c;background:#fff;max-width:none}
+.vys.ok{background:#8df0b7}.vys.ne{background:#ffd9d4}.vys p{margin:0;max-width:none}
+.tab{overflow-x:auto;border:2px solid #17140c;border-radius:12px;background:#fff;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:#17140c;color:#fff;text-align:left;font-weight:700}th,td{padding:6px 13px;white-space:nowrap}
+tr+tr td{border-top:1px solid #17140c22}td.null{color:#6b6454;font-style:italic}
+.pod{font-size:14px;margin:0 0 6px;font-weight:700}
+details{margin:12px 0}summary{cursor:pointer;font-weight:700;padding:8px 0}
+.sch{font-size:15px;margin:0 0 7px;max-width:none}.sch b{font-family:var(--mono)}.sch u{text-underline-offset:3px}
+.sch button{min-height:30px;border:0;background:none;text-decoration:underline;padding:0 4px;font-size:14px;font-weight:700}
+.moz{display:grid;gap:9px;margin:0 0 14px}.moz button{text-align:left;padding:11px 16px;font-size:17px}
+.moz .ano{background:#8df0b7}.moz .ne{background:#ffd9d4}.moz button:disabled{cursor:default;color:inherit;box-shadow:none}
+.dole{display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;align-items:center;margin-top:20px}
+.dole .b:disabled{opacity:.35;cursor:default}
+ol{list-style:none;margin:0;padding:0;display:flex;justify-content:center}
+ol li{flex:0 1 28px}ol button{background:none;border:0;padding:0;width:100%;display:grid;place-items:center}
+ol button::before{content:"";width:13px;height:13px;border-radius:50%;border:2px solid #17140c}
+ol .umi::before{background:#12814f}ol [aria-current]::before{background:#17140c}ol [aria-current].umi::before{background:#12814f;box-shadow:0 0 0 2px #ffdf3d,0 0 0 4px #17140c}
+.entity{display:grid;gap:4px 26px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.entity ul{margin:2px 0 6px;padding-left:20px}
+@media(max-width:600px){nav button{padding:8px 10px}.vzor>div{grid-template-columns:1fr}.vzor span:empty{display:none}.vzor span{padding-block:4px 8px}.vzor code{padding-block:7px 5px}.dole{grid-template-columns:auto 1fr}.dole ol{grid-column:1/-1;grid-row:1}.dole .b:last-child{justify-self:end}.zad{font-size:17px}}
+</style></head><body>
+<header class="band"><h1>Databáze SQL</h1><nav aria-label="Části"></nav></header>
+<main class="band" id="m"></main>
+<script>{
+const { PARTS, NORM, TEMATA, zkouska } = ULOHY, $ = (s, r = document) => r.querySelector(s), M = $('#m');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PRIK = Object.values(PARTS).flatMap(p => p.list), rnd = n => Math.floor(Math.random() * n);
+const NAV = [['normalizace', 'Normalizace'], ...Object.entries(PARTS).map(([k, p]) => [k, p.n]), ['zkouska', 'Zkouška']];
+const FAZE = [['ex', '1 Vzor'], ['fill', '2 Doplň'], ['v', '3 Zpaměti']];
+const VLOZENE = document.documentElement.classList.contains('embed');   // záložky kreslí StudyBoard, části se přepínají v něm
+const S = { cast: '', i: {}, faze: {}, umi: new Set(), v: {}, text: {}, norm: null, zk: null };
+const barvy = t => esc(t).replace(/(&lt;|&gt;|&quot;|&amp;)|('[^']*')|(@?[\p{L}_][\p{L}\p{N}_]*)/gu, (m, e, s, w) => s ? `<i class="s" style="font-style:normal">${s}</i>` : w && (TSQL.KW.has(w) || TSQL.TYPES[w] || /^(GO|COUNT|SUM|AVG|MIN|MAX)$/.test(w)) ? `<i class="k" style="font-style:normal">${w}</i>` : m);
+
+const tabulka = (cols, rows, max = 12) => `<div class="tab" tabindex="0" role="region" aria-label="Tabulka s daty"><table><tr>${cols.map(c => `<th>${esc(c) || '(bez názvu)'}</th>`).join('')}</tr>${rows.slice(0, max).map(r => `<tr>${r.map(v => v === null ? '<td class="null">NULL</td>' : `<td>${esc(/^\d\d:\d\d:00$/.test(v) ? v.slice(0, 5) : v)}</td>`).join('')}</tr>`).join('')}</table></div>${rows.length > max ? `<p class="pod">… a dalších ${rows.length - max}</p>` : ''}`;
+function dbOf(base) { return base ? TSQL.run(TSQL.empty(), base).db : TSQL.empty(); }
+// Tabulky, se kterými úloha pracuje; podtržený je primární klíč, → cizí klíč
+function schema(u) {
+  const d = dbOf(u.base), all = Object.values(d.tables), use = all.filter(t => new RegExp(`\\b${t.name}\\b`, 'i').test(u.ref));
+  const views = Object.values(d.views).filter(v => new RegExp(`\\b${v.name}\\b`, 'i').test(u.ref));
+  if (!use.length && !views.length) return '';
+  return `<details open><summary>Tabulky, které k tomu potřebuješ</summary>${use.map(t => `<p class="sch"><b>${t.name}</b>: ${t.cols.map(c => { const f = t.fks.find(q => q.cols.includes(c.key)), n = t.pk?.cols.includes(c.key) ? `<u>${c.name}</u>` : c.name; return n + (f ? ` → ${f.ref}` : ''); }).join(', ')}${t.rows.length ? ` <button type="button" data-data="${t.name}" aria-expanded="false">data</button>` : ''}</p><div data-kam="${t.name}" hidden></div>`).join('')}</details>`;
+}
+function vysledek(r, u) {
+  const kde = r.line > 1 ? `Řádek ${r.line}: ` : '';
+  let h = `<div class="vys ${r.ok ? 'ok' : 'ne'}"><p>${r.ok ? '<b>Správně.</b> ' + (r.txt || '') : kde + esc(r.msg)}</p></div>`;
+  if (!r.run.err) r.run.sets.forEach(s => { h += `<p class="pod">Co příkaz vypsal (řádků: ${s.rows.length})</p>` + tabulka(s.cols, s.rows, 8); });
+  if (r.ok && !r.run.sets.length) h += zmena(u, r.run.db);
+  return h;
+}
+// Po INSERT, UPDATE a DELETE ukáže, jak tabulka vypadá teď
+function zmena(u, d) {
+  const o = dbOf(u.base);
+  return Object.values(d.tables).filter(t => o.tables[t.name.toLowerCase()] && JSON.stringify(o.tables[t.name.toLowerCase()].rows) !== JSON.stringify(t.rows)).slice(0, 2).map(t => {
+    const old = new Set(o.tables[t.name.toLowerCase()].rows.map(r => JSON.stringify(r))), nw = t.rows.filter(r => !old.has(JSON.stringify(r)));
+    return `<p class="pod">${nw.length ? `Nové nebo změněné řádky v tabulce ${t.name}` : `Tabulka ${t.name} má teď řádků: ${t.rows.length}`}</p>${nw.length ? tabulka(t.cols.map(c => c.name), nw.map(r => t.cols.map(c => r[c.key])), 5) : ''}`;
+  }).join('');
+}
+
+const editor = (id, t) => `<textarea class="kod" id="${id}" aria-label="Tvůj SQL příkaz" placeholder="Sem napiš příkaz" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="7">${esc(t || '')}</textarea>`;
+function klavesy(el, run) {
+  el.addEventListener('keydown', e => {
+    if (e.key === 'F5' || (e.key === 'Enter' && e.ctrlKey)) { e.preventDefault(); run(); }
+    if (e.key === 'Enter' && !e.ctrlKey && el.tagName === 'TEXTAREA') {   // nový řádek drží odsazení
+      const ind = /(?:^|\n)([ ]*)[^\n]*$/.exec(el.value.slice(0, el.selectionStart))[1];
+      if (ind) { e.preventDefault(); el.setRangeText('\n' + ind, el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new Event('input')); }
+    }
+  });
+  if (el.tagName === 'TEXTAREA') { const fit = () => { el.style.height = 'auto'; el.style.height = Math.max(150, el.scrollHeight + 4) + 'px'; }; el.addEventListener('input', fit); fit(); }
+}
+const dole = (n, i, umi, dal, zpet) => `<div class="dole"><button type="button" class="b" data-zpet${zpet ? '' : ' disabled'}>Zpět</button><ol>${n.map((t, j) => `<li><button type="button" data-na="${j}" aria-label="${esc(t)}${umi(j) ? ', hotovo' : ''}" title="${esc(t)}" class="${umi(j) ? 'umi' : ''}"${j === i ? ' aria-current="step"' : ''}></button></li>`).join('')}</ol><button type="button" class="b hlavni" data-dal${dal ? '' : ' hidden'}>${dal || ''}</button></div>`;
+function hotovo(nahoru) { if (nahoru) { scrollTo(0, 0); const h = $('h2', M); h.tabIndex = -1; h.focus({ preventScroll: true }); h.style.outline = 'none'; } }
+
+
+// ── Příkazy: vzor → doplň → zpaměti ──
+function prikazy(nahoru) {
+  const P = PARTS[S.cast].list, i = S.i[S.cast] ||= 0, k = P[i], f = S.faze[k.id] ||= 'ex', fi = FAZE.findIndex(x => x[0] === f);
+  const dalsi = P[i + 1], nc = NAV[NAV.findIndex(x => x[0] === S.cast) + 1];
+  const dal = fi < 2 ? 'Další: ' + FAZE[fi + 1][1].slice(2) : dalsi ? 'Další příkaz' : VLOZENE ? '' : nc[1];
+  let h = `<div class="hl"><span>Příkaz ${i + 1} z ${P.length}</span><span>Zpaměti umíš ${S.umi.size} z ${PRIK.length}</span></div><h2>${k.t}</h2>`;
+  if (f === 'ex') h += `<p class="uvod">${k.w}</p>`;
+  h += `<div class="faze" role="group" aria-label="Jak procvičovat">${FAZE.map(([a, n]) => `<button type="button" data-faze="${a}" aria-pressed="${a === f}">${n}</button>`).join('')}</div><div id="prace"></div>`;
+  M.innerHTML = h + dole(P.map(x => x.t), i, j => S.umi.has(P[j].id), dal, i > 0 || fi > 0);
+  const W = $('#prace');
+  if (f === 'ex') W.innerHTML = `<div class="vzor">${k.ex.map(([a, b]) => `<div><code>${barvy(a) || '&nbsp;'}</code><span>${b}</span></div>`).join('')}</div>`;
+  if (f === 'fill') {
+    const u = { ...k, probe: undefined, need: undefined, base: k.fbase ?? k.base, ref: k.fill.replace(/\[\[(.*?)\]\]/g, '$1') }, chci = [];
+    const kod = k.fill.split(/(\[\[.*?\]\])/).map(p => { const m = /^\[\[(.*)\]\]$/.exec(p); if (!m) return barvy(p); chci.push(m[1]); return `<input aria-label="Mezera ${chci.length}" style="width:${m[1].length + 3}ch" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">`; }).join('');
+    W.innerHTML = `<p class="zad">${k.fq}</p><div class="kod">${kod}</div><div class="akce"><button type="button" class="b hlavni" data-run>Spustit (F5)</button><button type="button" class="b" data-rada>Ukázat první chybějící</button></div><div id="v" aria-live="polite"></div>${schema(u)}`;
+    const inp = [...W.querySelectorAll('input')], norm = s => s.trim().toUpperCase().replace(/\s+/g, ' ').replace(/ ?([(),]) ?/g, '$1');
+    const run = () => {
+      let n = 0; const text = k.fill.replace(/\[\[.*?\]\]/g, () => inp[n++].value);
+      const prazdne = inp.find(x => !x.value.trim());
+      if (prazdne) { $('#v').innerHTML = '<div class="vys ne"><p>Ještě něco chybí. Doplň všechna bílá políčka.</p></div>'; prazdne.focus(); return; }
+      const r = zkontroluj(u, text);
+      r.txt = 'Teď to zkus celé zpaměti.';
+      inp.forEach((x, j) => x.classList.toggle('spatne', !r.ok && norm(x.value) !== norm(chci[j])));
+      $('#v').innerHTML = vysledek(r, u);
+    };
+    inp.forEach((x, j) => { x.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); inp[j + 1] ? inp[j + 1].focus() : run(); } }); x.addEventListener('input', () => x.classList.remove('spatne')); klavesy(x, run); });
+    $('[data-run]').onclick = run;
+    $('[data-rada]').onclick = () => { const j = inp.findIndex((x, j) => norm(x.value) !== norm(chci[j])); if (j >= 0) { inp[j].value = chci[j]; inp[j].classList.remove('spatne'); (inp[j + 1] || inp[j]).focus(); } };
+  }
+  if (f === 'v') {
+    S.v[k.id] ??= rnd(k.v.length);
+    zpameti(W, { ...k, ...k.v[S.v[k.id]], base: k.v[S.v[k.id]].base ?? k.base, need: [...(k.need || []), ...(k.v[S.v[k.id]].need || [])] }, k.id + S.v[k.id], {
+      ok: () => { S.umi.add(k.id); $('.hl span:last-child', M).textContent = `Zpaměti umíš ${S.umi.size} z ${PRIK.length}`; $('ol [aria-current]', M).classList.add('umi'); },
+      jine: () => { S.text[k.id + S.v[k.id]] = ''; S.v[k.id] = (S.v[k.id] + 1) % k.v.length; prikazy(); $('#sql').focus(); }, vic: k.v.length > 1 });
+  }
+  M.querySelectorAll('[data-faze]').forEach(b => { b.onclick = () => { S.faze[k.id] = b.dataset.faze; prikazy(); $(`[data-faze=${b.dataset.faze}]`).focus(); }; });
+  $('[data-zpet]').onclick = () => { if (fi > 0) S.faze[k.id] = FAZE[fi - 1][0]; else S.i[S.cast]--; prikazy(1); };
+  $('[data-dal]').onclick = () => { if (fi < 2) S.faze[k.id] = FAZE[fi + 1][0]; else if (dalsi) S.i[S.cast]++; else return jdi(nc[0]); prikazy(1); };
+  data(); tecky(j => { S.i[S.cast] = j; prikazy(1); }); hotovo(nahoru);
+}
+// Psaní celého příkazu; rada má dva stupně: kostra a pak řešení (to se za naučené nepočítá)
+function zpameti(W, u, klic, { ok, jine, vic, videl }) {
+  let stupen = 0, videno = false, splneno = false;
+  W.innerHTML = `<p class="zad">${u.q}</p>${editor('sql', S.text[klic])}<div class="akce"><button type="button" class="b hlavni" data-run>Spustit (F5)</button><button type="button" class="b" data-rada>Poradit</button>${jine && vic ? '<button type="button" class="b" data-jine>Jiné zadání</button>' : ''}</div><div id="v" aria-live="polite"></div><div id="r" aria-live="polite"></div>${schema(u)}`;
+  const el = $('#sql'), rada = $('[data-rada]');
+  el.addEventListener('input', () => { S.text[klic] = el.value; });
+  const run = () => {
+    const r = zkontroluj(u, el.value);
+    r.txt = videno ? 'Řešení už ale bylo vidět, takže to ještě jednou zkus bez něj.' : '';
+    $('#v').innerHTML = vysledek(r, u);
+    if (r.ok && !videno && !splneno) { splneno = true; ok(); }
+  };
+  klavesy(el, run);
+  $('[data-run]').onclick = run;
+  rada.onclick = () => {
+    stupen++;
+    if (stupen === 1) { $('#r').innerHTML = `${u.tip ? `<p>${u.tip}</p>` : ''}<p class="pod">Kostra, místo teček patří názvy a hodnoty</p><pre class="kod" style="white-space:pre-wrap">${barvy(TSQL.skeleton(u.ref))}</pre>`; rada.textContent = 'Ukázat řešení'; }
+    else { videno = true; videl?.(); $('#r').innerHTML = `<p class="pod">Jedno z možných řešení</p><pre class="kod" style="white-space:pre-wrap">${barvy(u.ref)}</pre><div class="akce"><button type="button" class="b" data-znovu>Schovat a napsat zpaměti</button></div>`; rada.hidden = true;
+      $('[data-znovu]').onclick = () => { S.text[klic] = ''; if (jine && vic) jine(); else { zpameti(W, u, klic, { ok, jine, vic, videl }); data(); $('#sql').focus(); } }; }
+  };
+  const j = $('[data-jine]'); if (j) j.onclick = jine;
+}
+function data() {
+  M.querySelectorAll('[data-data]').forEach(b => { b.onclick = () => {
+    const k = $(`[data-kam="${b.dataset.data}"]`), on = k.hidden;
+    if (on) { const t = aktualni().tables[b.dataset.data.toLowerCase()]; k.innerHTML = tabulka(t.cols.map(c => c.name), t.rows.map(r => t.cols.map(c => r[c.key])), 16); }
+    k.hidden = !on; b.setAttribute('aria-expanded', on); b.textContent = on ? 'skrýt data' : 'data';
+  }; });
+}
+function aktualni() {
+  if (S.cast === 'zkouska') return dbOf(S.zk.s[S.zk.i].base);
+  const k = PARTS[S.cast].list[S.i[S.cast]];
+  return dbOf(S.faze[k.id] === 'fill' ? k.fbase ?? k.base : k.v[S.v[k.id] ?? 0].base ?? k.base);
+}
+const tecky = fn => M.querySelectorAll('[data-na]').forEach(b => { b.onclick = () => fn(+b.dataset.na); });
+
+// ── Normalizace ──
+function normalizace(nahoru) {
+  const N = S.norm ||= { i: 0, q: NORM.map(([, l]) => { const q = l[rnd(l.length)]; return { ...q, m: q.o.map((t, j) => [t, j === 0]).sort(() => Math.random() - .5), zk: new Set() }; }) };
+  const { i } = N, q = N.q[i], ok = q.m.findIndex(x => x[1]), hot = q.zk.has(ok), posl = i === NORM.length - 1;
+  M.innerHTML = `<div class="hl"><span>Otázka ${i + 1} z ${NORM.length}</span><button type="button" class="b" data-znovu style="min-height:34px;padding:2px 12px">Jiné otázky</button></div><h2>${NORM[i][0]}</h2><p class="uvod">${q.q}</p>${q.tab ? tabulka(...q.tab) : ''}
+    <div class="moz">${q.m.map(([t, a], j) => `<button type="button" data-o="${j}" class="${q.zk.has(j) ? (a ? 'ano' : 'ne') : ''}"${hot || q.zk.has(j) ? ' disabled' : ''}>${t}</button>`).join('')}</div>
+    <div aria-live="polite">${hot ? `<div class="vys ok"><p><b>Správně.</b> ${q.y}</p></div>` : q.zk.size ? `<div class="vys ne"><p>Tohle ne. ${q.n}</p></div>` : ''}</div>
+    ${dole(NORM.map(x => x[0]), i, j => N.q[j].m.some((x, z) => x[1] && N.q[j].zk.has(z)), posl ? (VLOZENE ? '' : 'Tabulky') : 'Další', i > 0)}`;
+  M.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => { q.zk.add(+b.dataset.o); normalizace(); ($('[data-o]:not(:disabled)', M) || $('[data-dal]', M)).focus(); }; });
+  $('[data-znovu]').onclick = () => { S.norm = null; normalizace(1); };
+  $('[data-zpet]').onclick = () => { N.i--; normalizace(1); };
+  $('[data-dal]').onclick = () => { if (posl) return jdi('tabulky'); N.i++; normalizace(1); };
+  tecky(j => { N.i = j; normalizace(1); }); hotovo(nahoru);
+}
+
+// ── Zkouška nanečisto ──
+function novaZkouska() { let n; do n = rnd(TEMATA.length); while (TEMATA.length > 1 && S.zk?.n === n); S.zk = { n, t: TEMATA[n], s: zkouska(TEMATA[n]), i: 0, ok: new Set(), videl: new Set(), start: false, klic: Date.now() }; }
+function zkouskaKresli(nahoru) {
+  if (!S.zk) novaZkouska();
+  const Z = S.zk, { t, s, i } = Z;
+  const zadani = `<div class="entity"><div><b>${t.A}</b><ul><li>Id: ${t.a}</li><li>${t.al}</li></ul></div><div><b>${t.B}</b><ul><li>Id: ${t.b}</li><li>${t.bl}</li></ul></div></div><p style="margin:0">${t.r.join('<br>')}</p>`;
+  if (!Z.start) {
+    M.innerHTML = `<div class="hl"><span>Zadání jako u maturity</span></div><h2>Zkouška nanečisto</h2><p class="uvod">Z tohohle zadání postavíš celou databázi, ve ${s.length} krocích a zpaměti. Každý krok se hned spustí a zkontroluje.</p><div class="zad">${zadani}</div><div class="akce"><button type="button" class="b hlavni" data-start>Začít</button><button type="button" class="b" data-tema>Jiné zadání</button></div>`;
+    $('[data-start]').onclick = () => { Z.start = true; zkouskaKresli(1); };
+    $('[data-tema]').onclick = () => { novaZkouska(); zkouskaKresli(1); };
+    return hotovo(nahoru);
+  }
+  if (i >= s.length) {
+    const vse = Z.ok.size === s.length, zb = s.filter((_, j) => !Z.ok.has(j));
+    M.innerHTML = `<div class="hl"><span>Hotovo</span></div><h2>${vse ? 'Celá databáze zpaměti' : `Zpaměti ${Z.ok.size} z ${s.length}`}</h2><p class="uvod">${vse ? 'Všechny kroky bez ukázaného řešení. Zkus to ještě s jiným zadáním.' : 'Tyhle kroky ještě procvič. Počítá se jen to, co napíšeš bez ukázaného řešení.'}</p>${vse ? '' : `<div class="moz">${zb.map(k => `<button type="button" data-krok="${s.indexOf(k)}">${k.t}</button>`).join('')}</div>`}<div class="akce"><button type="button" class="b hlavni" data-tema>Nové zadání</button></div>`;
+    M.querySelectorAll('[data-krok]').forEach(b => { b.onclick = () => { Z.i = +b.dataset.krok; Z.videl.delete(Z.i); zkouskaKresli(1); }; });
+    $('[data-tema]').onclick = () => { novaZkouska(); zkouskaKresli(1); };
+    return hotovo(nahoru);
+  }
+  const u = s[i];
+  M.innerHTML = `<div class="hl"><span>Krok ${i + 1} z ${s.length}</span><span id="skore">Zpaměti ${Z.ok.size}</span></div><h2>${u.t}</h2>${u.pozn ? `<p>${u.pozn}</p>` : ''}<div id="prace"></div><details><summary>Celé zadání</summary><div class="zad">${zadani}</div></details>${dole(s.map(x => x.t), i, j => Z.ok.has(j), i === s.length - 1 ? 'Vyhodnotit' : 'Další krok', i > 0)}`;
+  zpameti($('#prace'), u, 'zk' + Z.klic + i, { ok: () => {
+    Z.ok.add(i); $('#skore').textContent = `Zpaměti ${Z.ok.size}`; $('ol [aria-current]', M).classList.add('umi');
+    if (Z.ok.size === s.length && parent !== window) parent.postMessage({ sbDone: 1 }, '*');
+  } });
+  $('[data-zpet]').onclick = () => { Z.i--; zkouskaKresli(1); };
+  $('[data-dal]').onclick = () => { Z.i++; zkouskaKresli(1); };
+  data(); tecky(j => { Z.i = j; zkouskaKresli(1); }); hotovo(nahoru);
+}
+
+function kresli(nahoru) {
+  $('nav').innerHTML = NAV.map(([k, n]) => `<button type="button" data-cast="${k}" aria-pressed="${k === S.cast}">${n}</button>`).join('');
+  document.querySelectorAll('[data-cast]').forEach(b => { b.onclick = () => jdi(b.dataset.cast); });
+  S.cast === 'normalizace' ? normalizace(nahoru) : S.cast === 'zkouska' ? zkouskaKresli(nahoru) : prikazy(nahoru);
+}
+function jdi(k) { if (location.hash.slice(1) === k) { S.cast = k; kresli(1); } else location.hash = k; }
+function zAdresy(prvni) { const h = location.hash.slice(1); S.cast = NAV.some(x => x[0] === h) ? h : 'normalizace'; kresli(!prvni); }
+addEventListener('hashchange', () => zAdresy(false));
+zAdresy(true);
+}</script></body></html>
