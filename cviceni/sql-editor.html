@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>SQL editor s živými tabulkami</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js a js/practice.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(parent!==window)r.classList.add('uvnitr');for(const f of ['tsql','sql-ulohy'])document.write(`<script src="${f}.js${v}"><\/script>`)}</script>
+<style>
+:root{color-scheme:light;--ink:#17140c;--mono:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#ffdf3d;color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid #0a66c2;outline-offset:2px}
+main{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:12px 16px;height:100vh;height:100dvh;padding:14px 16px}
+h1{grid-column:1/-1;font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em}.uvnitr h1{display:none}
+main:has(h1){grid-template-rows:auto auto minmax(0,1fr)}.uvnitr main{grid-template-rows:auto minmax(0,1fr)}
+.lista{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:6px 14px;font-weight:700}
+.b[aria-pressed=true]{background:var(--ink);color:#fff}.b.hlavni{background:#8df0b7;margin-left:auto}.b:hover{box-shadow:0 0 0 2px var(--ink)}
+.sl{display:flex;flex-direction:column;gap:10px;min-height:0}
+.ed{position:relative;flex:1;min-height:120px;display:flex;background:var(--ink);color:#f6f1e2;border-radius:12px;overflow:hidden;font:600 15px/1.6 var(--mono)}
+.ed:focus-within{outline:3px solid #0a66c2;outline-offset:2px}
+.cis{padding:12px 0;width:44px;flex:none;text-align:right;color:#a9a18b;overflow:hidden;user-select:none}
+.cis div{padding-right:10px}.cis .ch{background:#ff5c5c;color:var(--ink)}
+.pl{position:relative;flex:1}
+.pl pre,.pl textarea{position:absolute;inset:0;margin:0;border:0;padding:12px 14px 12px 6px;font:inherit;white-space:pre;tab-size:4;letter-spacing:0}
+.pl pre{overflow:hidden;pointer-events:none}
+.pl textarea{width:100%;height:100%;resize:none;background:none;color:transparent;caret-color:#fff;outline:0;overflow:auto;scrollbar-color:#7a725c transparent}
+.pl textarea::placeholder{color:#a9a18b}.pl textarea::selection{background:#4b6fa3;color:transparent}
+.k{color:#7cc4ff}.s{color:#9be7b0}.c{color:#a9a18b}.zle{background:#ff5c5c;color:var(--ink);border-radius:3px}
+#kon{max-height:46%;overflow:auto;flex:none}#kon:empty{margin-top:-10px}
+.vys{border-radius:12px;padding:10px 14px;border:2px solid var(--ink);background:#fff;margin:0 0 8px}.vys:last-child{margin:0}
+.vys.ok{background:#8df0b7}.vys.ne{background:#ffd9d4}.vys p{margin:0}.vys p+p{margin-top:6px}
+.vys button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 0;min-height:44px}
+.vys button+button,.vys small+button{border-top:1px solid #17140c33}.vys button:hover b{text-decoration:underline}
+.vys small{display:block;font-size:14px;padding-bottom:8px}.vys code{font:600 14px var(--mono);overflow-wrap:anywhere}
+.pan{flex:1;overflow:auto;min-height:0;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:4px 14px 14px}
+#tabulky{display:flex;flex-wrap:wrap;gap:0 22px;align-content:flex-start}#tabulky>section{max-width:100%}#tabulky>p{flex-basis:100%}
+#vysl{flex:0 1 auto;max-height:52%}#vysl section{margin-top:6px}
+#vysl td:first-child,#vysl th:first-child{padding:0;width:40px}#vysl td button{border:0;background:#17140c14;width:100%;min-height:32px;font-weight:700}#vysl td button:hover{background:#bfdcff}
+tr.zdr td,#vysl td button[aria-pressed=true]{background:#bfdcff}tr.zdr td.kl{background:#0a66c2;color:#fff;font-weight:700}
+.jen section:not(.ma),.jen>p,.jen tr[data-id]:not(.zdr){display:none}
+.vaz{font-weight:400;font-size:14px;margin-left:6px}
+.pan summary{cursor:pointer;padding:7px 0;font-weight:700;overflow-wrap:anywhere}
+.zn{background:#8df0b7;border-radius:6px;padding:1px 7px;font-size:14px;margin-left:6px}.zn.pryc{background:#ffd9d4}
+.poc{font-weight:400;font-size:14px;margin-left:6px}
+.tab{overflow-x:auto;border:1px solid var(--ink);border-radius:8px;margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{background:var(--ink);color:#fff;text-align:left;vertical-align:top}th small{display:block;font-weight:400;font-size:12.5px}
+th,td{padding:4px 10px;white-space:nowrap}tr+tr td{border-top:1px solid #17140c22}td.null{color:#6b6454;font-style:italic}td.zm{background:#8df0b7}
+.pozn{margin:8px 0 0;font-size:15px}
+h2{font-size:17px;margin:14px 0 2px}
+.vzor{display:grid;border-radius:10px;overflow:hidden;border:2px solid var(--ink);margin:4px 0 10px}
+.vzor code{background:var(--ink);color:#f6f1e2;padding:7px 12px 2px;white-space:pre-wrap;overflow-wrap:anywhere;font:600 14px/1.5 var(--mono)}
+.vzor span{padding:3px 12px 6px;font-size:14.5px}.vzor span:empty{display:none}.vzor code:has(+span:empty){padding-bottom:7px}
+@media(max-width:760px){main,.uvnitr main{display:flex;flex-direction:column;height:auto;min-height:100vh}.ed{flex:none;height:46vh}#kon{max-height:none}.pan,#vysl{flex:none;overflow:visible;max-height:none}.ed{font-size:16px}}
+</style></head><body>
+<main>
+<h1>SQL editor s živými tabulkami</h1>
+<div class="lista"><span role="group" aria-label="S čím začít" style="display:contents"><button type="button" class="b" data-start="festival">Festival s daty</button><button type="button" class="b" data-start="prazdna">Prázdná databáze</button></span><button type="button" class="b hlavni" id="zk" title="F5">Zkontrolovat</button></div>
+<div class="lista" role="group" aria-label="Co ukázat vedle kódu"><button type="button" class="b" data-pan="tabulky">Tabulky</button><button type="button" class="b" data-pan="vzory">Vzory příkazů</button></div>
+<div class="sl"><div class="ed"><div class="cis" aria-hidden="true"></div><div class="pl"><pre aria-hidden="true"></pre><textarea id="t" aria-label="SQL kód" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div><div id="kon" aria-live="polite"></div></div>
+<div class="sl"><div class="pan" id="tabulky" tabindex="0" role="region" aria-label="Tabulky"></div><div class="pan" id="vzory" tabindex="0" role="region" aria-label="Vzory příkazů" hidden></div><div class="pan" id="vysl" tabindex="0" role="region" aria-label="Výsledky SELECT" hidden></div></div>
+</main>
+<script>{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], T = $('#t'), PRE = $('pre'), CIS = $('.cis'), KON = $('#kon'), VY = $('#vysl'), TAB = $('#tabulky');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), low = s => String(s).toLowerCase();
+const ZAKLAD = { festival: TSQL.run(TSQL.empty(), ULOHY.FULL).db, prazdna: TSQL.empty() };
+const PH = { festival: "SELECT * FROM Zanr;", prazdna: "CREATE TABLE Zanr (\n  IdZanru INT IDENTITY(1,1) PRIMARY KEY,\n  Nazev NVARCHAR(50) NOT NULL\n);" };
+const S = { start: 'festival', text: { festival: '', prazdna: '' }, otevrene: {}, chyby: [], minule: null, klic: '', znacky: {} };
+
+// ── Editor: průhledné textové pole nad obarveným textem ──
+const SLOVO = /(--[^\n]*|\/\*[^]*?(?:\*\/|$))|('(?:[^'\n]|'')*'?)|(@{0,2}[\p{L}_][\p{L}\p{N}_]*)/gu;
+const barvy = t => { let o = '', i = 0; for (const m of t.matchAll(SLOVO)) { o += esc(t.slice(i, m.index)); i = m.index + m[0].length; const w = m[3]?.toUpperCase(), k = m[1] ? 'c' : m[2] ? 's' : w && (TSQL.KW.has(w) || TSQL.TYPES[w] || /^(GO|COUNT|SUM|AVG|MIN|MAX)$/.test(w)) ? 'k' : ''; o += k ? `<span class="${k}">${esc(m[0])}</span>` : esc(m[0]); } return o + esc(t.slice(i)); };
+function obarvi() {
+  let h = '', i = 0;
+  for (const e of S.chyby.filter(e => e.len).sort((a, b) => a.pos - b.pos)) if (e.pos >= i) { h += barvy(T.value.slice(i, e.pos)) + `<span class="zle">${esc(T.value.slice(e.pos, e.pos + e.len))}</span>`; i = e.pos + e.len; }
+  PRE.innerHTML = h + barvy(T.value.slice(i)) + '\n ';
+  const zle = new Set(S.chyby.map(e => e.line));
+  CIS.innerHTML = T.value.split('\n').map((_, n) => `<div${zle.has(n + 1) ? ' class="ch"' : ''}>${n + 1}</div>`).join('') + '<div>&nbsp;</div>';
+  posun();
+}
+const posun = () => { PRE.scrollTop = CIS.scrollTop = T.scrollTop; PRE.scrollLeft = T.scrollLeft; };
+T.addEventListener('scroll', posun);
+
+// ── Tabulky ──
+const bunka = (v, zm) => `<td class="${v === null ? 'null' : ''}${zm ? ' zm' : ''}">${v === null ? 'NULL' : esc(/^\d\d:\d\d:00$/.test(v) ? v.slice(0, 5) : v)}</td>`;
+const MAX = 100, vic = n => n > MAX ? `<p class="pozn">… a dalších ${n - MAX}</p>` : '';
+// Co se v tabulce změnilo od minula: řádky se párují podle primárního klíče, bez něj podle pořadí
+function rozdil(t, o) {
+  if (!o) return { nova: true, bunky: new Set(), pridano: 0, zmeneno: 0, smazano: 0, sloupce: 0 };
+  const id = (x, r, i) => t.pk && t.pk.cols.join() === o.pk?.cols.join() ? JSON.stringify(t.pk.cols.map(c => r[c])) : i;
+  const st = new Map(o.rows.map((r, i) => [id(o, r, i), r])), oc = new Set(o.cols.map(c => c.key)), d = { bunky: new Set(), pridano: 0, zmeneno: 0, smazano: 0 };
+  t.rows.forEach((r, i) => { const k = id(t, r, i), p = st.get(k); st.delete(k); let z = false; t.cols.forEach((c, j) => { if (!p || !oc.has(c.key) || p[c.key] !== r[c.key]) { d.bunky.add(i + ',' + j); z = true; } }); if (!p) d.pridano++; else if (z) d.zmeneno++; });
+  d.smazano = st.size;
+  d.sloupce = JSON.stringify(t.cols.map(c => [c.key, c.ty])) !== JSON.stringify(o.cols.map(c => [c.key, c.ty]));
+  return d;
+}
+const typ = c => c.ty.n + (c.ty.len ? `(${c.ty.len === Infinity ? 'MAX' : c.ty.len}${c.ty.p ? ',' + c.ty.p : ''})` : '');
+const NAPOVEDA = 'Klikni na číslo řádku a uvidíš, z čeho se složil.';
+const idRadku = (t, r, i) => t.pk ? JSON.stringify(t.pk.cols.map(c => r[c])) : i;
+// Klik na číslo řádku ve výsledku: v tabulkách se označí řádky, ze kterých vznikl, a tmavě sloupce, přes které se spojily
+function slozeni(b, V) {
+  const on = b.getAttribute('aria-pressed') !== 'true', sec = b.closest('section'), s = V[sec.dataset.v], o = s.odkud[b.dataset.rd];
+  $$('[data-rd]', VY).forEach(x => x.setAttribute('aria-pressed', on && x === b));
+  $$('[data-odkud]', VY).forEach(x => { x.textContent = NAPOVEDA; });
+  $$('.zdr', TAB).forEach(x => { x.classList.remove('zdr'); $$('.kl', x).forEach(c => c.classList.remove('kl')); });
+  TAB.classList.remove('jen'); $$('.ma', TAB).forEach(x => x.classList.remove('ma'));
+  if (!on) return;
+  const p = $('[data-odkud]', sec);
+  if (!o.length) { p.textContent = 'Tenhle řádek z žádné tabulky není.'; return; }
+  p.textContent = 'Řádek ' + (+b.dataset.rd + 1) + ' se složil z: ' + o.map(q => (q.t || q.n) + (q.radky.length ? ' (řádků: ' + q.radky.length + ')' : ' (nic do páru, proto NULL)')).join(', ') + '. Dalším kliknutím vrátíš celé tabulky.';
+  panel('tabulky');
+  for (const q of o) {
+    const t = q.t && S.r.db.tables[low(q.t)], el = t && $$('[data-t]', TAB).find(x => x.dataset.t === t.name);
+    if (!el || !q.radky.length) continue;
+    $('details', el).open = true; el.classList.add('ma');
+    const ids = new Set(q.radky.map(String)), kl = new Set(s.klice.filter(k => low(k[0]) === low(t.name)).map(k => k[1]));
+    $$('tr[data-id]', el).forEach(tr => { if (!ids.has(tr.dataset.id)) return; tr.classList.add('zdr'); t.cols.forEach((c, j) => { if (kl.has(c.key)) tr.cells[j].classList.add('kl'); }); });
+  }
+  if ($('.ma', TAB)) { TAB.classList.add('jen'); TAB.scrollTop = 0; }   // vidět jsou jen ty řádky, které se spojily
+}
+function kresli() {
+  const r = S.r, tabs = Object.values(r.db.tables), klic = JSON.stringify([r.db, r.sets.map(s => [s.cols, s.rows, s.line, s.klice])]);
+  if (klic !== S.klic) {
+    const prvni = !S.minule;
+    if (!prvni) {
+      S.znacky = {}; for (const t of tabs) S.znacky[t.name] = rozdil(t, S.minule.tables[low(t.name)]);
+      S.pryc = Object.values(S.minule.tables).filter(t => !r.db.tables[low(t.name)]).map(t => t.name);
+    }
+    const kod = low(T.value); let h = '';
+    // výsledky zvlášť pod tabulkami, s čísly řádků jako mřížka v SSMS
+    const V = r.sets.slice(-4), vy = VY.scrollTop;
+    VY.innerHTML = V.map((s, n) => `<section data-v="${n}"><b>Výsledek SELECT z řádku ${s.line}</b><span class="poc">řádků: ${s.rows.length}</span><p class="pozn" style="margin:0 0 4px" data-odkud aria-live="polite">${s.rows.length ? NAPOVEDA : ''}</p><div class="tab"><table><tr><th></th>${s.cols.map(c => `<th>${esc(c || '(bez názvu)')}</th>`).join('')}</tr>${s.rows.slice(0, MAX).map((x, i) => `<tr><td><button type="button" data-rd="${i}" aria-pressed="false" aria-label="Z čeho se složil řádek ${i + 1}">${i + 1}</button></td>${x.map(v => bunka(v)).join('')}</tr>`).join('')}</table></div>${vic(s.rows.length)}</section>`).join('');
+    VY.hidden = !V.length; VY.scrollTop = r.sets.length > (S.sety || 0) ? VY.scrollHeight : vy;
+    $$('[data-rd]', VY).forEach(b => { b.onclick = () => slozeni(b, V); });
+    (S.pryc || []).forEach(n => { h += `<section><b>${esc(n)}</b><span class="zn pryc">tabulka smazaná</span></section>`; });
+    for (const t of tabs) {
+      const d = S.znacky[t.name] || { bunky: new Set() }, zmena = d.nova || d.pridano || d.zmeneno || d.smazano || d.sloupce;
+      const vKodu = new RegExp(`(^|[^\\p{L}\\p{N}_])${low(t.name).replace(/[^\p{L}\p{N}_]/gu, '\\$&')}($|[^\\p{L}\\p{N}_])`, 'u').test(kod), open = S.otevrene[t.name] ?? (vKodu || tabs.length < 4);
+      const zn = [d.nova && 'nová tabulka', d.sloupce && 'změněné sloupce', d.pridano && 'přidáno: ' + d.pridano, d.zmeneno && 'změněno: ' + d.zmeneno].filter(Boolean).join(', ');
+      h += `<section data-t="${esc(t.name)}"${zmena ? ' data-zm' : ''}><details${open ? ' open' : ''}><summary>${esc(t.name)}<span class="poc">řádků: ${t.rows.length}</span>${t.fks.length ? `<span class="vaz">→ ${[...new Set(t.fks.map(f => esc(f.ref)))].join(', ')}</span>` : ''}${zn ? `<span class="zn">${zn}</span>` : ''}${d.smazano ? `<span class="zn pryc">smazáno: ${d.smazano}</span>` : ''}</summary><div class="tab"><table><tr>${t.cols.map(c => { const f = t.fks.find(q => q.cols.includes(c.key)); return `<th>${esc(c.name)}<small>${typ(c)}${t.pk?.cols.includes(c.key) ? ', primární klíč' : ''}${f ? `<br>cizí klíč → ${esc(f.ref)}` : ''}</small></th>`; }).join('')}</tr>${t.rows.slice(0, MAX).map((x, i) => `<tr data-id="${esc(idRadku(t, x, i))}">${t.cols.map((c, j) => bunka(x[c.key] ?? null, d.bunky.has(i + ',' + j))).join('')}</tr>`).join('')}</table></div>${vic(t.rows.length)}</details></section>`;
+    }
+    for (const [box, n] of [['views', 'Pohledy'], ['procs', 'Procedury']]) { const l = Object.values(r.db[box]); if (l.length) h += `<p class="pozn"><b>${n}:</b> ${l.map(x => esc(x.name)).join(', ')}</p>`; }
+    if (!h) h = '<p class="pozn">Zatím tu žádná tabulka není. Objeví se, jakmile dopíšeš první CREATE TABLE.</p>';
+    const y = TAB.scrollTop;
+    TAB.classList.remove('jen'); TAB.innerHTML = h + '<p class="pozn" id="ceka" hidden>Něco z kódu se ještě neprojevilo. Proč, to ukáže tlačítko Zkontrolovat.</p>';
+    TAB.scrollTop = y;
+    $$('summary', TAB).forEach(b => { b.onclick = () => { const d = b.parentNode; S.otevrene[d.parentNode.dataset.t] = !d.open; }; });
+    // změna mimo obraz: posunout k ní (jen uvnitř panelu)
+    const kam = prvni ? null : $('[data-zm]', TAB);
+    if (kam && TAB.scrollHeight > TAB.clientHeight) { const a = kam.offsetTop - TAB.offsetTop; if (a < TAB.scrollTop || a > TAB.scrollTop + TAB.clientHeight - 90) TAB.scrollTop = a - 8; }
+    S.sety = r.sets.length; S.minule = structuredClone(r.db); S.klic = klic;
+  }
+  $('#ceka').hidden = true; clearTimeout(S.cekam);
+  if (r.errs.length) S.cekam = setTimeout(() => { const c = $('#ceka'); if (c) c.hidden = false; }, 1500);
+}
+function spust() { S.r = TSQL.live(ZAKLAD[S.start], T.value); kresli(); }
+
+// ── Kontrola na tlačítko ──
+// Hláška SQL Serveru jen tam, kde je její znění ověřené v seznamu chyb od Microsoftu (105, 111, 207, 208, 2714)
+function ssms(e) {
+  const w = e.len ? T.value.substr(e.pos, e.len) : '', dml = /^(select|insert|update|delete)$/.test(e.druh);
+  if (/ukončovací apostrof/.test(e.msg)) return 'Unclosed quotation mark after the character string …';
+  if (/^(CREATE|ALTER) (VIEW|PROCEDURE) musí/.test(e.msg)) return `'${e.msg.split(' ').slice(0, 2).join(' ')}' must be the first statement in a query batch.`;
+  if (w && dml && /^Tabulka \S+ neexistuje/.test(e.msg)) return `Invalid object name '${w}'.`;
+  if (w && dml && /^Sloupec \S+ (neexistuje|v tabulce \S+ není)/.test(e.msg)) return `Invalid column name '${w}'.`;
+  if (w && /^(table|view|proc)$/.test(e.druh) && /už v databázi existuje/.test(e.msg)) return `There is already an object named '${w}' in the database.`;
+  return '';
+}
+// Co proběhne, ale skoro jistě to tak být nemá
+function pozor(r) {
+  const v = [], P = r.stmts, tabs = Object.values(r.db.tables), nove = tabs.filter(t => !ZAKLAD[S.start].tables[low(t.name)]);
+  if (r.tran) v.push('Transakce zůstala otevřená. Ukonči ji pomocí COMMIT nebo ROLLBACK.');
+  P.forEach(({ s, batch, rc }, i) => {
+    if ((s.k === 'update' || s.k === 'delete') && !s.where && rc > 1) v.push(`Řádek ${s.line}: ${s.k === 'update' ? 'UPDATE' : 'DELETE'} nemá WHERE, takže ${s.k === 'update' ? 'změnil' : 'smazal'} všechny řádky (${rc}).`);
+    const drive = P.slice(0, i).filter(x => x.batch === batch);
+    if (s.k === 'use' && drive.some(x => x.s.k === 'createDb' && low(x.s.name) === low(s.name))) v.push(`Řádek ${s.line}: mezi CREATE DATABASE a USE dej na samostatný řádek GO. SQL Server jinak databázi ještě nezná.`);
+    const a = drive.find(x => x.s.k === 'alter' && x.s.a === 'add' && x.s.cols.some(c => new RegExp(`"${c.name}"`, 'i').test(JSON.stringify(s))));
+    if (a && /^(select|insert|update|delete)$/.test(s.k)) v.push(`Řádek ${s.line}: nový sloupec z ALTER TABLE zná SQL Server až v další dávce. Dej mezi ně na samostatný řádek GO.`);
+  });
+  if (S.start === 'prazdna' && nove.length && r.db.cur === 'master') v.push('Tabulky vznikají v databázi master. U zkoušky nejdřív vytvoř vlastní: CREATE DATABASE, GO, USE.');
+  for (const t of nove) {
+    if (!t.pk) v.push(`Tabulka ${t.name} nemá primární klíč.`);
+    for (const c of t.cols) { const o = tabs.find(x => x !== t && x.pk?.cols.length === 1 && x.pk.cols[0] === c.key && c.key !== 'id'); if (o && !(t.pk?.cols.length === 1 && t.pk.cols[0] === c.key) && !t.fks.some(f => f.cols.includes(c.key))) v.push(`${t.name}.${c.name} vypadá jako cizí klíč na tabulku ${o.name}, ale chybí mu FOREIGN KEY.`); }
+  }
+  return v;
+}
+function zkontroluj() {
+  clearTimeout(S.cas); spust();
+  const r = S.r; let h = '';
+  S.chyby = r.errs; obarvi();
+  if (!T.value.trim()) h = '<div class="vys"><p>Zatím tu žádný příkaz není.</p></div>';
+  else if (r.errs.length) {
+    const E = r.errs.slice(0, 6), zapis = E.some(e => !e.druh && !ssms(e));
+    h = `<div class="vys ne"><p><b>${E.length === 1 ? 'Jedna chyba' : 'Začni první chybou, další můžou být jen kvůli ní'}</b></p>${E.map((e, i) => { const m = ssms(e); return `<button type="button" data-ch="${i}"><b>Řádek ${e.line}:</b> ${esc(e.msg)}</button>${m ? `<small>SSMS napíše: <code>${esc(m)}</code></small>` : ''}`; }).join('')}${r.errs.length > 6 ? `<p>… a dalších ${r.errs.length - 6}</p>` : ''}${zapis ? '<small>SSMS u chyb v zápisu píše jen <code>Incorrect syntax near …</code> a slovo, u kterého se zasekl. Překlep bývá v něm nebo těsně před ním.</small>' : ''}</div>`;
+  }
+  const v = T.value.trim() ? pozor(r) : [], T2 = Object.values(r.db.tables);
+  if (!h) h = '<div class="vys ok"><p><b>Bez chyb.</b> Všechny příkazy proběhly.</p></div>';
+  if (v.length) h += `<div class="vys"><p><b>Na tohle se podívej</b></p>${[...new Set(v)].slice(0, 6).map(x => `<p>${esc(x)}</p>`).join('')}</div>`;
+  KON.innerHTML = h; KON.scrollTop = 0;
+  $$('[data-ch]').forEach(b => { b.onclick = () => skok(r.errs[b.dataset.ch]); });
+  if (S.start === 'prazdna' && !r.errs.length && !r.tran && T2.some(t => t.rows.length && t.fks.some(f => low(f.ref) !== low(t.name) && r.db.tables[low(f.ref)]?.rows.length)) && parent !== window) parent.postMessage({ sbDone: 1 }, '*');
+}
+function skok(e) {
+  const rad = T.value.split('\n'), od = e.len ? e.pos : rad.slice(0, e.line - 1).join('\n').length + (e.line > 1 ? 1 : 0);
+  T.focus(); T.setSelectionRange(od, od + (e.len || rad[e.line - 1]?.length || 0));
+  T.scrollTop = Math.max(0, (e.line - 4) * parseFloat(getComputedStyle(T).lineHeight)); posun();
+}
+$('#zk').onclick = zkontroluj;
+addEventListener('keydown', e => { if (e.key === 'F5' || (e.key === 'Enter' && e.ctrlKey)) { e.preventDefault(); zkontroluj(); } });
+T.addEventListener('keydown', e => {   // nový řádek drží odsazení
+  if (e.key !== 'Enter' || e.ctrlKey || e.isComposing) return;
+  const ind = /(?:^|\n)([ \t]*)[^\n]*$/.exec(T.value.slice(0, T.selectionStart))[1];
+  if (ind) { e.preventDefault(); document.execCommand('insertText', false, '\n' + ind); }
+});
+const uloz = () => { if (parent !== window) parent.postMessage({ sbSave: JSON.stringify({ start: S.start, text: S.text }) }, '*'); };
+T.addEventListener('input', () => {
+  S.text[S.start] = T.value; S.zasah = true;
+  if (S.chyby.length) S.chyby = [];
+  KON.innerHTML = ''; obarvi();
+  clearTimeout(S.cas); S.cas = setTimeout(() => { spust(); uloz(); }, 150);
+});
+function start(k) {
+  S.start = k; S.minule = null; S.klic = ''; S.znacky = {}; S.pryc = []; S.otevrene = {}; S.chyby = []; S.sety = 0;
+  $$('[data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === k));
+  T.value = S.text[k]; T.placeholder = 'Piš sem, třeba:\n' + PH[k]; KON.innerHTML = ''; obarvi(); spust(); TAB.scrollTop = 0;
+}
+$$('[data-start]').forEach(b => { b.onclick = () => { clearTimeout(S.cas); start(b.dataset.start); uloz(); }; });
+function panel(k) { $$('[data-pan]').forEach(b => { const on = b.dataset.pan === k; b.setAttribute('aria-pressed', on); $('#' + b.dataset.pan).hidden = !on; }); }
+$$('[data-pan]').forEach(b => { b.onclick = () => panel(b.dataset.pan); });
+
+// ── Vzory: stejné jako v procvičování Databáze SQL, na jiných tabulkách ──
+$('#vzory').innerHTML = '<p class="pozn">U zkoušky vzory mít nebudeš, tak je otevři, až když nevíš.</p>' + Object.values(ULOHY.PARTS).map(p => `<h2>${p.n}</h2>${p.list.map(k => `<details name="vzor"><summary>${k.t}</summary><p style="margin:0 0 6px">${k.w}</p><div class="vzor">${k.ex.map(([a, b]) => `<code>${barvy(a) || '&nbsp;'}</code><span>${b}</span>`).join('')}</div></details>`).join('')}`).join('');
+
+panel('tabulky'); start('festival');
+// Rozepsaná práce z minula; StudyBoard ji pošle, jen když o ni stránka požádá
+addEventListener('message', e => {
+  if (e.source !== parent || parent === window || typeof e.data?.sbText !== 'string' || S.zasah) return;
+  try { const d = JSON.parse(e.data.sbText); for (const k of ['festival', 'prazdna']) if (typeof d.text?.[k] === 'string') S.text[k] = d.text[k]; start(d.start === 'prazdna' ? 'prazdna' : 'festival'); } catch (_) { /* nic uloženého */ }
+});
+if (parent !== window) parent.postMessage({ sbLoad: 1 }, '*');
+}</script></body></html>

@@ -3,12 +3,13 @@
 // (JOIN, GROUP BY, HAVING, poddotazy), pohledy, transakce a uložené procedury. Chyby hlásí česky a radí.
 //   TSQL.empty()              prázdný server
 //   TSQL.run(db, text)        → { db, sets, msgs, err, tran }; předaná db se nemění
+//   TSQL.live(db, text)       totéž pro živý editor: chybný příkaz přeskočí a chyby vrátí všechny
 //   TSQL.compare(mam, chci, { order }) → null, nebo česky první rozdíl
 //   TSQL.skeleton(text)       kostra příkazu: klíčová slova zůstanou, zbytek jsou tři tečky
 (function (root) {
 'use strict';
 class SqlErr extends Error { constructor(m, line) { super(m); this.line = line; } }
-const bad = (m, t) => { throw new SqlErr(m, t && t.line); };
+const bad = (m, t) => { const e = new SqlErr(m, t && t.line); if (t && t.len) { e.pos = t.pos; e.len = t.len; } throw e; };   // pos a len = slovo, kterého se chyba týká (v rámci dávky)
 const low = s => String(s).toLowerCase();
 const KW = new Set(('ADD ALL ALTER AND AS ASC AUTHORIZATION BEGIN BETWEEN BY CASCADE CASE CATCH CHECK COLUMN COMMIT CONSTRAINT CREATE CROSS DATABASE DECLARE DEFAULT DELETE DESC DISTINCT DROP ELSE END EXEC EXECUTE EXISTS FOREIGN FROM FULL GROUP HAVING IDENTITY IF IN INNER INSERT INTO IS JOIN KEY LEFT LIKE NOT NULL ON OR ORDER OUTER OUTPUT PRIMARY PRINT PROC PROCEDURE REFERENCES RETURN RIGHT ROLLBACK SELECT SET TABLE THEN TOP TRAN TRANSACTION TRY UNION UNIQUE UPDATE USE VALUES VIEW WHEN WHERE').split(' '));
 const SOFT = new Set(['CATCH', 'TRY', 'OUTPUT', 'CASCADE']);   // smí být i názvem
@@ -32,11 +33,12 @@ function near(word, list) {
 }
 
 // ── Rozdělení na slova ───────────────────────────────────────
-function lex(text, line0 = 1) {
+function lex(text, line0) { const at = {}; try { return lex0(text, line0, at); } catch (e) { e.pos = at.i; e.len = 1; throw e; } }
+function lex0(text, line0 = 1, at) {
   const out = []; let i = 0, line = line0;
-  const push = (t, v, x) => out.push({ t, v, up: t === 'id' && !x ? v.toUpperCase() : '', line, ...x });
+  const push = (t, v, x) => out.push({ t, v, up: t === 'id' && !x ? v.toUpperCase() : '', line, pos: at.i, ...x });
   while (i < text.length) {
-    const c = text[i];
+    const c = text[at.i = i];
     if (c === '\n') { line++; i++; continue; }
     if (/\s|\u00a0|\ufeff/.test(c)) { i++; continue; }
     if (text.startsWith('--', i)) { while (i < text.length && text[i] !== '\n') i++; continue; }
@@ -72,13 +74,14 @@ function lex(text, line0 = 1) {
     push('op', m[0]); i += m[0].length;
   }
   out.push({ t: 'end', v: 'konec', up: '', line });
+  out.forEach((t, n) => { if (t.t !== 'end') t.len = text.slice(t.pos, out[n + 1].pos ?? text.length).replace(/(--[^\n]*|\/\*[^]*?\*\/|\s)+$/, '').length; });
   return out;
 }
 
 // ── Čtení příkazů ────────────────────────────────────────────
 class Parser {
   constructor(toks) { this.k = toks; this.i = 0; }
-  get c() { return this.k[this.i]; }
+  get c() { return this.k[Math.min(this.i, this.k.length - 1)]; }
   peek(n = 1) { return this.k[Math.min(this.i + n, this.k.length - 1)]; }
   is(...w) { return w.every((x, n) => this.peek(n).up === x); }
   op(o) { return this.c.t === 'op' && this.c.v === o; }
@@ -92,6 +95,7 @@ class Parser {
       const n = near(x.up, KW);
       if (n && (n.length > 3 || x === t)) bad(`Nerozumím slovu ${x.v}. Nemá tam být ${n}?`, x);
     }
+    if (t.v === '(' && /^(COUNT|SUM|AVG|MIN|MAX)$/.test(p?.up)) bad(`Před ${p.v} chybí čárka.`, p);
     const at = t.t === 'end' ? 'Příkaz končí moc brzo' : `Chyba u ${t.t === 'str' ? `'${t.v}'` : t.v}`;
     bad(at + (want ? `: čekám ${want}.` : '.') + (t.t === 'op' && t.v === ')' && p?.v === ',' ? ' Před závorkou je čárka navíc.' : ''), t);
   }
@@ -265,7 +269,7 @@ class Parser {
       else if (this.op(')') && cols.length) break;   // SQL Server čárku za posledním sloupcem snese
       else cols.push(this.column(cons));
     } while (this.eatOp(','));
-    if (!this.op(')') && this.c.t === 'id' && this.peek().t === 'id') bad(`Před ${this.c.v} chybí čárka.`, this.c);
+    if (!this.op(')') && this.c.t === 'id' && this.peek().t === 'id' && !(this.c.line === this.k[this.i - 1].line && near(this.c.up, KW))) bad(`Před ${this.c.v} chybí čárka.`, this.c);
     this.needOp(')', 'čárku nebo závorku )');
     return { k: 'table', name, cols, cons };
   }
@@ -618,13 +622,15 @@ class Run {
     try { return this.select0(s, parent, dry); } finally { this.depth--; }
   }
   select0(s, parent, dry) {
-    const srcs = []; let rows = [[]];
+    const srcs = [], klice = []; let rows = [[]];
     for (const f of s.from) {
       const x = this.src(f, parent);
       if (srcs.some(q => q.key === x.key)) bad(`${x.name} je v dotazu dvakrát. Dej každé jinou zkratku.`, s);
       const n = srcs.length; srcs.push(x);
       if (!f.join || f.join === 'CROSS') { rows = rows.flatMap(r => x.rows.map(q => [...r, q])); continue; }
       this.check(f.on, { srcs, parent }, 'ON');
+      const sl = e => { if (!e) return; if (e.k === 'col') { const h = this.find(e, { srcs, parent }), q = srcs[h.i]; if (q?.real) klice.push([q.real, h.key]); } else if (!e.sel) kids(e).forEach(sl); };
+      sl(f.on);
       const hitR = new Set(), out = [];
       for (const r of rows) {
         let hit = false;
@@ -678,9 +684,10 @@ class Run {
       out.forEach(x => { x.o = order.map(o => o.i !== undefined ? x.r[o.i] : this.ev(o.e, x.f)); });
       out.sort((a, b) => { for (let i = 0; i < order.length; i++) { const p = a.o[i], q = b.o[i], c = p === q ? 0 : p === null ? -1 : q === null ? 1 : cmpV(p, q); if (c) return order[i].desc ? -c : c; } return 0; });
     }
-    if (s.distinct) { const seen = new Set(); out = out.filter(x => { const k = low(JSON.stringify(x.r)); return !seen.has(k) && seen.add(k); }); }
+    if (s.distinct) { const seen = new Map(); out = out.filter(x => { const k = low(JSON.stringify(x.r)), p = seen.get(k); if (p) { p.z.push(...(x.f.group || [x.f.rows])); return false; } x.z = [...(x.f.group || [x.f.rows])]; seen.set(k, x); return true; }); }
     if (s.top !== undefined) out = out.slice(0, s.top);
-    return { cols, rows: out.map(x => x.r), into: items[0]?.into ? items.map(i => i.into) : null };
+    return { cols, rows: out.map(x => x.r), into: items[0]?.into ? items.map(i => i.into) : null,
+      z: { srcs, klice, radky: out.map(x => x.z || x.f.group || [x.f.rows]) } };   // z čeho který řádek vznikl (pro živý editor)
   }
 
   // ── Zápis do tabulek ──
@@ -726,7 +733,7 @@ class Run {
         const r = this.select(s, null);
         this.rc = r.rows.length;
         if (r.into) { const l = r.rows[r.rows.length - 1]; r.into.forEach((n, i) => { if (!(n in this.v)) bad(`Proměnná ${n} není deklarovaná. Použij DECLARE.`, s); if (l) this.v[n].v = cast(l[i], this.v[n].ty); }); return; }
-        this.sets.push({ cols: r.cols.map(c => c.name), rows: r.rows }); return;
+        this.sets.push({ cols: r.cols.map(c => c.name), rows: r.rows, z: r.z }); return;
       }
       case 'createDb': if (db.dbs.some(d => low(d) === low(s.name))) bad(`Databáze ${s.name} už existuje.`); db.dbs.push(s.name); this.msgs.push(`Databáze ${s.name} vytvořena.`); return;
       case 'use': { const d = db.dbs.find(q => low(q) === low(s.name)); if (!d) bad(`Databáze ${s.name} neexistuje. Nejdřív ji vytvoř pomocí CREATE DATABASE.`); db.cur = d; this.msgs.push(`Pracuješ v databázi ${d}.`); return; }
@@ -864,17 +871,88 @@ class Run {
 }
 
 const empty = () => ({ dbs: ['master'], cur: 'master', tables: {}, views: {}, procs: {} });
+function davky(text) {
+  const parts = []; let buf = [], from = 1;
+  String(text).split('\n').forEach((l, i) => { if (/^\s*GO\s*;?\s*(--.*)?$/i.test(l)) { parts.push([buf.join('\n'), from]); buf = []; from = i + 2; } else buf.push(l); });
+  parts.push([buf.join('\n'), from]);
+  return parts;
+}
+const NEROZUMI = 'Tomuhle zápisu procvičování nerozumí. Zkus ho napsat jednodušeji.';
 function run(db0, text) {
   const r = new Run(structuredClone(db0)); let err = null;
   try {
-    const parts = []; let buf = [], from = 1;
-    String(text).split('\n').forEach((l, i) => { if (/^\s*GO\s*;?\s*(--.*)?$/i.test(l)) { parts.push([buf.join('\n'), from]); buf = []; from = i + 2; } else buf.push(l); });
-    parts.push([buf.join('\n'), from]);
     let any = false;
-    for (const [t, line] of parts) { const list = new Parser(lex(t, line)).batch(); any = any || list.length > 0; r.vars = [{}]; r.go(list); }
+    for (const [t, line] of davky(text)) { const list = new Parser(lex(t, line)).batch(); any = any || list.length > 0; r.vars = [{}]; r.go(list); }
     if (!any) bad('Zatím tu žádný příkaz není.');
-  } catch (e) { if (!(e instanceof SqlErr)) { err = { msg: 'Tomuhle zápisu procvičování nerozumí. Zkus ho napsat jednodušeji.', line: null, bug: e }; } else err = { msg: e.message, line: e.line || null }; }
+  } catch (e) { if (!(e instanceof SqlErr)) { err = { msg: NEROZUMI, line: null, bug: e }; } else err = { msg: e.message, line: e.line || null }; }
   return { db: r.db, sets: r.sets, msgs: r.msgs, err, tran: r.tran.length };
+}
+
+// ── Živý běh pro cviceni/sql-editor.html ─────────────────────
+// odkud = z kterých řádků tabulek výsledný řádek vznikl, klice = sloupce za ON
+// Celý text se spustí znovu od začátku. Rozepsaný nebo chybný příkaz se přeskočí, ostatní proběhnou.
+//   TSQL.live(db, text) → { db, sets: [{ cols, rows, line, odkud, klice }], msgs, tran, errs: [{ msg, line, pos, len, druh }], stmts: [{ s, batch, rc }] }
+const ZAC = new Set('SELECT INSERT UPDATE DELETE CREATE ALTER DROP USE BEGIN COMMIT ROLLBACK EXEC EXECUTE DECLARE SET PRINT IF RETURN'.split(' '));
+function live(db0, text) {
+  const r = new Run(structuredClone(db0)), errs = [], stmts = [], sets = [], chybi = new Set();
+  const chyba = (e, line, od, druh) => {   // od = kde v celém textu dávka začíná, druh = příkaz, který se spustil (bez něj je to chyba v zápisu)
+    if (!(e instanceof SqlErr)) return errs.push({ msg: NEROZUMI, line, bug: e });
+    // tabulka z rozbitého CREATE chybí i dalším příkazům; stačí jedna chyba, ta u ní
+    const w = new Set(e.message.toLowerCase().match(/[\p{L}_][\p{L}\p{N}_]*/gu));
+    if (/neexist|neznám|není/i.test(e.message) && [...chybi].some(n => w.has(n))) return;
+    errs.push({ msg: e.message, line: e.line || line, druh, pos: e.len ? e.pos + od : null, len: e.len });
+  };
+  const radky = [0]; for (const m of String(text).matchAll(/\n/g)) radky.push(m.index + 1);
+  davky(text).forEach(([t, from], batch) => {
+    const od = radky[from - 1] ?? 0;
+    let k; const lexErr = [];
+    while (!k) {
+      try { k = lex(t, from); } catch (e) {   // vadný konec řádku nahradí znak, na kterém se zastaví jen tenhle příkaz
+        if (!(e instanceof SqlErr) || lexErr.length > 60) { chyba(e, from, od); return; }
+        lexErr.push(e.line); chyba(e, from, od);
+        let p = e.pos; const nl = t.indexOf('\n', p);
+        t = t.slice(0, p) + '!' + (nl < 0 ? '' : t.slice(nl));
+      }
+    }
+    const p = new Parser(k); let nth = 0; r.vars = [{}];
+    const zacatek = i => { const a = k[i], b = k[i + 1]?.up; return ZAC.has(a.up) && !(a.up === 'SET' && k[i + 1]?.t !== 'var') && !((a.up === 'ALTER' || a.up === 'DROP') && (b === 'COLUMN' || b === 'CONSTRAINT')); };
+    while (p.eatOp(';'));
+    while (p.c.t !== 'end') {
+      const z = p.i, line = p.c.line; let s;
+      try {
+        s = p.stmt(nth++);
+        if (p.c.t !== 'end' && !p.op(';') && !zacatek(p.i)) p.stmt(1);   // za příkazem je něco navíc (třeba WHER), takže ho nejde brát vážně
+      } catch (e) {
+        const [a, b] = [k[z].up, k[z + 1]?.up], celek = b === 'VIEW' || /^PROC/.test(b) || a === 'IF' || (a === 'BEGIN' && !/^TRAN/.test(b)) || (b === 'OR' && a === 'CREATE');
+        let j = z + 1;
+        while (k[j].t !== 'end' && (celek || !((k[j - 1].t === 'op' && k[j - 1].v === ';') || (k[j].line > k[j - 1].line && k[j - 1].v !== '(' && zacatek(j))))) j++;
+        if (a === 'CREATE' && k[z + 2]?.t === 'id') chybi.add(low(k[z + 2].v));
+        const doRadku = k[j - 1].line;
+        if (!lexErr.some(l => l >= line && l <= doRadku)) chyba(e, line, od);
+        p.i = j; while (p.eatOp(';')); continue;
+      }
+      while (p.eatOp(';'));
+      const n = r.sets.length; let konec;
+      r.rc = 0;
+      try { konec = r.one(s); } catch (e) {
+        if (e instanceof SqlErr && !e.len) {   // chyba až při spuštění: najde se slovo, které hláška jmenuje
+          const w = (/^(?:Sloupec|Tabulka|Procedura|Proměnná|Databáze|Cizí klíč ukazuje na tabulku) ([^\s,.]+)/.exec(e.message) || /^([^\s,.]+) (?:neexistuje|už v databázi)/.exec(e.message) || [])[1];
+          const q = w && k.slice(z, p.i).find(x => low(x.v) === low(w) && x.len); if (q) { e.pos = q.pos; e.len = q.len; e.line = q.line; }
+        }
+        chyba(e, s.line, od, s.k); if (/^(table|view|proc)$/.test(s.k) && !/už v databázi/.test(e.message)) chybi.add(low(s.name));
+      }
+      r.sets.slice(n).forEach(x => {
+        const idx = x.z.srcs.map(q => new Map(q.rows.map((o, i) => [o, i])));
+        const id = x.z.srcs.map((q, i) => { const t = q.real && r.db.tables[low(q.real)]; return o => t?.pk ? JSON.stringify(t.pk.cols.map(c => o[c])) : idx[i].get(o); });
+        const odkud = x.z.radky.map(sk => x.z.srcs.map((q, i) => ({ t: q.real || null, n: q.name, radky: [...new Set(sk.filter(o => o[i]).map(o => id[i](o[i])))] })));
+        sets.push({ cols: x.cols, rows: x.rows, line: s.line, odkud, klice: x.z.klice });
+      });
+      stmts.push({ s, batch, rc: r.rc });
+      if (konec) break;
+    }
+  });
+  errs.sort((a, b) => a.line - b.line);
+  return { db: r.db, sets, msgs: r.msgs, errs, stmts, tran: r.tran.length };
 }
 
 // ── Porovnání s řešením ──────────────────────────────────────
@@ -947,6 +1025,6 @@ function skeleton(text) {
     return ind + l.trim().replace(/N?'[^']*'|@?[\p{L}_][\p{L}\p{N}_]*(\.[\p{L}_][\p{L}\p{N}_]*)?|\d+/gu, w => words.has(w.toUpperCase()) ? w : '…');
   }).join('\n');
 }
-root.TSQL = { empty, run, compare, dbDiff, setsDiff, skeleton, KW, TYPES };
+root.TSQL = { empty, run, live, compare, dbDiff, setsDiff, skeleton, KW, TYPES };
 if (typeof module !== 'undefined') module.exports = root.TSQL;
 })(typeof window !== 'undefined' ? window : globalThis);

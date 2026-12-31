@@ -6,11 +6,14 @@
 // Nové cvičení: soubor cviceni/<id>.html a řádek v LIST { id, title, kind: předmět nebo téma, task: co se má splnit }.
 //   ?theme=dark|light   barevný režim podle StudyBoardu
 //   parent.postMessage({ sbDone: 1 }, '*')   úkol je splněný; uloží se do users/{uid}.sims.{id} = { n, at }, jednou za otevření
+//   parent.postMessage({ sbSave: 'text' }, '*')   rozepsaná práce; zůstane v tomhle prohlížeči (localStorage sb_simtext_<id>)
+//   parent.postMessage({ sbLoad: 1 }, '*')   řekne si o ni, přijde zpátky jako { sbText: 'text' }
 // Dokud je LIST prázdný, sekce se neukazuje.
 (function () {
   'use strict';
   const LIST = [
     { id: 'sql', title: 'Databáze SQL', kind: 'Praktická maturita, okruh 6', task: 'Slož zkoušku nanečisto celou zpaměti' },
+    { id: 'sql-editor', title: 'SQL editor s živými tabulkami', kind: 'Praktická maturita, okruh 6', task: 'Od prázdné databáze postav dvě propojené tabulky s daty, bez chyb' },
   ];
   const OFF = 'sb_simsoff';
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -72,6 +75,15 @@
     draw(); EL?.querySelector(`[data-sim="${s.id}"]`)?.focus();
   }
   addEventListener('keydown', e => { if (OPEN && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
+  // Rozepsaná práce: cvičení v sandboxu si samo nic neuloží. Text se jen schová a vrátí, nikde se nevypisuje.
+  addEventListener('message', e => {
+    if (!OPEN || e.source !== OPEN.f.contentWindow || !e.data) return;
+    const key = 'sb_simtext_' + OPEN.s.id;
+    try {
+      if (typeof e.data.sbSave === 'string' && e.data.sbSave.length < 100000) localStorage.setItem(key, e.data.sbSave);
+      if (e.data.sbLoad === 1) e.source.postMessage({ sbText: localStorage.getItem(key) || '' }, '*');
+    } catch (_) { /* bez localStorage se práce jen neuloží */ }
+  });
   addEventListener('message', e => {
     if (!OPEN || e.source !== OPEN.f.contentWindow || e.data?.sbDone !== 1 || OPEN.hit) return;
     OPEN.hit = true;   // jednou za otevření
