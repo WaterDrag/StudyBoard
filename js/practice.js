@@ -14,6 +14,7 @@
   const LIST = [
     { id: 'sql', title: 'Databáze SQL', kind: 'Praktická maturita, okruh 6', task: 'Slož zkoušku nanečisto celou zpaměti' },
     { id: 'sql-editor', title: 'SQL editor s živými tabulkami', kind: 'Praktická maturita, okruh 6', task: 'Od prázdné databáze postav dvě propojené tabulky s daty, bez chyb' },
+    { id: 'site', title: 'Síťová topologie', kind: 'Praktická maturita, okruh 1', task: 'Ve Zkoušce postav celou síť bez ukázaného řešení' },
   ];
   const OFF = 'sb_simsoff';
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));

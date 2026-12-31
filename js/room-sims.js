@@ -59,6 +59,10 @@
     'sql-editor': {
       title: 'SQL editor s živými tabulkami', file: 'cviceni/sql-editor.html',
     },
+    site: {
+      title: 'Síťová topologie', file: 'cviceni/site.html',
+      parts: [['zaklad', 'Základ'], ['podsite', 'Podsítě'], ['vlan', 'VLAN'], ['trunk', 'Trunk'], ['router', 'Mezi VLAN'], ['staticke', 'Statické cesty'], ['dynamicke', 'OSPF a RIP'], ['stp', 'STP'], ['etherchannel', 'EtherChannel'], ['zabezpeceni', 'Zabezpečení'], ['wifi', 'Wi-Fi'], ['zkouska', 'Zkouška']],
+    },
   };
   const OWN = {};        // vlastní simulace, na které se narazilo ve značkách: id → { title, parts, own, meta }
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?(?:\|([^\]|<]{1,200}))?\]\]/gi;
