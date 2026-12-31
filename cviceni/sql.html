@@ -27,11 +27,15 @@ p{margin:0 0 12px;max-width:74ch}.uvod{font-size:17px}
 .faze button[aria-pressed=true],.b.hlavni{background:#17140c;color:#fff}
 .b:hover,.moz button:hover{box-shadow:0 0 0 2px #17140c}
 .zad{font-size:18px;background:#fff;border:2px solid #17140c;border-radius:12px;padding:12px 15px;margin:0 0 12px;max-width:none}
-.vzor{display:grid;border-radius:12px;overflow:hidden;border:2px solid #17140c;background:#fff}
-.vzor>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
-.vzor code{background:#17140c;color:#f6f1e2;padding:5px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.5 var(--mono)}
-.vzor span{padding:5px 14px;font-size:15px;border-bottom:1px solid #17140c22}
-.vzor>div:first-child>*{padding-top:12px}.vzor>div:last-child>*{padding-bottom:12px}.vzor>div:last-child span{border:0}
+/* Vzor: kód drží pohromadě. Když je místo, vysvětlení je vpravo u řádků, jinak celé pod kódem s čísly řádků */
+.vz{container-type:inline-size}
+.vzor{display:grid;grid-template-columns:minmax(0,max-content) minmax(200px,1fr);border-radius:12px;overflow:hidden;border:2px solid #17140c;background:#fff;counter-reset:r}
+.vzor>code{counter-increment:r;background:#17140c;color:#f6f1e2;padding:2px 18px 2px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.6 var(--mono)}
+.vzor>span{padding:2px 14px;font-size:15px;line-height:1.6}
+.vzor>:nth-child(-n+2){padding-top:12px}.vzor>:nth-last-child(-n+2){padding-bottom:12px}
+@container(max-width:640px){.vzor{grid-template-columns:minmax(0,1fr);padding-bottom:7px}.vzor>code{padding-block:1px}.vzor>code::before{content:counter(r);display:inline-block;width:2ch;margin-right:12px;text-align:right;color:#a9a18b}
+.vzor>span{order:1;padding-block:3px}.vzor>span:empty{display:none}.vzor>span::before{content:counter(r) ". ";font-weight:700}
+.vzor>:nth-child(n){padding-top:3px;padding-bottom:3px}.vzor>code:nth-child(n){padding-block:1px}.vzor>code:first-child{padding-top:12px}.vzor>code:nth-last-child(2){padding-bottom:12px}}
 .k{color:#7cc4ff}.s{color:#9be7b0}
 .kod{display:block;width:100%;background:#17140c;color:#f6f1e2;border:2px solid #17140c;border-radius:12px;padding:12px 14px;font:600 16px/1.6 var(--mono);margin:0}
 textarea.kod{resize:vertical;min-height:150px;caret-color:#fff;tab-size:2}
@@ -59,7 +63,7 @@ ol li{flex:0 1 28px}ol button{background:none;border:0;padding:0;width:100%;disp
 ol button::before{content:"";width:13px;height:13px;border-radius:50%;border:2px solid #17140c}
 ol .umi::before{background:#12814f}ol [aria-current]::before{background:#17140c}ol [aria-current].umi::before{background:#12814f;box-shadow:0 0 0 2px #ffdf3d,0 0 0 4px #17140c}
 .entity{display:grid;gap:4px 26px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.entity ul{margin:2px 0 6px;padding-left:20px}
-@media(max-width:600px){nav button{padding:8px 10px}.vzor>div{grid-template-columns:1fr}.vzor span:empty{display:none}.vzor span{padding-block:4px 8px}.vzor code{padding-block:7px 5px}.dole{grid-template-columns:auto 1fr}.dole ol{grid-column:1/-1;grid-row:1}.dole .b:last-child{justify-self:end}.zad{font-size:17px}}
+@media(max-width:600px){nav button{padding:8px 10px}.dole{grid-template-columns:auto 1fr}.dole ol{grid-column:1/-1;grid-row:1}.dole .b:last-child{justify-self:end}.zad{font-size:17px}}
 </style></head><body>
 <header class="band"><h1>Databáze SQL</h1><nav aria-label="Části"></nav></header>
 <main class="band" id="m"></main>
@@ -123,7 +127,7 @@ function prikazy(nahoru) {
   h += `<div class="faze" role="group" aria-label="Jak procvičovat">${FAZE.map(([a, n]) => `<button type="button" data-faze="${a}" aria-pressed="${a === f}">${n}</button>`).join('')}</div><div id="prace"></div>`;
   M.innerHTML = h + dole(P.map(x => x.t), i, j => S.umi.has(P[j].id), dal, i > 0 || fi > 0);
   const W = $('#prace');
-  if (f === 'ex') W.innerHTML = `<div class="vzor">${k.ex.map(([a, b]) => `<div><code>${barvy(a) || '&nbsp;'}</code><span>${b}</span></div>`).join('')}</div>`;
+  if (f === 'ex') W.innerHTML = `<div class="vz"><div class="vzor">${k.ex.map(([a, b]) => `<code>${barvy(a) || '&nbsp;'}</code><span>${b}</span>`).join('')}</div></div>`;
   if (f === 'fill') {
     const u = { ...k, probe: undefined, need: undefined, base: k.fbase ?? k.base, ref: k.fill.replace(/\[\[(.*?)\]\]/g, '$1') }, chci = [];
     const kod = k.fill.split(/(\[\[.*?\]\])/).map(p => { const m = /^\[\[(.*)\]\]$/.exec(p); if (!m) return barvy(p); chci.push(m[1]); return `<input aria-label="Mezera ${chci.length}" style="width:${m[1].length + 3}ch" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">`; }).join('');

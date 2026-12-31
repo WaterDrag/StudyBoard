@@ -48,9 +48,15 @@ th{background:var(--ink);color:#fff;text-align:left;vertical-align:top}th small{
 th,td{padding:4px 10px;white-space:nowrap}tr+tr td{border-top:1px solid #17140c22}td.null{color:#6b6454;font-style:italic}td.zm{background:#8df0b7}
 .pozn{margin:8px 0 0;font-size:15px}
 h2{font-size:17px;margin:14px 0 2px}
-.vzor{display:grid;border-radius:10px;overflow:hidden;border:2px solid var(--ink);margin:4px 0 10px}
-.vzor code{background:var(--ink);color:#f6f1e2;padding:7px 12px 2px;white-space:pre-wrap;overflow-wrap:anywhere;font:600 14px/1.5 var(--mono)}
-.vzor span{padding:3px 12px 6px;font-size:14.5px}.vzor span:empty{display:none}.vzor code:has(+span:empty){padding-bottom:7px}
+/* Vzor: kód drží pohromadě. Když je místo, vysvětlení je vpravo u řádků, jinak celé pod kódem s čísly řádků */
+.vz{container-type:inline-size}
+.vzor{display:grid;grid-template-columns:minmax(0,max-content) minmax(200px,1fr);border-radius:12px;overflow:hidden;border:2px solid #17140c;background:#fff;counter-reset:r}
+.vzor>code{counter-increment:r;background:#17140c;color:#f6f1e2;padding:2px 18px 2px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.6 var(--mono)}
+.vzor>span{padding:2px 14px;font-size:15px;line-height:1.6}
+.vzor>:nth-child(-n+2){padding-top:12px}.vzor>:nth-last-child(-n+2){padding-bottom:12px}
+@container(max-width:640px){.vzor{grid-template-columns:minmax(0,1fr);padding-bottom:7px}.vzor>code{padding-block:1px}.vzor>code::before{content:counter(r);display:inline-block;width:2ch;margin-right:12px;text-align:right;color:#a9a18b}
+.vzor>span{order:1;padding-block:3px}.vzor>span:empty{display:none}.vzor>span::before{content:counter(r) ". ";font-weight:700}
+.vzor>:nth-child(n){padding-top:3px;padding-bottom:3px}.vzor>code:nth-child(n){padding-block:1px}.vzor>code:first-child{padding-top:12px}.vzor>code:nth-last-child(2){padding-bottom:12px}}
 @media(max-width:760px){main,.uvnitr main{display:flex;flex-direction:column;height:auto;min-height:100vh}.ed{flex:none;height:46vh}#kon{max-height:none}.pan,#vysl{flex:none;overflow:visible;max-height:none}.ed{font-size:16px}}
 </style></head><body>
 <main>
@@ -229,7 +235,7 @@ function panel(k) { $$('[data-pan]').forEach(b => { const on = b.dataset.pan ===
 $$('[data-pan]').forEach(b => { b.onclick = () => panel(b.dataset.pan); });
 
 // ── Vzory: stejné jako v procvičování Databáze SQL, na jiných tabulkách ──
-$('#vzory').innerHTML = '<p class="pozn">U zkoušky vzory mít nebudeš, tak je otevři, až když nevíš.</p>' + Object.values(ULOHY.PARTS).map(p => `<h2>${p.n}</h2>${p.list.map(k => `<details name="vzor"><summary>${k.t}</summary><p style="margin:0 0 6px">${k.w}</p><div class="vzor">${k.ex.map(([a, b]) => `<code>${barvy(a) || '&nbsp;'}</code><span>${b}</span>`).join('')}</div></details>`).join('')}`).join('');
+$('#vzory').innerHTML = '<p class="pozn">U zkoušky vzory mít nebudeš, tak je otevři, až když nevíš.</p>' + Object.values(ULOHY.PARTS).map(p => `<h2>${p.n}</h2>${p.list.map(k => `<details name="vzor"><summary>${k.t}</summary><p style="margin:0 0 6px">${k.w}</p><div class="vz" style="margin:4px 0 12px"><div class="vzor">${k.ex.map(([a, b]) => `<code>${barvy(a) || '&nbsp;'}</code><span>${b}</span>`).join('')}</div></div></details>`).join('')}`).join('');
 
 panel('tabulky'); start('festival');
 // Rozepsaná práce z minula; StudyBoard ji pošle, jen když o ni stránka požádá
