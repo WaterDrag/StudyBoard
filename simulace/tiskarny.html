@@ -2,108 +2,26 @@
 <html lang="cs"><head><meta charset="utf-8">
 <title>Jak tisknou tiskárny</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement;if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme')}</script>
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');const B=(q.get('b')||'').split('|');['bg','bg2','bg3','line','ink','soft','acc','onacc','ne','ok'].forEach((k,i)=>{if(B[i]&&CSS.supports('color',B[i]))r.style.setProperty('--'+k,B[i])});document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17150f);--ink:light-dark(#17140c,#f6f1e2);--soft:light-dark(#5a5443,#bdb59f);--line:light-dark(#d9d3c0,#454032);--field:light-dark(#fff,#23201a);--acc:light-dark(#c4005f,#ff6fb0)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip}
-.band{padding-inline:max(16px,calc((100vw - 1240px)/2))}
-header{padding-block:18px 0}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
-h2{font-size:clamp(23px,3vw,30px);line-height:1.15;margin:0 0 14px;font-weight:800}
-h3{font-size:17px;margin:0 0 8px}
-p{margin:0 0 12px;max-width:68ch}
-button,select,input{font:inherit;color:inherit}
-button{min-height:44px;cursor:pointer}
-:focus-visible{outline:3px solid #0083c4;outline-offset:2px}
-nav{display:flex;flex-wrap:wrap;gap:4px}
-nav button{border:0;background:none;padding:8px 15px;border-radius:10px 10px 0 0;font-weight:700}
-nav button:hover{background:var(--line)}
-nav button[aria-pressed=true]{background:#ffdf3d;color:#17140c}
-#stage{background:#ffdf3d;color:#17140c;padding-block:14px 18px;color-scheme:light}
-#cols{display:grid;gap:14px 28px;align-items:start}
-canvas{display:block;width:100%}
-#ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
-#ctl button{border:2px solid #17140c;background:#fff;border-radius:10px;padding:6px 14px;font-weight:700}
-#ctl #play{background:#17140c;color:#fff;min-width:112px}
-#seek{flex:1 1 150px;height:44px;margin:0;accent-color:#c4005f}
-#txt h2{margin-bottom:8px}
-#txt p{font-size:17px;min-height:4.7em}
-ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-ol button{border:0;border-radius:8px;background:#17140c14;padding:6px 12px;text-align:left}
-ol button[aria-current=step]{background:#17140c;color:#fff;font-weight:700}
-@media(max-width:520px){#txt p{min-height:9.4em}}@media(min-width:1000px){#txt p{min-height:7.8em}#cols{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}ol{display:grid}#txt{padding-top:10px}}
-#try{display:grid;gap:22px 40px;padding-block:34px}
-@media(min-width:680px){#try{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
-fieldset{border:0;padding:0;margin:0 0 16px}legend,label.t{font-weight:700;padding:0;margin-bottom:6px;display:block}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{border:1.5px solid var(--line);background:var(--field);border-radius:9px;padding:6px 13px}
-.seg button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
-#text{width:9em;height:44px;font-size:17px;border:1.5px solid var(--line);border-radius:9px;background:var(--field);padding:0 12px}
-#note{border-radius:10px;background:light-dark(#fde8f2,#3c1c2c);padding:12px 14px;margin:0}
-#note:empty{display:none}
-#lens{border:1.5px solid var(--line);border-radius:12px;background:#fff}
-#cap{color:var(--soft);margin:10px 0 0}
-#cmp,#zk{padding-block:34px;border-top:1.5px solid var(--line)}
-table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
-th{text-align:left}th,td{padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
-td:first-child{font-weight:700}
-.stack tr.on td{color:var(--acc)}
-#zk ul{margin:0;padding-left:1.2em;max-width:75ch}#zk li{margin-bottom:9px}
-footer{padding-block:22px 40px;color:var(--soft);font-size:14px;border-top:1.5px solid var(--line)}
-footer p{max-width:none}a{color:inherit}
-@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-size:18px}.stack td:not(:first-child)::before{content:attr(data-l) ": ";font-weight:700}}
-.embed body>header{display:none}
-/* vedle poznámky je místa míň: popis kroku stojí vedle kresby už od 600 px, ať se vejde bez posouvání */
-@media(min-width:600px) and (max-width:999.9px){.embed #cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px 20px}.embed ol{display:grid}.embed #txt p{font-size:16px;min-height:9em}.embed #txt h2{font-size:22px}}
-</style></head><body>
-<header class="band"><h1>Jak tisknou tiskárny</h1><nav id="tabs" aria-label="Typ tiskárny"></nav></header>
-<section id="stage" class="band"><div id="cols">
-<div><canvas id="cv" role="img"></canvas>
-<div id="ctl"><button id="prev" aria-label="Předchozí krok">Zpět</button><button id="play">Přehrát</button><button id="next" aria-label="Další krok">Další</button><input id="seek" type="range" min="0" step="0.01" aria-label="Posun v čase"></div></div>
-<div id="txt"><h2 id="st"></h2><p id="sp"></p><ol id="steps"></ol></div>
-</div></section>
-<section id="try" class="band">
-<div><h2>Vyzkoušej si</h2><div id="opts"></div>
-<div id="textbox"><label class="t" for="text">Co vytisknout</label><input id="text" maxlength="4" value="Abc" autocomplete="off"></div>
-<p id="note" style="margin-top:16px" role="status"></p></div>
-<div><h2>Výsledek pod lupou</h2><canvas id="lens" role="img"></canvas><p id="cap"></p></div>
-</section>
-<section id="cmp" class="band"><h2>Laser na dokumenty, inkoust na fotky, jehly na průpisy</h2>
-<table class="stack"><thead><tr><th>Typ</th><th>Barvivo</th><th>Výhody</th><th>Nevýhody</th><th>Kde se používá</th></tr></thead><tbody id="tb"></tbody></table></section>
-<section id="zk" class="band"><h2>Na čem se dá u zkoušky chytit</h2><ul>
-<li><b>Úderové a neúderové.</b> Z uvedených je úderová jen jehličková. Proto jako jediná udělá kopii přes průpisový papír.</li>
-<li><b>Laser nenanáší barvu.</b> Jen odstraní náboj z míst, kam má přijít toner. Barvivo přenáší elektrostatika a do papíru ho zapeče teplo.</li>
-<li><b>Znaménko náboje se liší.</b> Tady jsou válec i toner záporné a papír přitahuje kladný válec. V některých zdrojích a strojích je polarita obrácená, princip zůstává stejný.</li>
-<li><b>„Termální inkoust“ a termotiskárna jsou dvě věci.</b> V první teplo vytvoří bublinu, která vystřelí inkoust. Ve druhé teplo barví přímo papír nebo přenáší barvu z pásky.</li>
-<li><b>CMYK, nebo RGB.</b> Tiskárna míchá barvy odčítáním světla (azurová, purpurová, žlutá a černá), monitor sčítáním (RGB).</li>
-<li><b>DPI není všechno.</b> Inkoust a laser skládají odstíny z teček (rastr), sublimační tisk umí měnit sytost každého bodu.</li></ul></section>
-<footer class="band"><p>Kresby jsou zjednodušené řezy, ne přesné výkresy. Pohyb je mnohonásobně zpomalený a kroky, které v tiskárně běží zároveň, jsou ukázané po sobě. Teploty, napětí a velikosti jsou typické hodnoty, u konkrétních modelů se liší.</p>
-<p>Zdroje: <a href="https://courses.lumenlearning.com/suny-graphicdesign/chapter/6-4-electrophotographic-process/">SUNY, elektrofotografie</a>, <a href="https://www.techradar.com/computing/printers-scanners/how-do-laser-printers-actually-work">TechRadar, laserové tiskárny</a>, <a href="https://www.imaging.org/IST/IST/Resources/Tutorials/Inkjet_Printer.aspx">IS&amp;T, inkoustový tisk</a>, <a href="https://www.news.cornell.edu/stories/1996/10/room-temperature-570-degrees-faster-it-takes-read-first-word-headline">Cornell, ohřev inkoustu</a>, <a href="https://vault.centos.org/3.5/docs/html/rhel-isa-en-3/s1-printers-types-impact.html">Red Hat, úderové tiskárny</a>, <a href="https://www.zebra.com/us/en/resource-library/faq/printing/what-is-a-thermal-printer.html">Zebra, termotisk</a>, <a href="https://www.rit.edu/ipi/dp3/digital-printing-technologies/dye-sublimation">RIT, sublimační tisk</a>, <a href="https://help.prusa3d.com/article/pla_2062">Prusa, PLA</a>, <a href="https://blog.prusa3d.com/introducing-original-prusa-sl1-open-source-sla-3d-printer-by-josef-prusa_8844/">Prusa, SL1</a>, <a href="https://formlabs.com/blog/when-to-choose-sla-vs-fdm/">Formlabs, SLA a FDM</a>.</p></footer>
-<script>{
-const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d'),W=800,H=430;
-const K='#17140c',CY='#009fdc',MA='#d6006c',YE='#f2b600',HOT='#e8381b',ST='#8b8f94',SL='#c9ccd0',DK='#4d5156',PA='#ffffff';
-const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,p)=>a+(b-a)*cl(p),sm=p=>{p=cl(p);return p*p*(3-2*p)},rnd=n=>{const s=Math.sin(n*127.1+11.7)*43758.5;return s-Math.floor(s)};
-let S=1;
-/* --- kreslicí pomůcky --- */
-const box=(x,y,w,h,f,r=0,s)=>{c.beginPath();c.roundRect(x,y,w,h,r);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=2.5;c.stroke()}};
-const cir=(x,y,r,f,s,w=2.5)=>{c.beginPath();c.arc(x,y,Math.max(0,r),0,7);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=w;c.stroke()}};
-const poly=(f,s,w,...p)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));if(f){c.closePath();c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=w;c.lineJoin=c.lineCap='round';c.stroke()}};
+#lens{display:block;width:100%;max-width:560px;border:1.5px solid #17140c;border-radius:12px;background:#fff}#res h3{font-size:17px;margin:18px 0 8px}.pole{margin-top:14px}.pole .t{display:block;font-weight:700;margin-bottom:6px}#text{width:9em}
+</style>
+</head><body><script>{
+/* Kresby mají vlastní souřadnice 800 × 430. Na úzké obrazovce je vidět jen výřez kolem části, která zrovna pracuje. */
+const CY='#009fdc',YE='#f2b600',HOT='#e8381b',SL='#c9ccd0';
+const rnd=n=>{const s=Math.sin(n*127.1+11.7)*43758.5;return s-Math.floor(s)};
+const TXT={t:'Abc'};
+let V=[0,0,800,430];
+const lab=(t,x,y,tx,ty)=>{const fs=Math.max(17,13/S);c.font='700 '+fs+'px '+FONT;const w=c.measureText(t).width+fs*.9,h=fs*1.6;x=cl(x,V[0]+w/2+4,V[2]-w/2-4);y=cl(y,V[1]+h/2+3,V[3]-h/2-3);poly(0,K,2.5,[x,y],[tx,ty]);cir(tx,ty,5,K);box(x-w/2,y-h/2,w,h,'#fff',h/2.6,K);txt(t,x,y,17)};
 const roll=(x,y,r,f,a)=>{cir(x,y,r,f,K);cir(x,y,r*.28,K);poly(0,K,2.5,[x+Math.cos(a)*r*.45,y+Math.sin(a)*r*.45],[x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8])};
 const sign=(x,y,t,f)=>{cir(x,y,8,f);c.fillStyle='#fff';c.fillRect(x-4.5,y-1.2,9,2.4);if(t=='+')c.fillRect(x-1.2,y-4.5,2.4,9)};
-const arrow=(x,y,x2,y2,f=K)=>{const a=Math.atan2(y2-y,x2-x);poly(0,f,4,[x,y],[x2-6*Math.cos(a),y2-6*Math.sin(a)]);poly(f,0,0,[x2+4*Math.cos(a),y2+4*Math.sin(a)],[x2-12*Math.cos(a-.5),y2-12*Math.sin(a-.5)],[x2-12*Math.cos(a+.5),y2-12*Math.sin(a+.5)])};
-const lab=(t,x,y,tx,ty)=>{const fs=Math.max(16,13/S);c.font='700 '+fs+'px "Avenir Next","Segoe UI",system-ui,sans-serif';const w=c.measureText(t).width+fs*.9,h=fs*1.6;x=cl(x,w/2+4,W-w/2-4);y=cl(y,h/2+3,H-h/2-3);poly(0,K,2,[x,y],[tx,ty]);cir(tx,ty,4.5,K);box(x-w/2,y-h/2,w,h,'#fff',h/2.6,K);c.fillStyle=K;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+1)};
 /* text -> mřížka bodů */
 const mask=(t,rows)=>{const o=document.createElement('canvas'),f=rows*1.22,x=o.getContext('2d',{willReadFrequently:true}),ft='700 '+f+'px "Arial",sans-serif';x.font=ft;const w=Math.ceil(x.measureText(t||' ').width)+2;o.width=w;o.height=rows;x.font=ft;x.textBaseline='alphabetic';x.fillText(t,1,rows*.88);const d=x.getImageData(0,0,w,rows).data;return{w,h:rows,on:(i,j)=>i>=0&&j>=0&&i<w&&j<rows&&d[(j*w+i)*4+3]>110}};
 const BITS=[1,1,0,0,1],BW=8; // obraz na válci: pět bodů, každý má 8° obvodu
-const st={k:'laserova',o:{},text:'Abc'};
-const opt=k=>st.o[st.k+k];
-
 /* ================= JEHLIČKOVÁ ================= */
 function jehly(i,p){
- if(i==4){const n=+opt('n'),m=mask(st.text||'A',n),sz=Math.min(210/n,560/m.w),x0=130,y0=95,col=p*(m.w+3),hx=x0+col*sz;
-  box(80,50,660,330,PA,4,K);for(let j=0;j<14;j++){cir(95,68+j*23,4.5,'#ffdf3d');cir(725,68+j*23,4.5,'#ffdf3d')}
+ if(i==4){const n=+opt('n'),m=mask(TXT.t||'A',n),sz=Math.min(210/n,560/m.w),x0=130,y0=95,col=p*(m.w+3),hx=x0+col*sz;
+  box(80,50,660,330,PA,4,K);for(let j=0;j<14;j++){cir(95,68+j*23,4.5,'#c9ccd0');cir(725,68+j*23,4.5,'#c9ccd0')}
   for(let a=0;a<col&&a<m.w;a++)for(let b=0;b<n;b++)if(m.on(a,b)&&!(opt('f')=='pin'&&b==(n>>1)))cir(x0+a*sz,y0+b*sz,sz*(n==9?.5:.68),opt('f')=='dry'?'#17140c38':K);
   box(hx-13,y0-22,50,n*sz+34,DK,8,K);for(let b=0;b<n;b++){const hit=col%1<.45&&m.on(Math.floor(col),b);cir(hx,y0+b*sz,Math.min(5,sz*.4),opt('f')=='pin'&&b==(n>>1)?HOT:hit?'#fff':ST)}
   arrow(hx+55,y0+n*sz/2,hx+100,y0+n*sz/2);return}
@@ -127,7 +45,7 @@ function jehly(i,p){
 /* ================= INKOUSTOVÁ ================= */
 function inkoust(i,p){
  const pz=opt('v')=='piezo',clog=opt('f')=='clog';
- if(i==5){const m=mask(st.text||'A',24),sz=Math.min(9,500/m.w),x0=140,y0=120,rows=4,t=p*rows*.999,r=Math.floor(t),q=t-r,X=r%2?1-q:q,hx=x0-20+X*(m.w*sz+40);
+ if(i==5){const m=mask(TXT.t||'A',24),sz=Math.min(9,500/m.w),x0=140,y0=120,rows=4,t=p*rows*.999,r=Math.floor(t),q=t-r,X=r%2?1-q:q,hx=x0-20+X*(m.w*sz+40);
   box(80,95,640,310,PA,4,K);
   for(let b=0;b<24;b++){const br=Math.floor(b/6);if(clog&&b%6==3)continue;for(let a=0;a<m.w;a++)if(m.on(a,b)&&(br<r||(br==r&&(r%2?x0+a*sz>hx:x0+a*sz<hx))||p>=1))cir(x0+a*sz+rnd(a+b*99)*2,y0+b*sz,sz*.52,[CY,MA,a%4<2?CY:MA][Math.floor(rnd(a*3+b*7)*3)])}
   box(60,34,680,12,ST,6,K);const hy=y0+Math.min(r,3)*6*sz;
@@ -201,8 +119,8 @@ function laser(i,p){
   const fused=x>fx&&f!='fuse';if(fused)box(x-2.6,py-5,5.2,4,K);else{cir(x,py-6,3.4,K);if(rnd(o+4)<.7)cir(x+1,py-11,2.8,K);if(f=='fuse'&&x>fx+14)cir(x+rnd(o)*16,py-14-rnd(o+2)*16,2.4,K)}}
  arrow(660,py+34,722,py+34);
  if(lit)cir(lp[0],lp[1],5,'#fff',MA,3);
- if(i==1&&L>69&&f!='laser'&&f!='charge')lab('Místo bez náboje',90,360,...pt(Math.max(65.5,L-BW),R-4));
- if(i==3&&lead>14)lab('Papír',690,250,Math.min(lead-6,600),py);
+ if(i==1&&L>69&&f!='laser'&&f!='charge')lab('Místo bez náboje',215,106,...pt(Math.max(65.5,L-BW),R-4));
+ if(i==3&&lead>14)lab('Papír',475,395,Math.min(lead-6,600),py);
 }
 /* ================= TERMÁLNÍ ================= */
 const TB=[1,1,1,0,0,1,1,0,1,0,1,1,1,0,1,1];
@@ -274,82 +192,80 @@ function tri(i,p){
  box(X-ww,vy+20,ww*2,12,li?'#d9c6ff':'#5a5a66');box(230,vy+80,320,26,li?'#8a4dff':DK,4,K);
  if(li){box(X-ww,vy+32,ww*2,48,'#cdb3ff')}
 }
-/* ================= DATA ================= */
-const none=['','Vše funguje'];
-const P={
-jehlickova:{n:'Jehličková',f:jehly,opts:[['n','Počet jehel v hlavě',[['9','9 jehel'],['24','24 jehel']]],['f','Závada',[none,['pin','Nefunkční jehla'],['dry','Vyschlá páska']]]],
- steps:()=>[
- ['Jehla čeká','V tiskové hlavě je pod sebou 9 nebo 24 tenkých ocelových jehel a každá má vlastní elektromagnet. Pružina drží jehlu zasunutou. Mezi hlavou a papírem je páska napuštěná barvou.',3,[['Elektromagnet',170,50,170,130],['Jehla',375,320,375,216],['Barvicí páska',470,390,530,340]]],
- ['Cívkou projde proud','Řídicí elektronika pustí proud do cívky té jehly, která má udělat tečku. Magnetické pole začne přitahovat kotvu a stlačuje pružinu.',3,[['Kotva',90,375,115+20,236],['Pružina',300,50,230,206]]],
- ['Úder přes pásku','Jehla vyletí, narazí do pásky a přitlačí ji na papír opřený o válec. Na papíře zůstane tečka. Úder projde i průpisovým papírem na druhý list.',4,[['Válec',655,60,655,140],['Papír a kopie pod ním',600,392,552,350]]],
- ['Návrat','Proud se vypne, pole zmizí a pružina vrátí jehlu zpět. Páska se mezitím kousek posune, aby další úder trafil čerstvou barvu.',3,[['Tečka',470,120,538,212],['Pružina',300,50,230,206]]],
- ['Znak po sloupcích','Hlava jede vodorovně a v každém sloupci udeří jen ty jehly, které jsou potřeba. Takhle vznikne písmeno z teček. Po dokončení řádku válec posune papír.',7,[]]],
- note:{pin:'Jehla se nevysune, takže jí odpovídající řádek teček chybí v celém textu. Výsledkem je tenká vodorovná bílá čára.',dry:'Tisk je bledý, ale jehly dál tlučou. Průpisová kopie proto může být čitelnější než originál.'},
- cap:()=>`Znak se skládá z ${opt('n')} řad teček. ${opt('n')=='9'?'Zkus 24 jehel, hrany se vyhladí.':'Víc jehel znamená jemnější písmo.'}`},
-inkoustova:{n:'Inkoustová',f:inkoust,opts:[['v','Jak se kapka vystřelí',[['termo','Teplem (bublina)'],['piezo','Piezo krystalem']]],['f','Závada',[none,['clog','Ucpané trysky']]]],
- steps:()=>{const z=opt('v')=='piezo';return[
- ['Komůrka je plná','Tisková hlava má mnoho mikroskopických trysek, tady je řez jednou z nich. Inkoust přiteče z cartridge a v trysce ho drží povrchové napětí, takže sám nevyteče. Ústí trysky má průměr jen kolem 10 µm.',3,[['Cartridge',590,250,590,190],['Tryska',160,330,290,278]]],
- z?['Krystal nasaje inkoust','Piezoelektrický krystal po přivedení napětí změní tvar. V tomto kroku membránu nadzvedne a komůrka si nasaje trochu inkoustu navíc.',3,[['Piezo krystal',150,28,240,74],['Napětí',430,28,325,48]]]:['Tělísko se rozpálí','Maličkým topným tělískem projde zhruba na 1 µs proud. Tenká vrstva inkoustu u něj se ohřeje až asi na 300 °C, tedy vysoko nad bod varu.',3,[['Topné tělísko',300,28,300,74]]],
- z?['Krystal zatlačí','Napětí se změní, krystal se prohne dolů a zmenší objem komůrky. Tlak vytlačuje inkoust ven tryskou. Nic se přitom nevaří.',3,[['Prohnutá membrána',160,28,262,104]]]:['Vznikne bublina','Inkoust u tělíska se téměř výbušně změní v páru. Bublina prudce roste, stlačí zbytek inkoustu a ten se začne tlačit ven tryskou.',3,[['Bublina páry',150,200,260,130]]],
- ['Kapka letí na papír','Z trysky se odtrhne kapka o objemu zhruba 1 až 5 pikolitrů. Letí rychlostí 5 až 10 m/s na papír vzdálený asi milimetr.',4,[['Kapka',160,330,290,350],['Papír',620,350,620,394]]],
- [z?'Komůrka se doplní':'Bublina zmizí',(z?'Krystal se vrátí do původního tvaru':'Tělísko i pára vychladnou a bublina se zhroutí')+'. Povrchové napětí natáhne z cartridge nový inkoust a tryska je připravená na další kapku.',3,[['Nový inkoust',590,250,460,117]]],
- ['Obraz z barevných teček','Hlava jezdí ze strany na stranu a papír se po pruzích posouvá. Barvy vznikají z teček azurové, purpurové, žluté a černé (CMYK). Oko je z dálky spojí do jednoho odstínu.',8,[]]]},
- note:{clog:'Zaschlý inkoust tryskou neprojde, v obraze chybí celé vodorovné proužky. Pomáhá čisticí cyklus. Stává se to hlavně, když tiskárna dlouho stojí.'},
- cap:()=>'Zblízka jsou vidět jednotlivé azurové a purpurové tečky, z dálky oko vidí fialovou.'},
-laserova:{n:'Laserová',f:laser,opts:[['f','Závada',[none,['charge','Válec se nenabije'],['laser','Laser nesvítí'],['fuse','Studená pec'],['clean','Nečistí se válec']]]],
- steps:()=>[
- ['Nabití válce','Nabíjecí válec dá povrchu světlocitlivého válce rovnoměrný záporný náboj, řádově stovky voltů (třeba −900 V). Ve tmě si válec náboj udrží.',4,[['Nabíjecí válec',640,40,474,113],['Světlocitlivý válec',590,370,420,240]]],
- ['Osvit laserem','Laser se přes otáčivé zrcadlo rozmítá po řádcích. Kde má být černá, tam svítí. Osvícené místo začne vést a jeho náboj zmizí. Vznikne neviditelný (latentní) obraz z míst bez náboje.',5,[['Laser a zrcadlo',430,30,262,49]]],
- ['Vyvolání tonerem','Toner je jemný prášek z pryskyřice a barviva, taky záporně nabitý. Nabitá místa válce ho odpuzují, na osvícená se přichytí. Z neviditelného obrazu je viditelný.',5,[['Toner',90,90,170,180],['Vývojový válec',170,350,281,224]]],
- ['Přenos na papír','Pod papírem je přenosový válec s kladným nábojem. Ten je silnější než přitažlivost světlocitlivého válce a stáhne toner na papír.',5,[['Přenosový válec (+)',230,395,392,330]]],
- ['Zapečení','Na papíře zatím leží jen volný prášek. Horký válec s teplotou kolem 200 °C ho roztaví a přítlačný válec zalisuje do vláken. Proto jde papír z tiskárny teplý.',5,[['Horký válec',690,190,545,272],['Přítlačný válec',640,405,542,336]]],
- ['Čištění','Stěrka seškrábne zbylý toner a světlo smaže zbytky náboje. Válec je prázdný a může se nabít na další otáčku. Ve skutečnosti běží všech šest kroků najednou.',5,[['Stěrka',690,150,512,195],['Mazací lampa',640,50,499,143]]]],
- note:{charge:'Bez náboje nemá toner co odpuzovat a chytí se všude. Vyjede černá stránka.',laser:'Válec zůstane celý nabitý, toner se nikde nechytí a vyjede prázdný papír.',fuse:'Obraz vypadá v pořádku, ale toner jen leží na papíře. Stačí přejet prstem a rozmaže se.',clean:'Zbytky toneru se při další otáčce obtisknou znovu, na papíře je „duch“ předchozího obrazu.'},
- cap:()=>'Ostré hrany bez rozpíjení, protože toner je suchý. Barevná laserovka opakuje postup čtyřikrát, pro C, M, Y a K.'},
-termalni:{n:'Termální',f:termo,opts:[['v','Druh termotisku',[['direct','Přímý'],['trans','Termotransfer'],['sub','Sublimační']]],['f','Závada',[none,['dead','Spálený bod hlavy'],['sun','Horko a slunce']]]],
- steps:()=>{const v=opt('v');return v=='direct'?[
- ['Papír pod hlavou','Papír má na povrchu vrstvu citlivou na teplo. Válec ho přitiskne k tiskové hlavě, ve které je řada drobných topných bodů. Žádný inkoust ani toner tu není.',3,[['Tisková hlava',180,120,345,190],['Citlivá vrstva',160,250,200,302]]],
- ['Ohřev bodu','Elektronika zahřeje jen ty body, pod kterými má být černá. Ostatní zůstanou chladné.',3,[['Topný bod',560,220,412,294]]],
- ['Vrstva zčerná','Teplo spustí v citlivé vrstvě chemickou reakci a místo pod bodem ztmavne. Barva tedy byla v papíře celou dobu.',3,[['Tmavý bod',560,220,406,302]]],
- ['Řádek po řádku','Válec posouvá papír a hlava tiskne vždy celý řádek naráz. Sama se nehýbe, proto je tiskárna tichá, rychlá a jednoduchá.',6,[['Válec posouvá papír',190,390,360,370]]],
- ['Účtenka časem zmizí','Vrstva zůstává citlivá i po tisku. Teplem a světlem papír tmavne, písmo bledne a kontrast mizí. Důležitou účtenku si proto vyfoť nebo okopíruj.',4,[['Tmavnoucí papír',180,240,240,303]]]]
- :v=='trans'?[
- ['Páska a papír','Mezi hlavou a obyčejným papírem nebo štítkem je páska potažená voskem nebo pryskyřicí. Válec je přitiskne k sobě.',3,[['Páska s barvou',330,50,205,90],['Použitá páska',690,215,612,130]]],
- ['Barva se roztaví','Topný bod se zahřeje a barevná vrstva na pásce pod ním změkne.',3,[['Topný bod',570,230,412,288]]],
- ['Přilnutí a oddělení','Roztavený vosk přilne k papíru. Páska se odtrhne a barva na papíře zůstane.',3,[['Barva na papíře',220,380,404,300]]],
- ['Řádek po řádku','Papír a páska se posouvají společně. Tisk drží mnohem déle než přímý termotisk, hodí se na štítky do skladu. Na použité pásce ale zůstává otisk toho, co se tisklo.',6,[['Použitá páska',690,215,612,130]]]]
+/* ================= KROKY =================
+   [nadpis, popis, délka, popisky, výřez na mobilu [zleva, šířka]] */
+const KR={
+jehlickova:()=>[
+ ['Jehla čeká','V hlavě je řada tenkých jehel. Každá má cívku, která ji umí vystřelit, a pružinu, která ji drží zasunutou.',.1,[['Cívka',170,50,170,130],['Jehla',400,320,400,216],['Páska s barvou',560,400,531,340]],[50,620]],
+ ['Cívka zapne','Cívkou projde proud a vznikne magnet. Ten táhne jehlu dopředu a stlačuje pružinu.',3,[['Magnetické pole',120,375,172,226],['Pružina',330,50,230,206]],[40,480]],
+ ['Úder','Jehla vyletí a přitiskne pásku na papír. Zůstane tečka. Úder projde i na druhý list pod ním, tak vznikne průpis.',4,[['Papír a kopie',650,392,554,350]],[330,480]],
+ ['Návrat','Proud se vypne a pružina jehlu vrátí. Páska se posune, aby byla pro další úder čerstvá barva.',3,[['Tečka',450,120,538,212]],[230,480]],
+ ['Písmeno z teček','Hlava jede po řádku a v každém sloupci udeří jen ty jehly, které jsou potřeba.',7,[],[50,700]]],
+inkoustova:()=>{const z=opt('v')==='piezo';return[
+ ['Komůrka je plná','Tohle je řez jednou tryskou, je tenčí než vlas. Inkoust z ní sám nevyteče, drží ho povrchové napětí.',.1,[['Zásobník',590,250,590,190],['Tryska',160,330,290,278]],[100,610]],
+ z?['Krystal nasaje','Nad komůrkou je krystal, který se po zapnutí napětí prohne. Teď nahoru, a komůrka nasaje trochu inkoustu.',3,[['Krystal',150,28,240,74]],[100,610]]:['Tělísko se rozpálí','Maličké topné tělísko nad inkoustem se na okamžik rozžhaví, asi na 300 °C.',3,[['Topné tělísko',300,28,300,74]],[100,610]],
+ z?['Krystal zatlačí','Prohne se dolů a vytlačí inkoust tryskou ven. Nic se nevaří.',3,[['Krystal',160,28,262,104]],[100,610]]:['Bublina zatlačí','Inkoust u tělíska se změní v páru. Bublina roste a tlačí zbytek inkoustu ven tryskou.',3,[['Bublina páry',150,200,262,118,.6]],[100,610]],
+ ['Kapka letí','Odtrhne se kapka a dopadne na papír. Je tak malá, že by jich do čajové lžičky byla víc než miliarda.',4,[['Kapka',160,330,290,p=>mix(300,383,p*1.25)]],[100,610]],
+ [z?'Komůrka se doplní':'Bublina zmizí',(z?'Krystal se narovná':'Tělísko vychladne, bublina zmizí')+' a komůrka si natáhne nový inkoust ze zásobníku.',3,[['Nový inkoust',590,250,460,117]],[100,610]],
+ ['Obraz z teček','Hlava jezdí sem a tam a papír se posouvá. Ze čtyř barev (CMYK) vznikají tečky, které oko zdálky spojí.',8,[],[50,700]]]},
+laserova:()=>[
+ ['Nabití válce','Nabíjecí váleček dá velkému válci záporný náboj. Ten se drží na celém povrchu, dokud na něj nedopadne světlo.',4,[['Nabíjecí váleček',640,40,474,113],['Světlocitlivý válec',250,392,350,265]],[250,480]],
+ ['Laser kreslí','Laser svítí jen tam, kde má být černá. Osvícené místo ztratí náboj. Vznikne obraz, který ještě není vidět.',5,[['Laser',430,30,262,49]],[130,480]],
+ ['Toner se chytí','Toner je barevný prášek, taky záporný. Nabitá místa ho odpuzují, a tak zůstane jen tam, kde svítil laser.',5,[['Toner',170,95,170,180]],[90,500]],
+ ['Přenos na papír','Pod papírem je kladně nabitý válec. Přitáhne toner z velkého válce na papír.',5,[['Kladný válec',230,395,392,330]],[200,560]],
+ ['Zapečení','Prášek zatím na papíře jen leží. Horký válec ho při asi 200 °C roztaví a druhý ho přitiskne.',5,[['Horký válec',690,190,545,272],['Přítlačný válec',640,405,542,336]],[300,480]],
+ ['Čištění','Stěrka seškrábne zbylý toner a lampa smaže zbytek náboje. Válec je připravený na další otáčku.',5,[['Stěrka',690,150,512,195],['Mazací lampa',640,50,499,143]],[300,480]]],
+termalni:()=>{const v=opt('v');return v==='direct'?[
+ ['Papír pod hlavou','Žádná barva v tiskárně není. Papír má na sobě vrstvu, která ztmavne teplem, a válec ho tiskne k hlavě.',3,[['Tisková hlava',180,120,345,190],['Citlivá vrstva',190,250,230,302]],[130,540]],
+ ['Bod se zahřeje','V hlavě je řada drobných bodů. Zahřejí se jen ty, pod kterými má být černá.',3,[['Topný bod',560,220,412,294]],[130,540]],
+ ['Papír ztmavne','Teplo spustí ve vrstvě chemickou reakci a místo zčerná. Barva byla v papíře celou dobu.',3,[['Tmavý bod',560,220,407,304,.6]],[130,540]],
+ ['Řádek po řádku','Hlava stojí a papír pod ní jede. Celý řádek se tiskne naráz, proto je tisk tichý a rychlý.',6,[['Válec posouvá papír',220,390,365,370]],[180,560]],
+ ['Účtenka časem zmizí','Papír zůstává citlivý. Teplem a světlem tmavne a písmo se ztrácí. Důležitou účtenku si vyfoť.',4,[['Tmavnoucí papír',200,240,240,303]],[180,560]]]
+ :v==='trans'?[
+ ['Páska a papír','Papír je obyčejný. Barva je na pásce, která běží mezi ním a hlavou.',3,[['Páska s barvou',330,50,205,90]],[130,540]],
+ ['Barva se roztaví','Bod v hlavě se zahřeje a barva na pásce pod ním změkne.',3,[['Topný bod',570,230,412,288]],[130,540]],
+ ['Barva se přilepí','Roztavená barva se přilepí na papír. Páska se odtrhne a barva na papíře zůstane.',3,[['Barva na papíře',220,380,407,297,.6]],[130,540]],
+ ['Řádek po řádku','Papír i páska jedou spolu. Na použité pásce chybí barva přesně tam, kde se tisklo. Tisk drží mnohem déle než na účtence.',6,[['Použitá páska',690,215,612,130]],[180,560]]]
  :[
- ['Páska s barvivy','Páska má za sebou žluté, purpurové a azurové pole a nakonec průhlednou ochrannou vrstvu. Hlava ji přitiskne na speciální papír a zahřeje se.',3,[['Pole pásky',240,62,100,38],['Speciální papír',160,390,200,308]]],
- ['Žlutý průchod','Teplo uvolní barvivo a to pronikne (difunduje) do vrstvy papíru. Čím vyšší teplota, tím víc barviva a sytější bod. Hlava umí 256 úrovní.',4,[['Žlutá',190,215,250,265]]],
- ['Purpurový průchod','Papír se vrátí na začátek a jede znovu, tentokrát pod purpurovým polem. Musí sedět přesně na předchozí barvu.',4,[['Purpurová',190,215,250,265]]],
- ['Azurový průchod','Třetí průchod doplní azurovou. Barvy se v papíře prolnou a vznikne plynulý odstín bez rastru, podobně jako u klasické fotky.',4,[['Azurová',190,215,250,265]]],
- ['Ochranná vrstva','Poslední pole přenese průhledný film. Chrání fotku před vlhkostí a vzduchem.',4,[['Průhledný film',190,215,250,265]]]]},
- note:{dead:'Bod hlavy nehřeje a v daném místě se netiskne nic. Protože hlava stojí a papír jede, vznikne svislá bílá čára po celé délce.',sun:()=>opt('v')=='direct'?'Celý papír ztmavne, protože citlivá vrstva reaguje na jakékoli teplo.':'Tady se nic nestane. Papír sám na teplo nereaguje, citlivý je jen papír pro přímý termotisk.'},
- cap:()=>opt('v')=='sub'?'Plynulé přechody bez viditelných teček.':'Obraz z hranatých bodů, velikost určuje hustota topných bodů v hlavě.'},
-'3d':{n:'3D tisk',f:tri,opts:[['v','Technologie',[['fdm','FDM (struna)'],['sla','SLA/MSLA (pryskyřice)']]],['l','Výška vrstvy',[['a','Jemná'],['b','Střední'],['c','Hrubá']]],['f','Závada',[none,['bad','']]]],
- steps:()=>opt('v')=='fdm'?[
- ['Slicer rozřeže model','Model (třeba STL nebo 3MF) rozdělí program zvaný slicer na vodorovné vrstvy. Výsledkem je G-code, tedy seznam pohybů a teplot pro tiskárnu.',5,[['Model',120,45,200,130],['Vrstvy',690,45,590,160]]],
- ['Nahřátí','Tryska se u materiálu PLA ohřeje asi na 215 °C, podložka na 60 °C. Teplá podložka pomáhá, aby se první vrstva neodlepila.',3,[['Tryska',560,220,402,282],['Vyhřívaná podložka',250,330,250,362],['Struna (filament)',240,150,120,110]]],
- ['První vrstva','Motorek tlačí strunu do trysky, plast se roztaví a tryska ho pokládá na podložku. Na první vrstvě stojí celý výtisk, proto se jí věnuje nejvíc péče.',4,[['První vrstva',600,310,430,354]]],
- ['Vrstva po vrstvě','Tryska obkreslí tvar vrstvy, posune se výš a pokračuje. Nový plast se nataví na předchozí vrstvu. Části, které by visely ve vzduchu, potřebují podpěry.',9,[]],
- ['Chladnutí','Po vychladnutí se výtisk sundá z podložky a odstraní se podpěry. Mezi vrstvami je nejslabší, na to se myslí už při natočení modelu.',3,[['Viditelné vrstvy',200,240,352,270]]]]
+ ['Páska s barvami','Na pásce jsou za sebou žluté, purpurové a azurové pole a nakonec průhledná ochrana. Hlava se zahřívá.',3,[['Pole pásky',240,62,100,38]],[10,660]],
+ ['Žlutá','Teplo uvolní barvivo a to se vsákne do papíru. Čím větší teplo, tím sytější bod.',4,[['Žlutá',190,215,250,265]],[130,560]],
+ ['Purpurová','Papír se vrátí na začátek a jede znovu, teď pod purpurovou. Musí sedět přesně na žlutou.',4,[['Purpurová',190,215,250,265]],[130,560]],
+ ['Azurová','Třetí průchod přidá azurovou. Barvy se v papíře smíchají a odstíny jsou plynulé jako na fotce.',4,[['Azurová',190,215,250,265]],[130,560]],
+ ['Ochranná vrstva','Nakonec se přenese průhledný film. Chrání fotku před vodou a vzduchem.',4,[['Průhledný film',190,215,250,265]],[130,560]]]},
+'3d':()=>opt('v')==='fdm'?[
+ ['Model se rozřeže','Program zvaný slicer rozdělí model na vodorovné vrstvy a připraví z nich pohyby tiskárny.',5,[['Model',120,45,200,130],['Vrstvy',690,190,600,300,.12]],[110,570]],
+ ['Zahřátí','Tryska se rozehřeje, pro plast PLA asi na 215 °C. Teplá je i podložka, aby se výtisk neodlepil.',3,[['Tryska',560,220,402,282],['Podložka',250,330,250,362],['Struna',240,150,120,110]],[80,600]],
+ ['První vrstva','Motorek tlačí strunu do trysky, plast se roztaví a tryska ho pokládá na podložku.',4,[['První vrstva',240,300,340,354,.35]],[80,600]],
+ ['Vrstva po vrstvě','Po každé vrstvě tryska popojede výš. Nový plast se spojí s vrstvou pod ním.',9,[],[80,600]],
+ ['Hotovo','Výtisk vychladne a sundá se. Mezi vrstvami je nejslabší, tam se nejsnáz zlomí.',3,[['Vrstvy',200,240,352,270]],[80,600]]]
  :[
- ['Slicer rozřeže model','I tady program rozdělí model na vrstvy. Každá vrstva je tentokrát černobílý obrázek, který určí, kde se bude svítit.',5,[['Model',120,45,200,130],['Vrstvy',690,45,590,160]]],
- ['Platforma se ponoří','Ve vaničce s průhledným dnem je tekutá pryskyřice, která tvrdne UV světlem. Platforma sjede tak nízko, že pod ní zbude jen tenká vrstvička.',4,[['Platforma',620,170,480,235],['Tekutá pryskyřice',150,220,215,275]]],
- ['Osvit celé vrstvy','UV světlo projde displejem (maskou) jen tam, kde má být materiál. Pryskyřice v těch místech ztuhne, celá vrstva naráz.',4,[['Displej jako maska',660,300,540,326],['UV světlo',150,370,240,392]]],
- ['Odlepit a znovu','Vrstva se odlepí ode dna, podteče pod ni čerstvá pryskyřice a svítí se znovu. Výtisk roste hlavou dolů a vytahuje se z vaničky.',9,[]],
- ['Mytí a dotvrzení','Výtisk se omyje od tekuté pryskyřice v izopropylalkoholu a dotvrdí pod UV světlem. Neztuhlá pryskyřice dráždí kůži, pracuje se v rukavicích.',5,[['Izopropylalkohol',245,55,245,135],['UV komora',565,55,565,130]]]],
- fl:()=>opt('v')=='fdm'?'Zkroucené rohy':'Krátký osvit',
- note:{bad:()=>opt('v')=='fdm'?'Plast se při chladnutí smršťuje. Když první vrstva špatně drží nebo je podložka studená, rohy se zvednou.':'Vrstvy nestihnou ztuhnout, nespojí se s předchozími a zůstanou ležet na dně vaničky.'},
- cap:()=>'Hrubší vrstva znamená rychlejší tisk, ale na šikmých plochách jsou víc vidět schody. '+(opt('v')=='fdm'?'U FDM bývá vrstva desetiny milimetru, vrstvy jsou tu zvětšené.':'U pryskyřice bývá vrstva 0,025 až 0,1 mm, tady je zvětšená.')}};
+ ['Model se rozřeže','I tady program rozdělí model na vrstvy. Každá je obrázek, který říká, kde se bude svítit.',5,[['Model',120,45,200,130],['Vrstvy',690,190,600,300,.12]],[110,570]],
+ ['Platforma se ponoří','Ve vaničce je tekutá pryskyřice, která na světle ztvrdne. Platforma sjede skoro až na dno.',4,[['Platforma',620,130,480,p=>279-90*(1-sm(p))],['Pryskyřice',150,220,215,275]],[120,540]],
+ ['Vrstva ztvrdne','Zespodu svítí UV světlo. Displej ho pustí jen tam, kde má být materiál, a celá vrstva ztvrdne naráz.',4,[['Displej',660,300,540,326],['UV světlo',170,370,240,392]],[120,540]],
+ ['Odlepit a znovu','Platforma popojede výš, pod vrstvu nateče nová pryskyřice a svítí se znovu. Výtisk visí hlavou dolů.',9,[],[120,540]],
+ ['Mytí a dotvrzení','Výtisk se omyje v alkoholu a dotvrdí pod UV světlem. Tekutá pryskyřice dráždí kůži, pracuje se v rukavicích.',5,[['Alkohol',245,55,245,135],['UV komora',565,55,565,130]],[110,570]]]};
+/* Závady: [hodnota, název, co se stane, krok, na kterém je to vidět] */
+const ZA={
+jehlickova:[['pin','Nefunkční jehla','Jedna jehla se nevysune, takže její řádek teček všude chybí. V textu je tenká bílá čára.',4],['dry','Vyschlá páska','Tisk je bledý, ale jehly dál tlučou. Průpis pod ním proto může být čitelnější než originál.',4]],
+inkoustova:[['clog','Ucpané trysky','Zaschlý inkoust neprojde a v obraze chybí proužky. Stává se to, když tiskárna dlouho stojí. Pomáhá čištění hlavy.',5]],
+laserova:[['charge','Válec se nenabije','Toner nemá co odpuzovat a chytí se všude. Vyjede černá stránka.',2],['laser','Laser nesvítí','Válec zůstane celý nabitý, toner se nikde nechytí a vyjede prázdný papír.',2],['fuse','Studená pec','Toner na papíře jen leží. Stačí přejet prstem a rozmaže se.',4],['clean','Nečistí se válec','Zbytky toneru se obtisknou znovu. Na papíře je „duch“ předchozího obrazu.',5]],
+termalni:[['dead','Spálený bod hlavy','Bod nehřeje. Hlava stojí a papír jede, takže vznikne bílá čára po celé délce.',3],['sun','Horko a slunce',()=>opt('v')==='direct'?'Celý papír ztmavne, protože reaguje na jakékoli teplo.':'Tady se nic nestane. Na teplo je citlivý jen papír pro přímý termotisk.',3]],
+'3d':[['bad',()=>opt('v')==='fdm'?'Zkroucené rohy':'Krátký osvit',()=>opt('v')==='fdm'?'Plast se při chladnutí smršťuje. Když první vrstva špatně drží, rohy se zvednou.':'Vrstvy nestihnou ztvrdnout, nespojí se a zůstanou ležet na dně vaničky.',3]]};
+const POD={
+jehlickova:['Hlava má 9 nebo 24 jehel, některé modely i víc. Víc jehel znamená jemnější písmo.','Úderová je z uvedených tiskáren jediná, proto jako jediná dělá průpisy.'],
+inkoustova:['Tryska má v průměru jen kolem 10 µm, kapka objem zhruba 1 až 5 pikolitrů a letí rychlostí 5 až 10 m/s.','Tělísko hřeje zhruba 1 µs.','CMYK je azurová, purpurová, žlutá a černá.'],
+laserova:['Válec se nabíjí na stovky voltů, třeba na −900 V.','Laser rozmítá po řádcích otáčivé zrcadlo.','Ve skutečnosti běží všech šest kroků najednou, každý na jiném místě válce.','Barevná laserovka postup opakuje čtyřikrát, pro C, M, Y a K.'],
+termalni:['Přímý termotisk jsou účtenky, termotransfer štítky do skladu, sublimace malé fotky a karty.','Páska u termotransferu nese vosk nebo pryskyřici. Zůstává na ní otisk toho, co se tisklo.','Sublimační hlava umí 256 úrovní teploty.'],
+'3d':['Slicer čte třeba soubory STL nebo 3MF a pro FDM z nich dělá G-code.','U FDM bývá vrstva desetiny milimetru, u pryskyřice 0,025 až 0,1 mm. Tady jsou zvětšené.','Části, které by visely ve vzduchu, potřebují podpěry.']};
+const CAP={jehlickova:()=>opt('n')==='9'?'Zkus 24 jehel, hrany se vyhladí.':'Víc jehel znamená jemnější písmo.',inkoustova:()=>'Zblízka jsou vidět tečky, zdálky oko vidí fialovou.',laserova:()=>'Ostré hrany bez rozpíjení, protože toner je suchý.',termalni:()=>opt('v')==='sub'?'Plynulé přechody bez viditelných teček.':'Obraz z hranatých bodů, jeden za každý topný bod v hlavě.','3d':()=>'Hrubší vrstva znamená rychlejší tisk, ale na šikmých plochách jsou víc vidět schody.'};
 const T=[['Jehličková','jehlickova','Páska s barvou, úder jehly','Průpisové kopie, levný provoz, odolnost','Hluk, nízké rozlišení (zhruba do 240 dpi)','Dodací listy, sklady, vícevrstvé formuláře'],
 ['Inkoustová','inkoustova','Tekutý inkoust','Levné pořízení, dobré fotky a barvy','Trysky zasychají, dražší inkoust, tisk se může rozpít','Domácnost, fotky, velkoformátové plotry'],
 ['Laserová','laserova','Toner (prášek)','Rychlost, ostrý text, levná stránka, toner nezasychá','Dražší pořízení, barevné fotky slabší, spotřeba při zahřívání','Kanceláře, školy'],
 ['Termální','termalni','Citlivý papír, nebo páska','Málo pohyblivých dílů, tichý chod; sublimace má plynulé tóny','Přímý termotisk bledne; páska i speciální papír něco stojí','Účtenky, štítky, karty, malé fotky'],
 ['3D tisk','3d','Struna plastu, nebo pryskyřice','Skutečný předmět bez formy, i složité tvary','Pomalý, viditelné vrstvy, často nutné dokončení','Prototypy, náhradní díly, modely']];
 /* ================= VÝSLEDEK POD LUPOU ================= */
-function lens(){const e=$('lens'),w=e.clientWidth,h=Math.round(w*.52),r=devicePixelRatio||1;e.width=w*r;e.height=h*r;e.style.height=h+'px';const x=e.getContext('2d');x.scale(r,r);
- const t=st.text||' ',k=st.k,f=opt('f'),v=opt('v');x.fillStyle='#fff';x.fillRect(0,0,w,h);
+function lens(){const e=$('lens');if(!e)return;const w=e.clientWidth,h=Math.round(w*.52),r=devicePixelRatio||1;e.width=w*r;e.height=h*r;e.style.height=h+'px';const x=e.getContext('2d');x.scale(r,r);
+ const t=TXT.t||' ',k=st.k,f=opt('f'),v=opt('v');x.fillStyle='#fff';x.fillRect(0,0,w,h);
  const dot=(a,b,q,s)=>{x.fillStyle=s;x.beginPath();x.arc(a,b,q,0,7);x.fill()};
  if(k=='3d'){const n=LH[opt('l')],bh=h*.8,lh=bh/n,s=bh/210*1.05,sl=v=='sla',m=f&&sl?Math.ceil(n*.2):n;for(let a=0;a<m;a++){const q=prof((a+.5)/n)*s*1.5,y=h*.9-(a+1)*lh,wr=f&&!sl?Math.max(0,1-a/n*2)*h*.05:0;x.strokeStyle=x.fillStyle=sl?CY:MA;if(wr){x.lineWidth=lh*.85;x.lineCap='round';x.beginPath();x.moveTo(w/2-q,y+lh/2-wr);x.quadraticCurveTo(w/2,y+lh/2+wr*.6,w/2+q,y+lh/2-wr);x.stroke()}else{x.beginPath();x.roundRect(w/2-q,y+lh*.06,q*2,lh*.88,sl?0:lh*.42);x.fill()}x.fillStyle='#ffffff40';if(!wr)x.fillRect(w/2-q*.8,y+lh*.15,q*.35,lh*.55)}x.fillStyle='#8b8f94';x.fillRect(w*.12,h*.9,w*.76,5);return}
  const rows=k=='jehlickova'?+opt('n'):k=='inkoustova'?44:k=='laserova'?90:v=='sub'?90:v=='trans'?60:44,m=mask(t,rows),z=Math.min(h*.78/rows,w*.88/m.w),x0=(w-m.w*z)/2,y0=(h-rows*z)/2;
@@ -362,37 +278,32 @@ function lens(){const e=$('lens'),w=e.clientWidth,h=Math.round(w*.52),r=devicePi
   else{if(f=='dead'&&a==Math.round(m.w*.28))continue;x.fillStyle=v=='sub'?`hsl(${mix(195,330,a/m.w)} 85% ${mix(62,38,b/rows)}%)`:v=='trans'?'#111':f=='sun'?'#3f3a31':'#2c2924';x.fillRect(X-z/2,Y-z/2,v=='direct'?z*.93:z+1,v=='direct'?z*.93:z+1)}}
  if(f=='dead'){x.fillStyle=v=='direct'?'#fbf6e8':'#fff';x.fillRect(x0+Math.round(m.w*.28)*z,0,Math.max(z,3),h)}
  if(k=='laserova'&&f!='laser')for(let a=0;a<30;a++)dot(rnd(a+9)*w,rnd(a+90)*h,.6,'#17140c88')}
-/* ================= OVLÁDÁNÍ ================= */
-for(const k in P)for(const[o,,l]of P[k].opts)st.o[k+o]=l[0][0];st.o['3dl']='b';
-let g=0,run=false,stop=0,last=0,raf=0;
-const N=()=>P[st.k].steps(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let shown='';
-function draw(){const s=N(),w=cv.clientWidth,r=Math.min(2,devicePixelRatio||1),h=w*H/W;if(cv.width!=Math.round(w*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);cv.style.height=h+'px'}
- S=w/W;c.setTransform(S*r,0,0,S*r,0,0);c.clearRect(0,0,W,H);
- const i=Math.min(s.length-1,g>0&&g==stop&&Number.isInteger(g)?g-1:Math.floor(g)),p=cl(g-i);
- c.save();P[st.k].f(i,p);c.restore();for(const l of s[i][3])lab(...l);
- $('seek').value=g;const key=st.k+i+s[i][0];if(key!=shown){shown=key;$('st').textContent=s[i][0];$('sp').textContent=s[i][1];cv.setAttribute('aria-label',P[st.k].n+', '+s[i][0]+': '+s[i][1]);[...$('steps').querySelectorAll('button')].forEach((b,a)=>a==i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))}
- $('play').textContent=run?'Pauza':g>=s.length?'Od začátku':'Přehrát';return i}
-function tick(t){raf=0;if(!run)return;const s=N(),i=Math.min(s.length-1,Math.floor(g)),dt=cl((t-last)/1000,0,.05);last=t;g+=dt/s[i][2];if(g>=stop){g=stop;run=false}draw();if(run)raf=requestAnimationFrame(tick)}
-function go(to){stop=to;run=true;last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);draw()}
-function step(i){i=cl(i,0,N().length-1);if(calm){g=stop=i+1;run=false;draw()}else{g=i;go(i+1)}}
-const cur=()=>Math.min(N().length-1,g>0&&g==stop&&Number.isInteger(g)?g-1:Math.floor(g));
-function opts(){$('opts').innerHTML=P[st.k].opts.map(([o,t,l])=>`<fieldset><legend>${t}</legend><div class="seg">${l.map(([v,n])=>`<button data-o="${o}" data-v="${v}" aria-pressed="${st.o[st.k+o]==v}">${n||P[st.k].fl()}</button>`).join('')}</div></fieldset>`).join('');
- const n=P[st.k].note[opt('f')];$('note').textContent=n?typeof n=='function'?n():n:'';$('textbox').hidden=st.k=='3d';$('cap').textContent=P[st.k].cap();$('lens').setAttribute('aria-label','Zvětšený výsledek tisku, '+P[st.k].n);lens();
- $('steps').innerHTML=N().map((s,i)=>`<li><button data-i="${i}">${i+1}. ${s[0]}</button></li>`).join('');$('seek').max=N().length;shown=''}
-function pick(k,auto=true){st.k=k;[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));$('tb').innerHTML=T.map(t=>`<tr class="${t[1]==k?'on':''}"><td>${t[0]}</td>${t.slice(2).map((x,i)=>`<td data-l="${['Barvivo','Výhody','Nevýhody','Použití'][i]}">${x}</td>`).join('')}</tr>`).join('');
- opts();g=0;run=false;if(auto&&!calm)go(N().length);else{g=stop=calm?1:0;draw()}}
-$('tabs').innerHTML=Object.keys(P).map(k=>`<button data-k="${k}">${P[k].n}</button>`).join('');
-$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){history.replaceState(null,'','#'+k);pick(k)}};
-$('steps').onclick=e=>{const b=e.target.closest('button');if(b)step(+b.dataset.i)};
-$('prev').onclick=()=>step(cur()-1);$('next').onclick=()=>step(cur()+1);
-$('play').onclick=()=>{if(run){run=false;draw()}else{if(g>=N().length)g=0;go(N().length)}};
-$('seek').oninput=e=>{run=false;stop=0;g=+e.target.value;if(g>=N().length)stop=g;draw()};
-$('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{o,v}=b.dataset;st.o[st.k+o]=v;opts();$('opts').querySelector(`[data-o="${o}"][data-v="${v}"]`).focus();if(o=='v')calm?step(0):(g=0,go(N().length));else if(o=='f'&&v&&!calm&&!run){g=0;go(N().length)}else draw()};
-$('text').oninput=e=>{st.text=e.target.value;lens();draw()};
-const hash=()=>{const k=location.hash.slice(1);return P[k]?k:''};
-addEventListener('hashchange',()=>{if(hash()&&hash()!=st.k)pick(hash())});
-const ro=new ResizeObserver(()=>{draw();lens()});
-if(document.documentElement.classList.contains('embed'))document.querySelectorAll('a[href]').forEach(a=>a.removeAttribute('href'));
-pick(hash()||st.k);ro.observe(cv);
+
+/* ================= SESTAVENÍ ================= */
+const FN={jehlickova:jehly,inkoustova:inkoust,laserova:laser,termalni:termo,'3d':tri},NM={jehlickova:'Jehličková',inkoustova:'Inkoustová',laserova:'Laserová',termalni:'Termální','3d':'3D tisk'};
+const OP={jehlickova:[['n','Počet jehel',[['9','9 jehel'],['24','24 jehel']],1]],inkoustova:[['v','Čím se kapka vystřelí',[['termo','Teplem'],['piezo','Krystalem']]]],termalni:[['v','Druh',[['direct','Účtenka'],['trans','Štítek'],['sub','Fotka']]]],'3d':[['v','Z čeho se tiskne',[['fdm','Z plastové struny (FDM)'],['sla','Z pryskyřice (SLA)']]]]};
+function obal(i,p){
+ const z=[W,H,S],o=NAR?KR[st.k]()[i][4]:[0,800],m=z[0]/o[1],y0=(430-z[1]/m)/2;V=[o[0],y0,o[0]+o[1],y0+z[1]/m];
+ c.save();c.scale(m,m);c.translate(-o[0],-y0);W=800;H=430;S=z[2]*m;
+ FN[st.k](i,p);for(const[t,x,y,a,b,od=0]of KR[st.k]()[i][3])if(p>=od)lab(t,x,y,a,typeof b==='function'?b(p):b); // od = odkdy ta věc na obrázku je
+ c.restore();[W,H,S]=z;
+}
+const hod=x=>typeof x==='function'?x():x;
+const cast=k=>({n:NM[k],f:obal,wide:[800,430],nar:[440,330],opts:OP[k],steps:()=>KR[k]().map((s,i)=>{const z=ZA[k].find(z=>z[0]===opt('f'));return z&&z[3]===i?['Závada: '+hod(z[1]).toLowerCase(),hod(z[2]),s[2]]:s.slice(0,3)}),rh:'Co se stane, když…',
+ form:()=>`<div class="seg">${[['','Vše funguje'],...ZA[k]].map(z=>`<button data-f="${z[0]}" aria-pressed="${(opt('f')||'')===z[0]}">${hod(z[1])}</button>`).join('')}</div>`,
+ res:()=>{setTimeout(lens);return `<h3>Výsledek pod lupou</h3><canvas id="lens" role="img" aria-label="Zvětšený výsledek tisku, ${NM[k]}"></canvas>`+(k==='3d'?`<div class="pole"><span class="t">Výška vrstvy</span><div class="seg">${[['a','Jemná'],['b','Střední'],['c','Hrubá']].map(([v,n])=>`<button data-l="${v}" aria-pressed="${opt('l')===v}">${n}</button>`).join('')}</div></div>`:`<div class="pole"><label class="t" for="text">Co vytisknout</label><input class="in" id="text" maxlength="4" value="${TXT.t.replace(/[&"<]/g,'')}" autocomplete="off"></div>`)},
+ cap:CAP[k],more:[['Čísla a podrobnosti',()=>`<ul>${POD[k].map(x=>`<li>${x}</li>`).join('')}</ul>`]],
+ change(e,ev){
+  if(ev==='input'&&e.target.id==='text'){TXT.t=e.target.value;lens();SIM.konec(SIM.krok());return}
+  const b=ev==='click'&&e.target.closest('button');if(!b)return;
+  if(b.dataset.l){st.o['3dl']=b.dataset.l;SIM.refresh(false);$('res').querySelector(`[data-l="${b.dataset.l}"]`).focus({preventScroll:true})}
+  if('f'in b.dataset){const f=st.o[k+'f']=b.dataset.f;SIM.refresh(false,true);SIM.step(f?ZA[k].find(z=>z[0]===f)[3]:0);$('form').querySelector(`[data-f="${f}"]`).focus({preventScroll:true})}
+ }});
+st.o['3dl']='b';
+SIM({title:'Jak tisknou tiskárny',jedno:true,parts:Object.fromEntries(Object.keys(FN).map(k=>[k,cast(k)])),
+ tableName:'Která tiskárna na co',
+ table:`<p>Laser na dokumenty, inkoust na fotky, jehly na průpisy.</p><table class="stack"><thead><tr><th>Typ</th><th>Barvivo</th><th>Výhody</th><th>Nevýhody</th><th>Použití</th></tr></thead><tbody>${T.map(t=>`<tr><td>${t[0]}</td>${t.slice(2).map((x,i)=>`<td data-l="${['Barvivo','Výhody','Nevýhody','Použití'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+ exam:["<b>Úderové a neúderové.</b> Z uvedených je úderová jen jehličková. Proto jako jediná udělá kopii přes průpisový papír.","<b>Laser nenanáší barvu.</b> Jen odstraní náboj z míst, kam má přijít toner. Barvivo přenáší elektrostatika a do papíru ho zapeče teplo.","<b>Znaménko náboje se liší.</b> Tady jsou válec i toner záporné a papír přitahuje kladný válec. V některých zdrojích a strojích je polarita obrácená, princip zůstává stejný.","<b>„Termální inkoust“ a termotiskárna jsou dvě věci.</b> V první teplo vytvoří bublinu, která vystřelí inkoust. Ve druhé teplo barví přímo papír nebo přenáší barvu z pásky.","<b>CMYK, nebo RGB.</b> Tiskárna míchá barvy odčítáním světla (azurová, purpurová, žlutá a černá), monitor sčítáním (RGB).","<b>DPI není všechno.</b> Inkoust a laser skládají odstíny z teček (rastr), sublimační tisk umí měnit sytost každého bodu."],
+ foot:"<p>Kresby jsou zjednodušené řezy, ne přesné výkresy. Pohyb je mnohonásobně zpomalený a kroky, které v tiskárně běží zároveň, jsou ukázané po sobě. Teploty, napětí a velikosti jsou typické hodnoty, u konkrétních modelů se liší.</p><p>Zdroje: <a href=\"https://courses.lumenlearning.com/suny-graphicdesign/chapter/6-4-electrophotographic-process/\">SUNY, elektrofotografie</a>, <a href=\"https://www.techradar.com/computing/printers-scanners/how-do-laser-printers-actually-work\">TechRadar, laserové tiskárny</a>, <a href=\"https://www.imaging.org/IST/IST/Resources/Tutorials/Inkjet_Printer.aspx\">IS&amp;T, inkoustový tisk</a>, <a href=\"https://www.news.cornell.edu/stories/1996/10/room-temperature-570-degrees-faster-it-takes-read-first-word-headline\">Cornell, ohřev inkoustu</a>, <a href=\"https://vault.centos.org/3.5/docs/html/rhel-isa-en-3/s1-printers-types-impact.html\">Red Hat, úderové tiskárny</a>, <a href=\"https://www.zebra.com/us/en/resource-library/faq/printing/what-is-a-thermal-printer.html\">Zebra, termotisk</a>, <a href=\"https://www.rit.edu/ipi/dp3/digital-printing-technologies/dye-sublimation\">RIT, sublimační tisk</a>, <a href=\"https://help.prusa3d.com/article/pla_2062\">Prusa, PLA</a>, <a href=\"https://blog.prusa3d.com/introducing-original-prusa-sl1-open-source-sla-3d-printer-by-josef-prusa_8844/\">Prusa, SL1</a>, <a href=\"https://formlabs.com/blog/when-to-choose-sla-vs-fdm/\">Formlabs, SLA a FDM</a>.</p>"});
+new ResizeObserver(()=>requestAnimationFrame(lens)).observe($('res'));
 }</script></body></html>

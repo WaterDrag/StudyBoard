@@ -2,14 +2,18 @@
 <html lang="cs"><head><meta charset="utf-8">
 <title>Bézierovy křivky</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
-<style>.kodik{background:#17140c;color:#f6f1df;border-radius:10px;padding:12px;font:600 14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;font-variant-ligatures:none}.cil{padding:10px 12px;border-radius:10px;background:light-dark(#ffffffb0,#ffffff14);margin:0 0 10px;font-weight:700}.cil.ok{background:light-dark(#8ff0b9,#0c5a3a)}#cv{cursor:grab}#cv.tah{cursor:grabbing}</style>
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');const B=(q.get('b')||'').split('|');['bg','bg2','bg3','line','ink','soft','acc','onacc','ne','ok'].forEach((k,i)=>{if(B[i]&&CSS.supports('color',B[i]))r.style.setProperty('--'+k,B[i])});document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
+<style>
+.kodik{background:#1e222b;color:#f1f3f7;border-radius:10px;padding:12px;font:600 14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;font-variant-ligatures:none}#cv{cursor:grab}#cv.tah{cursor:grabbing}
+</style>
 </head><body><script>{
-/* Body jsou v jednotkách 400 × 250, plátno má stejný poměr stran, takže tvar i kód SVG jsou všude stejné. */
+/* Body jsou v jednotkách 400 × 230, plátno má stejný poměr stran, takže tvar i kód SVG jsou všude stejné. */
 const UW = 400, k = () => W / UW, px = ([x, y]) => [x * k(), y * k()];
-const Q = { 3: [[50, 200], [90, 50], [260, 40], [350, 190]], 2: [[50, 200], [190, 30], [350, 190]] };
+const Q = [[[60, 180], [340, 60]], [[50, 195], [190, 30], [350, 185]], [[50, 195], [90, 45], [260, 35], [350, 185]], [[50, 195], [90, 45], [260, 35], [350, 185]]];
+const V = [[50, 195], [90, 60], [260, 60], [350, 185]];   // obkreslování
+const body4 = () => st.k === 'ukol' ? V : Q[Math.max(0, SIM.krok?.() ?? 0)];
 const U = { a: [60, 180], ah: [90, 70], m: [200, 110], h1: [165, 60], h2: [262, 97.5], bh: [320, 190], b: [345, 80] };
-const LC = [ORA, PUR, BLU], stup = () => +opt('st');
+const LC = [ORA, PUR];
 const mez = (P, t) => P.slice(1).map((q, i) => [mix(P[i][0], q[0], t), mix(P[i][1], q[1], t)]);
 const bod = (P, t) => { while (P.length > 1) P = mez(P, t); return P[0]; };
 const cara = (P, to, col, w, dash = []) => { c.save(); c.setLineDash(dash); const n = 60, l = []; for (let i = 0; i <= n; i++) l.push(px(bod(P, i / n * to))); poly(0, col, w, ...l); c.restore(); };
@@ -17,27 +21,19 @@ const uzel = ([x, y], t, dx = 0, dy = -24) => { box(x - 9, y - 9, 18, 18, '#fff'
 const tahlo = ([x, y], t, dy = -26) => { cir(x, y, 10, MA, K, 3); if (t) tag(t, x, y + dy, MA, '#fff', 14); };
 /* cíle na obkreslení; oblouk je opravdová čtvrtkružnice */
 const CIL = { oblouk: Array.from({ length: 61 }, (_, i) => { const u = Math.PI / 2 * i / 60; return [110 + 170 * Math.sin(u), 215 - 170 * Math.cos(u)]; }), vlna: Array.from({ length: 61 }, (_, i) => bod([[60, 170], [170, -10], [230, 290], [340, 80]], i / 60)) };
-const odch = () => { const T = CIL[opt('u')], P = Array.from({ length: 121 }, (_, i) => bod(Q[stup()], i / 120)), d = (A, B) => Math.max(...A.map(a => Math.min(...B.map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))))); return Math.max(d(T, P), d(P, T)); };
-
+const odch = () => { const T = CIL[opt('u')], P = Array.from({ length: 121 }, (_, i) => bod(V, i / 120)), d = (A, B) => Math.max(...A.map(a => Math.min(...B.map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))))); return Math.max(d(T, P), d(P, T)); };
+const popis = (P, jm = 1) => P.forEach((q, j) => { const [x, y] = px(q), kr = !j || j === P.length - 1; if (kr) uzel([x, y], jm ? (j ? 'konec' : 'začátek') : '', 0, y > H - 50 ? -28 : 28); else tahlo([x, y], jm ? 'táhlo' : '', y < 44 ? 28 : -28); });
+/* Mezi sousedními body jede po úsečce další bod, vždycky ve stejném díle cesty t. Tak dlouho, až zbude jediný. */
 function kresli(i, p) {
-  const P = Q[stup()], n = stup(), cil = CIL[opt('u')], last = i === n + 1;
-  if (cil) { c.globalAlpha = .38; poly(0, K, 16, ...cil.map(px)); c.globalAlpha = 1; }
-  poly(0, '#17140c70', 2.5, ...P.map(px));
-  const t = last ? p : i ? .5 : 0;
-  if (!last) cara(P, 1, '#17140c55', 3, [3, 9]);
-  if (i) {   // úroveň po úrovni: další bod vzniká vždy ve stejném poměru t
-    let L = P; const lv = last ? n : i;
-    for (let j = 1; j <= lv; j++) {
-      const tj = !last && j === lv ? sm(p * 1.3) * .5 : t, M = mez(L, tj);
-      if (j > 1) L.slice(1).forEach((q, a) => poly(0, LC[j - 2], 4, px(L[a]), px(q)));
-      L = M; if (j < n) M.forEach(q => cir(...px(q), 7, LC[j - 1], K, 2));
-    }
-    if (last) cara(P, t, RED, 7);
-    if (lv === n) { const [x, y] = px(L[0]); cir(x, y, 11, RED, K, 3); }
-    const tt = last ? p : i === 1 ? sm(p * 1.3) * .5 : .5; tag('t = ' + tt.toFixed(2).replace('.', ','), W / 2, H - (NAR ? 20 : 24), K, '#fff', 16);
-  }
-  P.forEach((q, j) => { const [x, y] = px(q), up = y < 34 ? 28 : -26, bok = j ? (x < W - 60 ? 32 : 0) : x > 60 || (NAR && x > 50) ? -32 : 0; j && j < n ? tahlo([x, y], 'P' + j, up) : uzel([x, y], 'P' + j, bok, bok ? 0 : y > H - 60 ? -26 : 28); });
+  const P = Q[i], n = P.length - 1;
+  if (i === 3) { poly(0, '#17140c70', 2.5, ...P.slice(0, 2).map(px)); poly(0, '#17140c70', 2.5, ...P.slice(2).map(px)); cara(P, 1, RED, 7); return popis(P); }
+  poly(0, K, 3, ...P.map(px));
+  if (n > 1) cara(P, p, RED, 7);
+  let L = P;
+  for (let j = 1; j <= n; j++) { L = mez(L, p); if (j < n) { poly(0, LC[j - 1], 4, ...L.map(px)); L.forEach(q => cir(...px(q), 8, LC[j - 1], K, 2)); } }
+  popis(P); cir(...px(L[0]), 12, RED, K, 3);
 }
+function ukol() { poly(0, '#17140c55', 16, ...CIL[opt('u')].map(px)); poly(0, '#17140c70', 2.5, ...V.slice(0, 2).map(px)); poly(0, '#17140c70', 2.5, ...V.slice(2).map(px)); cara(V, 1, RED, 7); popis(V, 0); }
 /* ---------- druhy uzlů: levé táhlo se dopočítá podle pravého ---------- */
 const druh = i => ['roh', 'hladky', 'sym'][i];
 function druhe(typ, h, o) {   // h = táhlo, které se hýbe, o = protější
@@ -51,46 +47,46 @@ function uzly(i, p) {
   poly(0, K, 3, px(U.m), px(h1)); poly(0, K, 3, px(U.m), px(h2));
   uzel(px(U.a)); uzel(px(U.b)); uzel(px(U.m)); tahlo(px(h1)); tahlo(px(h2));
   const D = q => Math.round(Math.hypot(q[0] - U.m[0], q[1] - U.m[1]));
-  tag(`levé ${D(h1)}`, px(h1)[0], px(h1)[1] + 30, '#fff', K, 14); tag(`pravé ${D(h2)}`, px(h2)[0], px(h2)[1] + (h2[1] > 200 ? -30 : 30), '#fff', K, 14);
-  tag({ roh: 'Rohový uzel', hladky: 'Hladký uzel', sym: 'Symetrický uzel' }[typ], W / 2, H - (NAR ? 20 : 24), K, '#fff', 16);
+  if (typ === 'sym') tag(`levé ${D(h1)}`, px(h1)[0], px(h1)[1] + 30, '#fff', K, 14); if (typ === 'sym') tag(`pravé ${D(h2)}`, px(h2)[0], px(h2)[1] + (h2[1] > 200 ? -30 : 30), '#fff', K, 14);
 }
 const r1 = q => q.map(v => Math.round(v)).join(' ');
-const PART = {
-  krivka: { n: 'Jak vzniká', f: kresli, wide: [800, 500], nar: [440, 275], rh: 'Zápis v SVG',
-    opts: [['st', 'Křivka', [['3', 'Kubická (dvě táhla)'], ['2', 'Kvadratická (jedno)']]], ['u', 'Úkol', [['', 'Volně'], ['oblouk', 'Obkresli oblouk'], ['vlna', 'Obkresli vlnu']], 1]],
-    steps: () => { const kub = stup() === 3; return [
-      ['Uzly a táhla', kub ? 'Křivka začíná v P0 a končí v P3. Táhla P1 a P2 ji přitahují, ale obvykle jimi neprochází. Všechny body jde chytit a táhnout.' : 'Křivka začíná v P0 a končí v P2. Tvar určuje jediné táhlo P1. Všechny body jde chytit a táhnout.', 4],
-      ['Bod na každé úsečce', 'Body se spojí úsečkami. Po každé vyjede oranžový bod a ujede stejný díl cesty. Tomu dílu se říká <b>t</b>, tady dojedou do poloviny.', 5],
-      ...(kub ? [['Totéž mezi nimi', 'Oranžové body se spojí a po nových úsečkách jedou fialové body, zase do stejného t.', 5]] : []),
-      ['Bod na křivce', `Na poslední úsečce zbude jediný bod, červený. Ten leží přesně na křivce a ${kub ? 'fialová' : 'oranžová'} úsečka se jí v něm dotýká.`, 5],
-      ['Celá křivka', 'Když t projede od 0 do 1, červený bod nakreslí celou křivku. Postupu se říká algoritmus de Casteljau.', 8]]; },
-    note: () => opt('u') === 'oblouk' ? 'Je to čtvrtina kružnice. Bézierova křivka ji nakreslí jen přibližně, ale rozdíl okem nepoznáš.' : opt('u') === 'vlna' ? 'Nejdřív posaď krajní body, pak srovnej směr táhel a nakonec jejich délku.' : 'Zkus táhlo prodloužit: křivka se k němu přitáhne víc.',
-    res: () => { const P = Q[stup()], o = opt('u') ? odch() : 0; return (opt('u') ? `<p class="cil${o < 3.5 ? ' ok' : ''}">${o < 3.5 ? '✓ Sedí. ' : ''}Největší odchylka: ${o.toFixed(1).replace('.', ',')}${o < 3.5 ? '' : ' (cíl je pod 3,5)'}</p>` : '') + `<pre class="kodik">&lt;path d="M ${r1(P[0])}\n  ${stup() === 3 ? 'C' : 'Q'} ${P.slice(1).map(r1).join(', ')}" /&gt;</pre><p>M je začátek, ${stup() === 3 ? 'C kubická křivka: dvě táhla a konec' : 'Q kvadratická křivka: táhlo a konec'}. Osa y jde v SVG dolů.</p>`; },
-    cap: () => 'Uložená jsou jen tahle čísla. Proto jde vektor zvětšit bez ztráty kvality a soubor je malý.' },
-  uzly: { n: 'Druhy uzlů', f: uzly, wide: [800, 500], nar: [440, 275], rh: 'Co si zapamatovat', note: () => 'Chyť konec táhla v obrázku a táhni. Sleduj, co udělá táhlo na druhé straně.',
-    steps: () => [
-      ['Rohový uzel', 'Každé táhlo se hýbe samo. V uzlu může být ostrý zlom. Hodí se na rohy a špičky.', 7],
-      ['Hladký uzel', 'Táhla leží v jedné přímce, takže křivka plynule navazuje. Délku má každé vlastní, na jedné straně může být oblouk prudší.', 7],
-      ['Symetrický uzel', 'Táhla jsou v jedné přímce a mají i stejnou délku. Křivka se na obě strany drží směru stejně dlouho.', 7]],
-    res: () => '<p>Táhlo určuje <b>směr</b>, kterým křivka z uzlu vyjíždí, a jeho délka <b>jak dlouho</b> se ho drží. Bez táhel je mezi uzly rovná čára.</p>',
-    cap: () => 'Čím míň uzlů, tím hladší křivka. Dávej je na krajní body tvaru.' } };
+const DIM = { wide: [800, 460], nar: [440, 253] };
+const sedi = () => odch() < 3.5;
 
 SIM({
-  title: 'Bézierovy křivky', parts: PART,
-  table: `<h2>Kde je potkáš</h2><table class="stack"><thead><tr><th>Kde</th><th>Druh</th><th>K čemu</th></tr></thead><tbody>${[['Illustrator, Inkscape, CorelDRAW', 'kubické', 'nástroj Pero, loga a ilustrace'], ['SVG', 'kubické i kvadratické', 'vektorová grafika na webu'], ['Písma PostScript a OpenType CFF', 'kubické', 'obrysy písmen'], ['Písma TrueType', 'kvadratické', 'obrysy písmen'], ['CSS cubic-bezier()', 'kubická', 'průběh rychlosti animace']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Druh', 'K čemu'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+  title: 'Bézierovy křivky', jedno: true,
+  parts: {
+    krivka: { n: 'Jak vzniká', f: kresli, ...DIM, posuv: (i, p) => i < 3 ? `Kus cesty: ${Math.round(p * 100)} %` : '',
+      steps: () => [
+        ['Dva body', 'Bod jede rovně od začátku ke konci. <b>Posouvej posuvník</b> a veď ho rukou.', 5],
+        ['Tři body', 'Teď jedou dva oranžové body, každý po svojí čáře, a oba mají ujeto stejně. Mezi nimi jede červený. A jeho stopa už je křivka.', 8],
+        ['Čtyři body', 'Totéž s jedním patrem navíc: tři oranžové, dva fialové a mezi nimi červený. Takhle kreslí Illustrator i Inkscape.', 9],
+        ['Tvaruj ji', 'Křivka začíná a končí ve čtvercích. Kolečka jsou <b>táhla</b>, ta ji k sobě přitahují. <b>Chyť kterýkoli bod a táhni.</b>', .1]],
+      more: [['Jak se křivka uloží v SVG', () => `<pre class="kodik">&lt;path d="M ${r1(Q[3][0])}\n  C ${Q[3].slice(1).map(r1).join(', ')}" /&gt;</pre><p>M je začátek, C křivka: dvě táhla a konec. Osa y jde v SVG dolů. Uložená jsou jen tahle čísla, proto jde vektor zvětšit bez ztráty kvality.</p>`],
+        ['Odborné názvy', () => '<p>Křivka se třemi body je <b>kvadratická</b>, se čtyřmi <b>kubická</b>. Ujetý kus cesty se značí <b>t</b> a jde od 0 do 1. Postupu s body na úsečkách se říká <b>algoritmus de Casteljau</b>.</p>']] },
+    ukol: { n: 'Obkresli tvar', f: ukol, ...DIM, opts: [['u', 'Tvar', [['oblouk', 'Oblouk'], ['vlna', 'Vlna']], 1]],
+      steps: () => [[sedi() ? 'Sedí!' : 'Obkresli šedý tvar', sedi() ? 'Povedlo se. ' + (opt('u') === 'oblouk' ? 'Je to čtvrtina kružnice. Křivka ji nakreslí jen přibližně, ale okem to nepoznáš.' : 'Zkus i druhý tvar.') : `Nejdřív posaď čtverce na konce, potom natoč kolečka. Nejvíc vedle jsi o <b>${Math.round(odch())}</b>, stačí dostat se pod 4.`, .1]] },
+    uzly: { n: 'Druhy uzlů', f: uzly, ...DIM,
+      steps: () => [
+        ['Rohový uzel', 'Uzel spojuje dvě křivky. Tady se každé táhlo hýbe samo, takže v uzlu může být ostrý roh. <b>Zkus táhnout za kolečko.</b>', 7],
+        ['Hladký uzel', 'Táhla leží v jedné přímce, takže křivky na sebe plynule navazují. Každé táhlo může být jinak dlouhé.', 7],
+        ['Symetrický uzel', 'Táhla jsou v jedné přímce a k tomu stejně dlouhá. Křivka je na obou stranách stejně oblá.', 7]],
+      more: [['Co si zapamatovat', () => '<p>Táhlo určuje <b>směr</b>, kterým křivka z uzlu vyjíždí, a jeho délka <b>jak dlouho</b> se ho drží. Bez táhel je mezi uzly rovná čára. Čím míň uzlů, tím hladší křivka.</p>']] } },
+  tableName: 'Kde je potkáš',
+  table: `<table class="stack"><thead><tr><th>Kde</th><th>Druh</th><th>K čemu</th></tr></thead><tbody>${[['Illustrator, Inkscape, CorelDRAW', 'kubické', 'nástroj Pero, loga a ilustrace'], ['SVG', 'kubické i kvadratické', 'vektorová grafika na webu'], ['Písma PostScript a OpenType CFF', 'kubické', 'obrysy písmen'], ['Písma TrueType', 'kvadratické', 'obrysy písmen'], ['CSS cubic-bezier()', 'kubická', 'průběh rychlosti animace']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Druh', 'K čemu'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
   exam: ['<b>Uzel a táhlo.</b> Uzly leží na křivce, konce táhel (řídicí body) většinou ne.', '<b>Kubická má čtyři body</b>, kvadratická tři. Dva body dají úsečku.', '<b>Vektor, nebo rastr.</b> Vektor ukládá křivky, rastr barvu každého pixelu. Zvětšovat bez ztráty jde jen vektor.', '<b>Přesná kružnice</b> z Bézierových křivek složit nejde, programy ji skládají ze čtyř kubických oblouků s nepatrnou odchylkou.', '<b>Jména.</b> Pierre Bézier (Renault) křivky proslavil, Paul de Casteljau (Citroën) k nim došel o něco dřív.'],
   foot: '<p>Vzorec kubické křivky: B(t) = (1 − t)³ P0 + 3 (1 − t)² t P1 + 3 (1 − t) t² P2 + t³ P3.</p><p>Zdroje: <a href="https://en.wikipedia.org/wiki/B%C3%A9zier_curve">Wikipedia, Bézier curve</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/SVG/Tutorials/SVG_from_scratch/Paths">MDN, SVG Paths</a>.</p>',
 });
 /* Tažení bodů myší i prstem. Prst mimo bod dál posouvá stránku. */
-const cv = $('cv'), body = () => { if (st.k === 'krivka') return Q[stup()].map((q, i, a) => [q, v => a[i] = v]);
-  const i = [...document.querySelectorAll('#steps button')].findIndex(b => b.hasAttribute('aria-current')), typ = druh(Math.max(0, i));
+const cv = $('cv'), body = () => { if (st.k !== 'uzly') return body4().map((q, i, a) => [q, v => a[i] = v]);
+  const i = SIM.krok(), typ = druh(i);
   return [[U.h1, v => { U.h1 = v; U.h2 = druhe(typ, v, U.h2); }], [stav2(i, 1).h1, v => { U.h1 = v; U.h2 = druhe(typ, v, U.h2); }], [U.h2, v => { U.h2 = v; U.h1 = druhe(typ, v, U.h1); }], ...['a', 'b'].map(n => [U[n], v => U[n] = v]), [U.m, v => { const [x, y] = U.m; for (const n of ['h1', 'h2']) U[n] = [U[n][0] + v[0] - x, U[n][1] + v[1] - y]; U.m = v; }]]; };
 let tah = null;
 const kde = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * UW, (e.clientY - r.top) / r.height * UW * H / W]; };
 const chyt = e => { const q = kde(e), lim = Math.max(16, 26 / cv.clientWidth * UW), l = body().map(b => [Math.hypot(b[0][0] - q[0], b[0][1] - q[1]), b]).sort((a, b) => a[0] - b[0])[0]; return l[0] < lim ? l[1] : null; };
-const usadit = () => { if (st.k !== 'uzly') return; const i = [...document.querySelectorAll('#steps button')].findIndex(b => b.hasAttribute('aria-current')); $('seek').value = i + .99; $('seek').dispatchEvent(new Event('input')); };
+const usadit = () => SIM.konec(SIM.krok());
 cv.addEventListener('touchstart', e => { if (chyt(e.touches[0])) e.preventDefault(); }, { passive: false });
-cv.addEventListener('pointerdown', e => { usadit(); tah = chyt(e); if (!tah) return; cv.setPointerCapture(e.pointerId); cv.classList.add('tah'); });
+cv.addEventListener('pointerdown', e => { const i = SIM.krok(); if (st.k !== 'krivka' || i > 2) usadit(); tah = chyt(e); if (!tah) return; cv.setPointerCapture(e.pointerId); cv.classList.add('tah'); });
 cv.addEventListener('pointermove', e => { if (!tah) return; const [x, y] = kde(e); tah[1]([cl(x, 8, UW - 8), cl(y, 8, UW * H / W - 8)]); SIM.refresh(false); });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { tah = null; cv.classList.remove('tah'); });
 }</script></body></html>

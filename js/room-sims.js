@@ -28,28 +28,30 @@
     },
     switch: {
       title: 'Switch a tabulka MAC adres', file: 'simulace/switch.html',
-      parts: [['ukazka', 'Jak se učí'], ['vlastni', 'Pošli rámec']],
+      parts: [['ukazka', 'Jak se učí'], ['vlastni', 'Pošli rámec'], ['hub', 'Hub místo switche']],
     },
     smerovani: {
       title: 'Směrování paketu', file: 'simulace/smerovani.html',
-      parts: [['cesta', 'Cesta paketu'], ['tabulka', 'Výběr cesty']],
+      parts: [['cesta', 'Cesta paketu'], ['tabulka', 'Výběr cesty'], ['zavady', 'Co se pokazí']],
     },
     osi: {
       title: 'Cesta dat vrstvami', file: 'simulace/osi.html',
     },
     csmacd: {
       title: 'Kolize na síti (CSMA/CD)', file: 'simulace/csmacd.html',
+      parts: [['kolize', 'Jak vznikne kolize'], ['kratky', 'Moc krátký rámec'], ['full', 'Proč to dnes nehrozí']],
     },
     cykly: {
       title: 'Cykly krok po kroku (C#)', file: 'simulace/cykly.html',
+      parts: [['cykly', 'Jak cyklus běží'], ['uprava', 'break a continue']],
     },
     expozice: {
       title: 'Clona, čas a ISO', file: 'simulace/expozice.html',
-      parts: [['foto', 'Vyfoť si'], ['vliv', 'Co dělá co']],
+      parts: [['vliv', 'Co dělá co'], ['foto', 'Vyfoť si']],
     },
     bezier: {
       title: 'Bézierovy křivky', file: 'simulace/bezier.html',
-      parts: [['krivka', 'Jak vzniká'], ['uzly', 'Druhy uzlů']],
+      parts: [['krivka', 'Jak vzniká'], ['ukol', 'Obkresli tvar'], ['uzly', 'Druhy uzlů']],
     },
     // cvičení ze sekce Simulace na Procvičování (js/practice.js), stejný soubor
     sql: {
@@ -145,7 +147,9 @@
     const bg = getComputedStyle(box()).backgroundColor.match(/[\d.]+/g) || [0, 0, 0];
     return bg[0] * .299 + bg[1] * .587 + bg[2] * .114 < 128 ? 'dark' : 'light';
   }
-  const frameUrl = () => new URL(`${SIMS[CUR.id].file}?embed=1&theme=${theme()}&v=${APP_VERSION}`, location.href).href;
+  // Barvy motivu StudyBoardu, stejné pořadí jako v js/practice.js
+  const barvy = () => encodeURIComponent(['bg', 'bg-2', 'bg-3', 'border-strong', 'text', 'text-muted', 'accent', 'on-accent', 'danger', 'success'].map(k => getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim()).join('|'));
+  const frameUrl = () => new URL(`${SIMS[CUR.id].file}?embed=1&theme=${theme()}&b=${barvy()}&v=${APP_VERSION}`, location.href).href;
   function kill() { if (FRAME) (FRAME._end || (() => FRAME.remove()))(); FRAME = null; }
 
   // ── Vlastní simulace ────────────────────────────────────────

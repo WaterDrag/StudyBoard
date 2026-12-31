@@ -2,106 +2,113 @@
 <html lang="cs"><head><meta charset="utf-8">
 <title>Cesta dat vrstvami</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
-<style>.big{font-size:22px;font-weight:800;margin:0 0 12px}.ok{color:light-dark(#0c7a4d,#5ddba4);font-weight:700}.bad{color:light-dark(#c4001f,#ff8d8d);font-weight:700}#res .seg button:disabled{opacity:.45}</style>
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');const B=(q.get('b')||'').split('|');['bg','bg2','bg3','line','ink','soft','acc','onacc','ne','ok'].forEach((k,i)=>{if(B[i]&&CSS.supports('color',B[i]))r.style.setProperty('--'+k,B[i])});document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
+<style>
+.big{font-size:22px;font-weight:800;margin:0 0 12px}.ok{color:var(--ok);font-weight:700}.bad{color:var(--ne);font-weight:700}#res .seg button:disabled{opacity:.45}
+</style>
 </head><body><script>{
 const CO = ['#d6006c', '#b23a9a', '#8d3fc4', '#0a66c2', '#12805c', '#b85f00', '#4d5156'];   // 7 … 1
 const OSI = [
   { n: 7, t: 'Aplikační' }, { n: 6, t: 'Prezentační' }, { n: 5, t: 'Relační' }, { n: 4, t: 'Transportní' }, { n: 3, t: 'Síťová' }, { n: 2, t: 'Linková' }, { n: 1, t: 'Fyzická' }];
-const TCP = [{ n: 7, t: 'Aplikační', h: 3 }, { n: 4, t: 'Transportní', h: 1 }, { n: 3, t: 'Internetová', h: 1 }, { n: 2, t: 'Síťové rozhraní', h: 2 }];
-const L = () => opt('m') === 'tcp' ? TCP : OSI, dns = () => opt('d') === 'dns';
-const rowH = 36, top0 = 14;
-// Zásobník vrstev: on = rozsvícené číslo vrstvy, from = nejvyšší vrstva, kterou zařízení má
-function stack(x, w, on, name, from = 7, lit = () => false) {
-  let y = top0; const list = from < 7 ? L().filter(l => l.n <= from) : L();
-  if (from < 7) y += (7 - from) * rowH;
-  for (const l of list) {
-    const h = (l.h || 1) * rowH, act = l.n === on || (l.h === 2 && on === 1) || (l.h === 3 && on > 4);
-    box(x, y + 2, w, h - 4, act ? CO[7 - l.n] : lit(l.n) ? '#fff' : '#ffffff80', 7, K, act ? 3 : 1.5);
-    if (from === 7) txt((opt('m') === 'tcp' || NAR ? '' : l.n + '  ') + (NAR && l.n === 2 && l.h ? 'Rozhraní' : l.t), x + w / 2, y + h / 2, 15, act ? '#fff' : K); else txt(l.h === 2 ? '2, 1' : String(l.n), x + w / 2, y + h / 2, 14, act ? '#fff' : K);
-    y += h;
+const TCP = [{ n: 7, t: 'Aplikační' }, { n: 4, t: 'Transportní' }, { n: 3, t: 'Internetová' }, { n: 2, t: 'Síťové rozhraní' }];
+const tcp = () => opt('m') === 'tcp', L = () => tcp() ? TCP : OSI, dns = () => opt('d') === 'dns';
+const PX = () => NAR ? 220 : 540, PY = () => NAR ? 372 : 178;   // střed a horní hrana balíčku
+/* Vrstvy pod sebou. Ta, o které je řeč, je celá a barevná, ostatní jsou jen naznačené. */
+function vrstvy(on, kdo) {
+  const l = L(), n = l.length, all = NAR ? 280 : 340, h = Math.min(NAR ? 44 : 56, all / n), x = NAR ? 100 : 16, w = 240, y0 = (NAR ? 34 : 30) + (all - h * n) / 2;
+  txt(kdo, x + w / 2, y0 - 14, 16);
+  l.forEach((v, i) => { const y = y0 + i * h, a = v.n === on; box(x, y + 2, w, h - 4, a ? CO[7 - v.n] : '#ffffff70', 8, a ? K : '#17140c50', a ? 3 : 1.5); txt((tcp() ? '' : v.n + '  ') + v.t, x + w / 2, y + h / 2, a ? 18 : 15, a ? '#fff' : '#17140c99'); });
+}
+/* Balíček: k = nejnižší vrstva, jejíž obálku má na sobě, slide = jak je obálka přisunutá, bits = signál na kabelu */
+function balik(k, slide = 1, bits = 0, name = '') {
+  const y = PY(), h = 74, tw = NAR ? 424 : 480, x0 = PX() - tw / 2, parts = [];
+  if (bits) {
+    if (name) txt(name, PX(), y - 24, 17);
+    box(x0, y, tw, h, '#fff', 10, K); let px = x0 + 8; const n = 32, sw = (tw - 16) / n; c.beginPath();
+    for (let j = 0; j < n; j++) { const v = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0][(j + Math.floor(bits * 12)) % 12], nx = x0 + 8 + (j + 1) * sw, yy = y + (v ? 22 : 54); j ? c.lineTo(px, yy) : c.moveTo(px, yy); c.lineTo(nx, yy); px = nx; }
+    c.strokeStyle = K; c.lineWidth = 3.5; c.stroke(); return;
   }
-  txt(name, x + w / 2, y + 14, 15);
-}
-const G = () => NAR ? { a: 6, b: 296, w: 138, s: 160, r: 234, m: 44 } : { a: 16, b: 594, w: 190, s: 290, r: 440, m: 70 };
-// Balíček dat s hlavičkami; k = nejnižší vrstva, kterou už prošel, slide = jak je nová hlavička přisunutá
-function pdu(k, slide = 1, bits = 0, name = '') {
-  const y = NAR ? 356 : 350, h = NAR ? 74 : 66, x0 = NAR ? 6 : 16, tw = NAR ? 428 : 768;
-  const parts = [];
-  if (k <= 2) parts.push(['Ethernet', 'MAC', CO[5], NAR ? 108 : 150, 2]);
-  if (k <= 3) parts.push(['IP', 'adresy', CO[4], NAR ? 84 : 140, 3]);
-  if (k <= 4) parts.push([dns() ? 'UDP' : 'TCP', 'porty', CO[3], NAR ? 76 : 130, 4]);
-  parts.push(['Data', dns() ? 'dotaz DNS' : 'HTTP', CO[0], NAR ? 106 : 230, 7]);
-  if (k <= 2) parts.push(['FCS', NAR ? '' : 'kontrola', CO[5], NAR ? 54 : 100, 2]);
-  const sum = parts.reduce((a, q) => a + q[3], 0); let x = x0 + (tw - sum) / 2;
+  if (k <= 2) parts.push(['MAC', 'adresy', CO[5], NAR ? 78 : 88, 2]);
+  if (k <= 3) parts.push(['IP', 'adresy', CO[4], NAR ? 78 : 88, 3]);
+  if (k <= 4) parts.push([dns() ? 'UDP' : 'TCP', 'porty', CO[3], NAR ? 72 : 84, 4]);
+  parts.push(['Data', dns() ? 'dotaz' : 'zpráva', CO[0], NAR ? 118 : 130, 7]);
+  if (k <= 2) parts.push(['FCS', 'součet', CO[5], NAR ? 74 : 82, 2]);
+  const vaha = q => q[4] === k && k < 7 ? sm(slide) : 1, sum = parts.reduce((a, q) => a + q[3] * vaha(q), 0); let x = PX() - sum / 2;
   parts.forEach((q, i) => {
-    const nw = q[4] === k && k < 7, off = nw ? (1 - sm(slide)) * (i ? 90 : -90) : 0; c.globalAlpha = nw ? cl(slide * 1.5) : 1;
-    box(x + off, y, q[3] - 3, h, q[2], 7, K); txt(q[0], x + off + q[3] / 2 - 1, y + h * (q[1] ? .32 : .5), 16, '#fff'); if (q[1]) txt(q[1], x + off + q[3] / 2 - 1, y + h * .7, 13, '#fff', 'center', FONT, 500);
-    c.globalAlpha = 1; x += q[3];
+    const v = vaha(q), off = (1 - v) * (i ? 60 : -90), X = i ? x : x - q[3] * (1 - v); c.globalAlpha = cl(v * 1.5);
+    box(X + off, y, q[3] - 4, h, q[2], 8, K); txt(q[0], X + off + q[3] / 2 - 2, y + 25, 18, '#fff'); txt(q[1], X + off + q[3] / 2 - 2, y + 52, 14, '#fff', 'center', FONT, 500);
+    c.globalAlpha = 1; x += q[3] * v;
   });
-  if (name) txt(name, W / 2, y - 20, 16);
-  if (bits) { const by = y + h + (NAR ? 40 : 24); c.beginPath(); let px = x0; for (let j = 0; j < 60; j++) { const v = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0][(j + Math.floor(bits * 12)) % 12], nx = x0 + (j + 1) * tw / 60; const yy = by - v * (NAR ? 22 : 16); j ? c.lineTo(px, yy) : c.moveTo(px, yy); c.lineTo(nx, yy); px = nx; } c.strokeStyle = K; c.lineWidth = 3; c.stroke(); }
+  if (name) txt(name, PX(), y - 24, 17);
 }
-const PDU = n => n > 4 ? 'Data' : n === 4 ? (dns() ? 'Datagram' : 'Segment') : n === 3 ? 'Paket' : 'Rámec';
-function wires(p, dir) { const g = G(), y = top0 + 7 * rowH + (NAR ? 34 : 30); poly(0, K, 4, [g.a + g.w / 2, y], [g.b + g.w / 2, y]); if (p >= 0) cir(mix(g.a + g.w / 2, g.b + g.w / 2, p), y, 9, MA, K); }
+const JM = n => n > 4 ? 'Data' : n === 4 ? (dns() ? 'Datagram' : 'Segment') : n === 3 ? 'Paket' : 'Rámec';
+/* Cesta: čtyři zařízení, tečka je signál. Zařízení, které pracuje, má pod sebou vrstvy, které k tomu potřebuje. */
+const DX = () => NAR ? [40, 160, 280, 400] : [90, 300, 510, 720];
+function cesta(dot, kdo, on) {
+  const x = DX(), y = NAR ? 60 : 56;
+  poly(0, DK, 5, [x[0], y], [x[3], y]); if (dot > 0 && dot < 3) { const i = Math.floor(dot); cir(mix(x[i], x[i + 1], dot - i), y, 11, MA, K, 3); }
+  pc(x[0], y, 'PC1'); swtch(x[1], y, NAR ? 78 : 110, 'Switch', kdo === 1 ? MA : '#2f7fb8'); router(x[2], y, NAR ? 'R1' : 'Router', kdo === 2 ? MA : '#2f7fb8', NAR ? 32 : 40); pc(x[3], y, 'Web');
+  if (!kdo) return;
+  const vs = OSI.filter(v => v.n <= (kdo === 1 ? 2 : 3)), w = NAR ? 180 : 200, h = NAR ? 42 : 44, bx = NAR ? 130 : 40, by = NAR ? 158 : 160;
+  if (!NAR) txt((kdo === 1 ? 'Switch' : 'Router') + ' používá', bx + w / 2, by - 16, 16); else txt((kdo === 1 ? 'Switch' : 'Router') + ' používá', 220, by - 18, 16);
+  vs.forEach((v, i) => { const a = v.n === on; box(bx, by + i * h, w, h - 4, a ? CO[7 - v.n] : '#ffffff70', 8, a ? K : '#17140c50', a ? 3 : 1.5); txt(v.n + '  ' + v.t, bx + w / 2, by + i * h + h / 2 - 2, 16, a ? '#fff' : '#17140c99'); });
+}
 const downs = () => L().map(l => l.n);
 function kresli(i, p) {
-  const g = G(), D = downs(), n = D.length, tcp = opt('m') === 'tcp', phase = i < n ? 'down' : ['sw', 'rt', 'up'][i - n];
-  const span = g.b - g.a, at = x => (x + g.m / 2 - g.a - g.w / 2) / span, pS = at(g.s), pR = at(g.r);   // kde na kabelu je switch a router
-  let on = 0, sw = 0, rt = 0, up = 0, lit = 0, dot = -1, bar;
-  if (phase === 'down') {
-    on = D[i]; const last = i === n - 1, sig = last && (!tcp || p > .55);   // rámec je hotový, jde po bitech
-    if (sig) dot = pS * (tcp ? part(p, .55, 1) : p);
-    bar = [Math.max(2, on), on === 1 ? 1 : cl(p * 2), sig ? p + .01 : 0, sig ? 'Bity na kabelu' : PDU(on)];
-  } else if (phase === 'sw') {
-    sw = p < .2 || p > .8 ? 1 : 2; dot = pS;
-    bar = [2, 1, sw === 1 ? p + .01 : 0, sw === 1 ? (p < .5 ? 'Bity dorazily na port' : 'Bity odcházejí dalším portem') : 'Switch čte jen MAC adresy'];
-  } else if (phase === 'rt') {
-    const q = part(p, .2, 1); dot = mix(pS, pR, p / .2);
-    rt = p < .2 ? 0 : q < .15 || q > .88 ? 1 : q < .35 || q > .65 ? 2 : 3;
-    bar = p < .2 || rt === 1 ? [2, 1, p + .01, 'Bity na kabelu'] : rt === 3 ? [3, 1, 0, 'Rozhodne podle cílové IP'] : q < .5 ? [2, 1, 0, 'Router rámec rozbalí'] : [2, cl((q - .65) * 9), 0, 'Nový rámec, jiné MAC adresy'];
-  } else {
-    const seq = tcp ? [1, 2, 3, 4, 7] : [1, 2, 3, 4, 5, 6, 7], q = part(p, .15, 1) * seq.length, j = Math.min(seq.length - 1, Math.floor(q)), half = q - j > .5;
-    dot = mix(pR, 1, p / .15); up = p < .15 ? 0 : seq[j]; lit = p < .15 ? 0 : up;
-    bar = up < 2 ? [2, 1, p + .01, up ? 'Bity složí v rámec' : 'Bity na kabelu'] : up === 2 ? [half ? 3 : 2, 1, 0, half ? 'Hlavička rámce pryč' : 'Moje MAC, součet FCS sedí'] : up === 3 ? [half ? 4 : 3, 1, 0, half ? 'Hlavička IP pryč' : 'Moje IP adresa'] : up === 4 ? [half ? 7 : 4, 1, 0, half ? 'Hlavička ' + (dns() ? 'UDP' : 'TCP') + ' pryč' : 'Podle portu ví, komu data dát'] : [7, 1, 0, { 5: 'Patří k téhle relaci', 6: 'Rozšifrovat a dekódovat', 7: dns() ? 'Dotaz má server DNS' : 'Požadavek má webový server' }[up]];
+  const D = downs(), n = D.length;
+  if (i < n) {
+    const on = D[i], sig = i === n - 1 && (!tcp() || p > .6);
+    vrstvy(on, 'Odesílatel');
+    return balik(Math.max(2, on), on === 1 || on > 4 ? 1 : cl(p * (on === 2 && tcp() ? 3 : 2)), sig ? p + .01 : 0, sig ? 'Signál na kabelu' : on > 4 ? 'Co se posílá' : JM(on));
   }
-  stack(g.a, g.w, on, 'Odesílatel', 7, x => phase !== 'down' || x > on);
-  stack(g.b, g.w, up, 'Příjemce', 7, x => x < lit);
-  stack(g.s, g.m, sw, 'Switch', 2); stack(g.r, g.m, rt, 'Router', 3);
-  const y = k => top0 + (7 - k) * rowH, ax = phase === 'down' ? g.a + g.w + (NAR ? 9 : 22) : g.b - (NAR ? 9 : 22);
-  if (on > 1) arrow(ax, y(on) + 4, ax, y(on) + rowH + 8, K, 4); if (up && up < 7) arrow(ax, y(up) + rowH - 4, ax, y(up) - 8, K, 4);
-  wires(dot); pdu(...bar);
+  if (i === n) {   // switch: signál dojde na port, switch přečte MAC a pošle ho dál
+    const v = p < .3 ? 0 : p < .8 ? 2 : 1;
+    cesta(p < .3 ? p / .3 : p < .85 ? 1 : 1 + (p - .85) / .15, 1, v); return balik(2, 1, v === 2 ? 0 : p + .01, v === 2 ? 'Čte jen MAC adresu' : 'Signál na kabelu');
+  }
+  if (i === n + 1) {
+    const v = p < .15 ? 0 : p < .35 ? 2 : p < .65 ? 3 : p < .9 ? 2 : 1;
+    cesta(p < .15 ? 1 + p / .15 : p < .92 ? 2 : 2 + (p - .92) / .08, 2, v);
+    return v === 3 ? balik(3, 1, 0, 'Podle cílové IP najde cestu') : v === 2 ? (p < .5 ? balik(2, 1 - part(p, .26, .35), 0, 'Sundá starý rámec') : balik(2, part(p, .65, .74), 0, 'Přidá nový, s jinou MAC')) : balik(2, 1, p + .01, 'Signál na kabelu');
+  }
+  // příjemce: každá vrstva svoji obálku přečte a sundá
+  const s = [...D].reverse(), q = p * s.length, j = Math.min(s.length - 1, Math.floor(q)), z = q - j, on = s[j];
+  vrstvy(on, 'Příjemce');
+  if (on === 1 || (tcp() && on === 2 && z < .3)) return balik(2, 1, p + .01, 'Signál z kabelu');
+  if (on > 4) return balik(7, 1, 0, on === 7 ? (dns() ? 'Dotaz dostal server DNS' : 'Zprávu dostal webový server') : on === 5 ? 'Patří k téhle relaci' : 'Rozšifrovat a dekódovat');
+  balik(on, 1 - part(z, .55, .95), 0, on === 2 ? 'Moje MAC adresa? Ano' : on === 3 ? 'Moje IP adresa? Ano' : 'Podle portu pozná program');
 }
 const TX = {
-  7: () => ['Aplikační vrstva', `Program připraví data. ${dns() ? 'Tady je to dotaz DNS: jakou IP adresu má daná stránka?' : 'Tady prohlížeč píše požadavek HTTP na stránku.'} Patří sem protokoly HTTP, DNS, SMTP nebo FTP, ne samotný program.`],
-  6: () => ['Prezentační vrstva', 'Stará se o podobu dat: kódování znaků (UTF-8), kompresi a šifrování. V praxi to dělá aplikace nebo knihovna, samostatnou hlavičku tady nevidíš.'],
-  5: () => ['Relační vrstva', 'Navazuje, udržuje a ukončuje relaci, tedy rozhovor dvou aplikací. Vrstvy 5 až 7 v dnešních sítích splývají, proto je TCP/IP má jako jednu.'],
-  4: () => ['Transportní vrstva', dns() ? 'Přidá zdrojový a cílový <b>port</b> (DNS má 53). UDP posílá rovnou, bez navázání spojení a bez potvrzování. Jednotce se říká datagram.' : 'Přidá zdrojový a cílový <b>port</b> (HTTP má 80). TCP data rozdělí na segmenty, očísluje je a ztracené pošle znovu.'],
-  3: () => [opt('m') === 'tcp' ? 'Internetová vrstva' : 'Síťová vrstva', 'Přidá zdrojovou a cílovou <b>IP adresu</b>. Podle ní hledají routery cestu mezi sítěmi. Vznikl paket.'],
-  2: () => opt('m') === 'tcp' ? ['Síťové rozhraní', 'Spojuje linkovou a fyzickou vrstvu. Přidá <b>MAC adresy</b> a na konec kontrolní součet (FCS), vznikne rámec. Ten pak odejde po bitech jako signál.'] : ['Linková vrstva', 'Přidá zdrojovou a cílovou <b>MAC adresu</b> pro nejbližší úsek a na konec kontrolní součet FCS, podle kterého se pozná poškození. Vznikl rámec.'],
-  1: () => ['Fyzická vrstva', 'Rámec se převede na bity a ty na signál: napětí v měděném kabelu, světlo v optice, rádiové vlny u Wi-Fi. Vrstva řeší kabely, konektory a rychlost, obsahu nerozumí.'],
+  7: () => ['Aplikační vrstva', dns() ? 'Program chce vědět, jakou IP adresu má nějaká stránka. Připraví dotaz protokolem DNS. To jsou naše data.' : 'Prohlížeč chce stránku. Napíše o ni požadavek protokolem HTTP. To jsou naše data.'],
+  6: () => ['Prezentační vrstva', 'Stará se o podobu dat: kódování znaků, kompresi a šifrování. K balíčku nic vlastního nepřidá.'],
+  5: () => ['Relační vrstva', 'Hlídá rozhovor dvou programů: začátek, průběh a konec. V praxi ji mají na starosti samy programy.'],
+  4: () => ['Transportní vrstva', dns() ? 'Přidá <b>port</b>, tedy číslo programu na cílovém počítači. DNS má 53. UDP posílá rovnou, doručení nehlídá.' : 'Přidá <b>port</b>, tedy číslo programu na cílovém počítači. Web má 80. TCP navíc hlídá, že všechno dorazí.'],
+  3: () => [tcp() ? 'Internetová vrstva' : 'Síťová vrstva', 'Přidá <b>IP adresy</b>: od koho a komu. Podle nich najde balíček cestu i do jiné sítě.'],
+  2: () => tcp() ? ['Síťové rozhraní', 'Přidá <b>MAC adresy</b> pro nejbližší zastávku a na konec kontrolní součet. Hotový rámec pak odejde jako signál.'] : ['Linková vrstva', 'Přidá <b>MAC adresy</b> pro nejbližší zastávku. Na konec dá kontrolní součet (FCS), podle kterého se pozná poškození.'],
+  1: () => ['Fyzická vrstva', 'Převede rámec na jedničky a nuly a ty na signál: napětí v kabelu, světlo v optice nebo rádiové vlny u Wi-Fi.'],
 };
 /* --- poznej vrstvu --- */
 const Q = [['IP adresa', 3], ['MAC adresa', 2], ['Port 443', 4], ['Switch', 2], ['Hub', 1], ['Router', 3], ['TCP', 4], ['UDP', 4], ['HTTP', 7], ['DNS', 7], ['SMTP', 7], ['Rámec', 2], ['Paket', 3], ['Segment', 4], ['Optický kabel', 1], ['Konektor RJ-45', 1], ['Opakovač signálu', 1], ['Kódování znaků UTF-8', 6], ['Komprese dat', 6], ['ICMP (ping)', 3], ['Navázání a ukončení relace', 5], ['Kontrolní součet FCS', 2], ['Hledání cesty mezi sítěmi', 3]];
 const Z = { i: Math.floor(Math.random() * Q.length), a: 0, ok: 0, all: 0 };
 
 SIM({
-  title: 'Cesta dat vrstvami',
-  parts: { osi: { n: 'Zapouzdření', f: kresli, rh: 'Poznej vrstvu', nar: [440, 500], wide: [800, 448],
-    opts: [['m', 'Model', [['osi', 'ISO/OSI (7 vrstev)'], ['tcp', 'TCP/IP (4 vrstvy)']]], ['d', 'Co se posílá', [['http', 'Web přes TCP'], ['dns', 'Dotaz DNS přes UDP']], 1]],
-    steps: () => [...downs().map(n => [...TX[n](), 5]),
-      ['Po cestě: switch', 'Switch pracuje s linkovou vrstvou. Podívá se na cílovou MAC adresu a rámec pošle správným portem. Výš se nedívá a nic v něm nemění.', 5],
-      ['Po cestě: router', 'Router jde až do síťové vrstvy. Rámec sundá, podle cílové IP najde další cestu a paket zabalí do <b>nového</b> rámce s jinými MAC adresami.', 6],
-      ['Příjemce rozbaluje', 'Postup je opačný: každá vrstva přečte svoji hlavičku, sundá ji a zbytek předá výš. Vrstva tak rozumí jen hlavičce, kterou napsala stejná vrstva u odesílatele.', 9]],
+  title: 'Cesta dat vrstvami', jedno: true,
+  parts: { osi: { n: 'Zapouzdření', f: kresli, rh: 'Poznej vrstvu', nar: [440, 460], wide: [800, 384],
+    opts: [['m', 'Model', [['osi', 'ISO/OSI, 7 vrstev'], ['tcp', 'TCP/IP, 4 vrstvy']]], ['d', 'Co se posílá', [['http', 'Web'], ['dns', 'Dotaz DNS']], 1]],
+    steps: () => [...downs().map(n => [...TX[n](), n > 4 ? .1 : 3.5]),
+      ['Po cestě: switch', 'Switch se podívá jen na MAC adresu a pošle rámec správným portem. Nic v něm nemění.', 6],
+      ['Po cestě: router', 'Router sundá rámec a podívá se na IP adresu. Podle ní vybere cestu a paket zabalí do nového rámce.', 9],
+      ['Příjemce rozbaluje', 'Teď to jde odspodu nahoru. Každá vrstva přečte svoji část, sundá ji a zbytek předá výš.', tcp() ? 9 : 13]],
     res: () => { const [t, n] = Q[Z.i]; return `<p class="big">${t}</p><div class="seg">${OSI.map(l => `<button data-l="${l.n}" ${Z.a ? 'disabled' : ''} ${Z.a && l.n === n ? 'style="opacity:1" aria-pressed="true"' : ''}>${l.n} ${l.t}</button>`).join('')}</div><p style="margin-top:12px" class="${Z.a === n ? 'ok' : 'bad'}">${Z.a ? (Z.a === n ? 'Správně.' : `Ne, je to vrstva ${n}, ${OSI[7 - n].t.toLowerCase()}.`) : ''}</p>${Z.a ? '<button class="btn" data-l="next">Další</button>' : ''}`; },
     cap: () => Z.all ? `Zatím správně ${Z.ok} z ${Z.all}.` : 'Ke které vrstvě ISO/OSI to patří?',
+    more: [['Jak se balíček jmenuje v které vrstvě', () => '<p>Transportní vrstva dělá <b>segment</b> (u UDP datagram), síťová <b>paket</b> a linková <b>rámec</b>. Přibalování se říká <b>zapouzdření</b>, rozbalování odpouzdření.</p>']],
     change(e, ev) {
-      const b = e.target.closest('[data-l]'); if (ev !== 'click' || !b) return;
+      const b = e.target.closest('[data-l]'); if (ev !== 'click' || !b || b.tagName !== 'BUTTON') return;
       if (b.dataset.l === 'next') { Z.i = (Z.i + 1 + Math.floor(Math.random() * (Q.length - 1))) % Q.length; Z.a = 0; }
       else { Z.a = +b.dataset.l; Z.all++; if (Z.a === Q[Z.i][1]) Z.ok++; }
-      $('res').innerHTML = this.res(); $('cap').textContent = this.cap();
+      $('res').innerHTML = this.res(); $('cap').textContent = this.cap(); $('res').querySelector(Z.a ? '[data-l="next"]' : 'button').focus({ preventScroll: true });
     } } },
-  table: `<h2>Přehled vrstev</h2><table class="stack"><thead><tr><th>Vrstva</th><th>Jednotka</th><th>Adresa</th><th>Protokoly a zařízení</th><th>V TCP/IP</th></tr></thead><tbody>${[['7 Aplikační', 'data', 'není', 'HTTP, DNS, SMTP, FTP', 'aplikační'], ['6 Prezentační', 'data', 'není', 'kódování, komprese, šifrování', 'aplikační'], ['5 Relační', 'data', 'není', 'správa relací', 'aplikační'], ['4 Transportní', 'segment, datagram', 'port', 'TCP, UDP', 'transportní'], ['3 Síťová', 'paket', 'IP adresa', 'IP, ICMP, router', 'internetová'], ['2 Linková', 'rámec', 'MAC adresa', 'Ethernet, Wi-Fi, switch', 'síťové rozhraní'], ['1 Fyzická', 'bit', 'není', 'kabely, konektory, hub', 'síťové rozhraní']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Jednotka', 'Adresa', 'Patří sem', 'V TCP/IP'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+  tableName: 'Přehled vrstev',
+  table: `<table class="stack"><thead><tr><th>Vrstva</th><th>Jednotka</th><th>Adresa</th><th>Protokoly a zařízení</th><th>V TCP/IP</th></tr></thead><tbody>${[['7 Aplikační', 'data', 'není', 'HTTP, DNS, SMTP, FTP', 'aplikační'], ['6 Prezentační', 'data', 'není', 'kódování, komprese, šifrování', 'aplikační'], ['5 Relační', 'data', 'není', 'správa relací', 'aplikační'], ['4 Transportní', 'segment, datagram', 'port', 'TCP, UDP', 'transportní'], ['3 Síťová', 'paket', 'IP adresa', 'IP, ICMP, router', 'internetová'], ['2 Linková', 'rámec', 'MAC adresa', 'Ethernet, Wi-Fi, switch', 'síťové rozhraní'], ['1 Fyzická', 'bit', 'není', 'kabely, konektory, hub', 'síťové rozhraní']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Jednotka', 'Adresa', 'Patří sem', 'V TCP/IP'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
   exam: ['<b>Pořadí.</b> Odshora: aplikační, prezentační, relační, transportní, síťová, linková, fyzická. Číslují se odspodu.', '<b>ISO/OSI je popis, TCP/IP se opravdu používá.</b> Na modelu ISO/OSI se vysvětluje, jak spolu vrstvy souvisí.', '<b>Segment, paket, rámec.</b> Transportní, síťová, linková. U UDP se místo segmentu říká datagram.', '<b>Linková vrstva má i konec.</b> Kromě hlavičky přidává za data kontrolní součet FCS.', '<b>TLS nemá v modelu jasné místo.</b> Šifrování se učí u prezentační vrstvy, v TCP/IP běží nad TCP a pod HTTP.', '<b>L3 switch</b> umí i směrovat, takže pracuje i na síťové vrstvě.'],
   foot: '<p>Zjednodušení: jeden požadavek se tu vejde do jednoho paketu a po cestě je jen jeden switch a jeden router.</p><p>Zdroje: <a href="https://www.rfc-editor.org/rfc/rfc1122">RFC 1122, vrstvy TCP/IP</a>, <a href="https://www.cloudflare.com/learning/ddos/glossary/open-systems-interconnection-model-osi/">Cloudflare, model OSI</a>, <a href="https://www.rfc-editor.org/rfc/rfc9293">RFC 9293, TCP</a>.</p>',
 });

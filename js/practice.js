@@ -42,6 +42,8 @@
     const m = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || [0, 0, 0];
     return m[0] * .299 + m[1] * .587 + m[2] * .114 < 128;
   }
+  // Barvy motivu pro cvičení, pořadí čte každé cvičení v cviceni/ (parametr b)
+  const barvy = () => encodeURIComponent(['bg', 'bg-2', 'bg-3', 'border-strong', 'text', 'text-muted', 'accent', 'on-accent', 'danger', 'success'].map(k => getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim()).join('|'));
   function open(id) {
     const s = LIST.find(x => x.id === id);
     if (!s || OPEN) return;
@@ -54,7 +56,7 @@
     const f = document.createElement('iframe');
     f.className = 'pr-frame'; f.title = 'Simulace: ' + s.title; f.referrerPolicy = 'no-referrer';
     f.setAttribute('sandbox', 'allow-scripts' + (s.id === 'site' ? ' allow-downloads' : ''));   // topologie umí uložit projekt do souboru
-    f.src = `cviceni/${s.id}.html?theme=${dark() ? 'dark' : 'light'}&v=${APP_VERSION}`;
+    f.src = `cviceni/${s.id}.html?theme=${dark() ? 'dark' : 'light'}&b=${barvy()}&v=${APP_VERSION}`;
     ov.firstElementChild.append(f);
     OPEN = { s, ov, f, from: document.activeElement };
     goal(false);

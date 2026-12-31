@@ -2,120 +2,113 @@
 <html lang="cs"><head><meta charset="utf-8">
 <title>Switch a tabulka MAC adres</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
+<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');const B=(q.get('b')||'').split('|');['bg','bg2','bg3','line','ink','soft','acc','onacc','ne','ok'].forEach((k,i)=>{if(B[i]&&CSS.supports('color',B[i]))r.style.setProperty('--'+k,B[i])});document.write(`<link rel="stylesheet" href="sim.css${v}"><script src="sim.js${v}"><\/script>`)}</script>
+<style>
+.log{max-width:560px}
+</style>
 </head><body><script>{
-const MAC = { A: '0001.0000.000A', B: '0001.0000.000B', C: '0001.0000.000C', D: '0001.0000.000D' }, PORT = { A: 'Fa0/1', B: 'Fa0/2', C: 'Fa0/3', D: 'Fa0/4' }, ALL = ['A', 'B', 'C', 'D'];
-const COL = { A: MA, B: PUR, C: ORA, D: GRN };
+const PORT = { A: 1, B: 2, C: 3, D: 4 }, ALL = ['A', 'B', 'C', 'D'], COL = { A: MA, B: PUR, C: '#b85f00', D: GRN };
 const VL = k => 'AB'.includes(k) ? 10 : 20;
-const pos = k => NAR ? { A: [52, 52], B: [388, 52], C: [52, 250], D: [388, 250] }[k] : { A: [70, 80], B: [450, 80], C: [70, 320], D: [450, 320] }[k];
-const mid = () => NAR ? [220, 150] : [260, 205];
-const edge = k => { const [x, y] = pos(k), [a, b] = mid(); return [a + Math.sign(x - a) * 52, b + Math.sign(y - b) * 24]; };
-// Obrázek: table = [[počítač, zvýrazněný řádek 0–1]], frames = [{ from | to, p, src, dst }], act = kdo rámec přijal / zahodil
-function scene({ table = [], frames = [], got = {}, hub = false, vlan = false, think = '' }) {
+const pos = k => NAR ? { A: [54, 50], B: [386, 50], C: [54, 262], D: [386, 262] }[k] : { A: [70, 60], B: [470, 60], C: [70, 306], D: [470, 306] }[k];
+const mid = () => NAR ? [220, 156] : [270, 183];
+const edge = k => { const [x, y] = pos(k), [a, b] = mid(); return [a + Math.sign(x - a) * 60, b + Math.sign(y - b) * 34]; };
+// Rámec má komu a od koho napsané přímo na sobě a do switche zajede jako do zásuvky, takže nic nezakryje
+const ramec = (x, y, src, dst) => { const w = NAR ? 78 : 80; box(x - w / 2, y - 16, w, 32, COL[src], 5, K); txt(`${src} → ${dst === '*' ? 'všem' : dst}`, x, y, 16, '#fff'); };
+const draha = (k, k2) => { const [x, y] = pos(k), [a, b] = mid(), d = Math.hypot(a - x, b - y), z = 74 / d; const l = [[mix(x, a, z), mix(y, b, z)], [a, b]]; return k2 ? l.reverse() : l; };
+// tab = [[počítač, zvýraznění]], frames = [{ from | to, p }], got = kdo rámec přijal (1) a zahodil (0)
+function scene({ tab = [], frames = [], got = {}, hub = false, vlan = false, rika = '', bez = false }) {
   const [sx, sy] = mid();
   for (const k of ALL) poly(0, vlan ? (VL(k) === 10 ? BLU : RED) : DK, 5, pos(k), edge(k));
-  swtch(sx, sy, NAR ? 132 : 140, hub ? 'Hub' : 'Switch', hub ? '#7a6a55' : '#2f7fb8');
-  for (const k of ALL) {
-    const [x, y] = pos(k), [a, b] = edge(k), t = NAR ? .3 : .26;
-    pc(x, y, k, got[k] === 1 ? '#8ff0b9' : got[k] === 0 ? '#c9ccd0' : '#fff', S < .85 ? '' : MAC[k]);
-    if (!hub) tag(PORT[k], mix(a, x, t), mix(b, y, t), '#fff', K, 13);
-    if (got[k] === 1) tag('přijal', x, y - (NAR ? 38 : 44), '#8ff0b9'); else if (got[k] === 0) tag('zahodil', x, y - (NAR ? 38 : 44), '#e4e6e8');
-  }
-  if (think) tag(think, sx, sy + (NAR ? 48 : 50), '#17140c', '#fff', 15);
   for (const f of frames) {
-    if (f.p <= 0 || (f.p >= 1 && !f.stay)) continue;
-    const k = f.from || f.to, path = f.from ? [pos(k), mid()] : [mid(), pos(k)], [x, y] = along(path, f.p);
-    letter(x, y, COL[f.src], '', NAR ? 1.15 : 1); if (f.from || f.p > .3) tag(`${f.src} → ${f.dst === '*' ? 'všem' : f.dst}`, x, y - (NAR ? 32 : 28), '#fff', K, 14);
+    if (f.p <= 0 || (f.p >= 1)) continue;
+    const l = f.from ? draha(f.from) : draha(f.to, 1); ramec(...along(l, f.p), f.src, f.dst);
   }
-  // tabulka
-  const [tx, ty, tw] = NAR ? [8, 318, 424] : [532, 40, 264], rh = NAR ? 31 : 40;
-  if (hub) { box(tx, ty, tw, NAR ? 60 : 110, '#ffffff88', 10, K); txt('Hub žádnou tabulku nemá', tx + tw / 2, ty + (NAR ? 30 : 55), 16); return; }
-  box(tx, ty, tw, rh * 5 + (NAR ? 18 : 30), '#fff', 10, K);
-  txt('Tabulka MAC adres', tx + 14, ty + (NAR ? 20 : 24), 17, K, 'left');
-  if (!table.length) txt('zatím prázdná', tx + 14, ty + rh * 1.5 + 12, 15, '#6b6658', 'left');
-  table.forEach(([k, hi], i) => {
-    const y = ty + rh * (i + 1) + (NAR ? 8 : 12);
-    if (hi) { c.globalAlpha = hi; box(tx + 5, y, tw - 10, rh - 4, '#ffdf3d', 6); c.globalAlpha = 1; }
-    cir(tx + 20, y + rh / 2 - 2, 7, COL[k]);
-    txt(MAC[k], tx + 32, y + rh / 2 - 2, 14, K, 'left', MONO); txt(PORT[k], tx + tw - 12, y + rh / 2 - 2, 14, K, 'right', MONO);
-  });
+  box(sx - (NAR ? 60 : 76), sy - 44, NAR ? 120 : 152, 88, hub ? '#7a6a55' : '#2f7fb8', 10, K); if (!rika) txt(hub ? 'Hub' : 'Switch', sx, sy, 18, '#fff');
+  for (const k of ALL) {
+    const [x, y] = pos(k), bok = x < sx ? 1 : -1;
+    pc(x, y, k, got[k] === 1 ? '#8ff0b9' : got[k] === 0 ? '#c9ccd0' : '#fff');
+    if (!hub) tag('port ' + PORT[k], sx - bok * (NAR ? 29 : 37), sy + Math.sign(y - sy) * 30, '#fff', K, 13);
+    if (k in got) tag(got[k] ? 'nechá si' : 'zahodí', x, y + (NAR ? 48 : 50), got[k] ? '#8ff0b9' : '#e4e6e8');
+  }
+  if (rika) tag(rika, sx, sy, '#17140c', '#fff', 15);
+  if (hub || bez) return;
+  const [tx, ty, tw] = NAR ? [70, 330, 300] : [580, 42, 210], rh = NAR ? 30 : 40, x1 = tx + tw * .25, x2 = tx + tw * .7;
+  txt('Co switch ví', tx + tw / 2, ty - 16, 17);
+  box(tx, ty, tw, rh * 5 + 6, '#fff', 10, K); box(tx, ty, tw, rh, K, [10, 10, 0, 0]);
+  txt('kdo', x1, ty + rh / 2, 15, '#fff'); txt('kde', x2, ty + rh / 2, 15, '#fff');
+  if (!tab.length) txt('zatím nic', tx + tw / 2, ty + rh * 2.2, 16, '#6b6658');
+  tab.forEach(([k, hi], i) => { const y = ty + rh * (i + 1) + 3; if (hi) { c.globalAlpha = hi; box(tx + 4, y, tw - 8, rh - 2, '#b9d7ff', 5); c.globalAlpha = 1; } cir(x1, y + rh / 2 - 1, NAR ? 12 : 14, COL[k]); txt(k, x1, y + rh / 2 - 1, 16, '#fff'); txt('port ' + PORT[k], x2, y + rh / 2 - 1, 16); });
 }
-const seen = (...k) => k.map(x => [x, 0]);
-/* ================= UKÁZKA ================= */
+const zna = (...k) => k.map(x => [x, 0]), posli = (p, src, dst, komu) => komu.map(to => ({ to, p, src, dst }));
 function ukazka(i, p) {
-  const hub = opt('z') === 'hub', a = part(p, 0, .55), b = part(p, .6, 1), F = (...f) => f;
-  if (hub) return [
-    () => scene({ hub }),
-    () => scene({ hub, frames: F({ from: 'A', p: a, src: 'A', dst: 'B' }, ...['B', 'C', 'D'].map(to => ({ to, p: b, src: 'A', dst: 'B' }))), got: p >= 1 ? { B: 1, C: 0, D: 0 } : {} }),
-    () => scene({ hub, frames: F({ from: 'B', p: a, src: 'B', dst: 'A' }, ...['A', 'C', 'D'].map(to => ({ to, p: b, src: 'B', dst: 'A' }))), got: p >= 1 ? { A: 1, C: 0, D: 0 } : {} }),
-    () => { scene({ hub, frames: F({ from: 'A', p: Math.min(a, .8), stay: 1, src: 'A', dst: 'B' }, { from: 'D', p: Math.min(a, .8), stay: 1, src: 'D', dst: 'C' }) }); if (p > .5) { const [x, y] = mid(); for (let q = 0; q < 10; q++) poly(0, RED, 6, [x + Math.cos(q * .628) * 40, y + Math.sin(q * .628) * 40], [x + Math.cos(q * .628) * 66, y + Math.sin(q * .628) * 66]); tag('Kolize', x, y, RED, '#fff', 18); } },
-  ][i]();
   [
     () => scene({}),
-    () => scene({ table: p > .7 ? [['A', 1]] : [], frames: F({ from: 'A', p: part(p, 0, .65), src: 'A', dst: 'B' }), think: p > .7 ? 'A je na Fa0/1' : '' }),
-    () => scene({ table: seen('A'), frames: ['B', 'C', 'D'].map(to => ({ to, p: part(p, .3, .9), src: 'A', dst: 'B' })), think: p < .3 ? 'B neznám' : '', got: p > .9 ? { B: 1, C: 0, D: 0 } : {} }),
-    () => scene({ table: p > .7 ? [['A', 0], ['B', 1]] : seen('A'), frames: F({ from: 'B', p: part(p, 0, .65), src: 'B', dst: 'A' }), think: p > .7 ? 'B je na Fa0/2' : '' }),
-    () => scene({ table: [['A', 1], ['B', 0]], frames: F({ to: 'A', p: part(p, .3, .9), src: 'B', dst: 'A' }), think: p < .3 ? 'A je na Fa0/1' : '', got: p > .9 ? { A: 1 } : {} }),
-    () => scene({ table: p > .45 ? [['A', 0], ['B', 0], ['C', p < .7 ? 1 : 0]] : seen('A', 'B'), frames: F({ from: 'C', p: part(p, 0, .4), src: 'C', dst: '*' }, ...['A', 'B', 'D'].map(to => ({ to, p: part(p, .55, .95), src: 'C', dst: '*' }))), think: p > .4 && p < .55 ? 'Broadcast' : '', got: p > .95 ? { A: 1, B: 1, D: 1 } : {} }),
-    () => { scene({ table: p < .6 ? [['A', 0], ['B', 0], ['C', 0]] : seen('A', 'B') }); const [x, y] = mid(); tag(`od posledního rámce z C: ${Math.round(part(p, 0, .6) * 300)} s`, x, y + (NAR ? 48 : 50), '#17140c', '#fff', 15); },
+    () => scene({ tab: p > .7 ? [['A', 1]] : [], frames: [{ from: 'A', p: part(p, 0, .6), src: 'A', dst: 'B' }] }),
+    () => scene({ tab: zna('A'), rika: p < .3 ? 'Kde je B?' : '', frames: posli(part(p, .3, .85), 'A', 'B', ['B', 'C', 'D']), got: p > .88 ? { B: 1, C: 0, D: 0 } : {} }),
+    () => scene({ tab: p > .7 ? [['A', 0], ['B', 1]] : zna('A'), frames: [{ from: 'B', p: part(p, 0, .6), src: 'B', dst: 'A' }] }),
+    () => scene({ tab: [['A', 1], ['B', 0]], rika: p < .3 ? 'A je na portu 1' : '', frames: posli(part(p, .3, .85), 'B', 'A', ['A']), got: p > .88 ? { A: 1 } : {} }),
+    () => scene({ tab: p > .42 ? [['A', 0], ['B', 0], ['C', p < .7 ? 1 : 0]] : zna('A', 'B'), frames: [{ from: 'C', p: part(p, 0, .35), src: 'C', dst: '*' }, ...posli(part(p, .5, .88), 'C', '*', ['A', 'B', 'D'])], got: p > .9 ? { A: 1, B: 1, D: 1 } : {} }),
+    () => { const s = Math.round(part(p, 0, .7) * 300); scene({ tab: s < 300 ? [['A', 0], ['B', 0], ['C', .5]] : zna('A', 'B'), rika: `C mlčí ${s} s` }); },
   ][i]();
+}
+function hub(i, p) {
+  const [x, y] = mid(), h = o => scene({ hub: true, ...o });
+  if (i === 0) h({ frames: [{ from: 'A', p: part(p, 0, .4), src: 'A', dst: 'B' }, ...posli(part(p, .42, .85), 'A', 'B', ['B', 'C', 'D'])], got: p > .88 ? { B: 1, C: 0, D: 0 } : {} });
+  if (i === 1) { h({ frames: ['A', 'D'].map(k => ({ from: k, p: part(p, 0, .5), src: k, dst: k === 'A' ? 'B' : 'C' })) }); if (p > .55) { for (let q = 0; q < 12; q++) poly(0, RED, 6, [x + Math.cos(q * .5236) * 92, y + Math.sin(q * .5236) * 58], [x + Math.cos(q * .5236) * 116, y + Math.sin(q * .5236) * 78]); tag('Kolize', x, y, RED, '#fff', 18); } }
 }
 /* ================= VLASTNÍ RÁMEC ================= */
 const M = { tab: [], src: 'A', dst: 'C', before: [], log: [] };
 const vlan = () => opt('v') === 'ano';
-function plan() {   // co switch s rámcem udělá podle tabulky před ním
+function plan() {   // co switch s rámcem udělá podle toho, co věděl před ním
   const { src, dst, before } = M, same = k => !vlan() || VL(k) === VL(src), others = ALL.filter(k => k !== src && same(k));
   const known = dst !== '*' && before.includes(dst) && same(dst);
   return { known, out: known ? [dst] : others, reach: dst === '*' ? others.length > 0 : same(dst) };
 }
-const send = () => { M.before = [...M.tab]; if (!M.tab.includes(M.src)) M.tab.push(M.src); M.tab.sort(); const r = plan(); M.log.unshift([M.src, M.dst, r.dst === '*' ? '' : r.known, r.out.map(k => PORT[k]).join(', '), r.reach]); M.log.length = Math.min(6, M.log.length); };
+const send = () => { M.before = [...M.tab]; if (!M.tab.includes(M.src)) M.tab.push(M.src); M.tab.sort(); const r = plan(); M.log.unshift([M.src, M.dst, r.known, r.out.map(k => PORT[k]).join(', ')]); M.log.length = Math.min(6, M.log.length); };
 send();
 function vlastni(i, p) {
-  const r = plan(), { src, dst, before } = M, isNew = !before.includes(src), after = [...new Set([...before, src])].sort();
-  const T = (hi, amount = 1) => after.map(k => [k, k === hi ? amount : 0]);
-  if (i === 0) scene({ vlan: vlan(), table: seen(...before), frames: [{ from: src, p: p * .98, stay: 1, src, dst }] });
-  if (i === 1) scene({ vlan: vlan(), table: p < .3 ? seen(...before) : T(src), think: isNew ? `${src} je na ${PORT[src]}` : 'Obnovit čas' });
-  if (i === 2) scene({ vlan: vlan(), table: T(r.known ? dst : ''), think: dst === '*' ? 'Broadcast' : r.known ? `${dst} je na ${PORT[dst]}` : `${dst} neznám` });
-  if (i === 3) scene({ vlan: vlan(), table: T(''), frames: r.out.map(to => ({ to, p: part(p, 0, .8), src, dst })), got: p > .8 ? Object.fromEntries(r.out.map(k => [k, dst === '*' || k === dst ? 1 : 0])) : {} });
+  const r = plan(), { src, dst, before } = M, after = [...new Set([...before, src])].sort(), v = vlan(), T = hi => after.map(k => [k, k === hi ? 1 : 0]);
+  if (i === 0) scene({ vlan: v, tab: p > .75 ? T(src) : zna(...before), frames: [{ from: src, p: part(p, 0, .65), src, dst }] });
+  if (i === 1) scene({ vlan: v, tab: T(r.known ? dst : ''), rika: dst === '*' ? 'Je to pro všechny' : r.known ? `${dst} je na portu ${PORT[dst]}` : `Kde je ${dst}? Nevím` });
+  if (i === 2) scene({ vlan: v, tab: T(''), frames: posli(part(p, 0, .8), src, dst, r.out), got: p > .85 ? Object.fromEntries(r.out.map(k => [k, dst === '*' || k === dst ? 1 : 0])) : {} });
 }
+const vol = (o, t, l) => `<fieldset><legend>${t}</legend><div class="seg">${l.map(([v, n]) => `<button data-f="${o}" data-w="${v}" aria-pressed="${M[o] === v}" ${o === 'dst' && v === M.src ? 'disabled style="opacity:.35"' : ''}>${n}</button>`).join('')}</div></fieldset>`;
 
 SIM({
-  title: 'Switch a tabulka MAC adres',
+  title: 'Switch a tabulka MAC adres', jedno: true,
   parts: {
-    ukazka: { n: 'Jak se učí', f: ukazka, rh: 'Příkazy na switchi Cisco',
-      opts: [['z', 'Co je uprostřed', [['sw', 'Switch'], ['hub', 'Hub']]]],
-      steps: () => opt('z') === 'hub' ? [
-        ['Hub', 'Hub pracuje na 1. vrstvě. Rámcům nerozumí, je to jen zesilovač signálu s více zásuvkami. Dnes se už nepoužívá.', 4],
-        ['A posílá B', 'Signál, který přijde jednou zásuvkou, hub zopakuje do všech ostatních. Rámec dostanou i C a D a musí ho zahodit.', 6],
-        ['B odpovídá', 'Hub si nic nepamatuje, takže i odpověď jde zase všem. Kdokoli na hubu může cizí provoz odposlouchávat.', 6],
-        ['Dva najednou', 'Celý hub je jedna kolizní doména: když vysílají dva zároveň, signály se zkazí a musí se to zopakovat. Všichni se dělí o jednu rychlost.', 5]] : [
-        ['Prázdná tabulka', 'Switch pracuje na 2. vrstvě a rozhoduje se podle MAC adres. Po zapnutí neví, kdo je na kterém portu.', 4],
-        ['Učí se ze zdroje', 'A posílá rámec pro B. Switch se podívá na <b>zdrojovou</b> MAC adresu a zapíše si ji k portu, kterým rámec přišel.', 5],
-        ['Cíl nezná', 'Potom hledá v tabulce <b>cílovou</b> adresu. B tam není, proto rámec pošle všemi porty kromě toho, kterým přišel (flooding). C a D ho zahodí, není pro ně.', 6],
-        ['B odpoví', 'B posílá rámec zpět pro A. Switch se ze zdrojové adresy naučí, že B je na portu Fa0/2.', 5],
-        ['Cíl zná', 'Adresa A už v tabulce je, rámec tedy jde jen na port Fa0/1. C a D o něm vůbec nevědí.', 5],
-        ['Broadcast', 'Rámec s cílem FFFF.FFFF.FFFF (třeba dotaz ARP) jde vždycky všem ostatním. Do tabulky se broadcast nikdy nezapíše, C se ale ze zdroje naučí.', 6],
-        ['Zapomínání', 'Když od zařízení dlouho nic nepřijde, záznam se smaže. Cisco má výchozí dobu 300 sekund. Každý nový rámec ji počítá znovu od začátku.', 5]],
-      res: () => `<table class="stack"><tbody>${[['show mac address-table', 'vypíše tabulku: VLAN, MAC, typ, port'], ['clear mac address-table dynamic', 'smaže naučené záznamy'], ['mac address-table aging-time 600', 'změní dobu zapomínání, v sekundách'], ['show interfaces status', 'stav, VLAN a rychlost portů']].map(([a, b]) => `<tr><td class="mono" style="font-size:14px">${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`,
-      cap: () => 'Zkus si to v Packet Traceru: tabulku vypiš před prvním pingem a po něm. Starší verze IOS píšou <span class="mono">mac-address-table</span> s pomlčkou.' },
-    vlastni: { n: 'Pošli rámec', f: vlastni, rh: 'Co switch udělal',
-      opts: [['v', 'VLAN', [['ne', 'Všichni v jedné'], ['ano', 'A, B ve VLAN 10 a C, D ve VLAN 20']]]],
-      steps() { const r = plan(), { src, dst, before } = M, d = dst === '*' ? 'všem' : dst; return [
-        ['Rámec dorazí', `Počítač ${src} posílá rámec ${dst === '*' ? 'všem (broadcast)' : 'pro ' + dst}. Než dojede, zkus uhodnout, na které porty ho switch pošle.`, 3],
-        ['Zdrojová adresa', before.includes(src) ? `Počítač ${src} už v tabulce je, jen se mu obnoví doba do smazání.` : `Počítač ${src} v tabulce není. Switch si zapíše, že je na portu ${PORT[src]}.`, 3],
-        ['Cílová adresa', dst === '*' ? 'Broadcast se v tabulce nehledá, jde vždy všem ostatním.' : r.known ? `Počítač ${dst} v tabulce je, na portu ${PORT[dst]}.` : vlan() && VL(dst) !== VL(src) ? `Počítač ${dst} je v jiné VLAN. Ve VLAN ${VL(src)} ho switch nezná, takže rámec pošle všem ostatním v ní.` : `Počítač ${dst} v tabulce není, switch o něm neví.`, 3],
-        ['Odeslání', `${r.known ? `Rámec jde jen na ${PORT[dst]}.` : `Rámec jde na ${r.out.map(k => PORT[k]).join(', ')}${vlan() ? `, tedy jen do VLAN ${VL(src)}` : ''}.`} ${r.reach ? '' : `Počítač ${dst} ho nedostane: mezi VLAN se bez routeru nebo L3 switche neprojde.`}`, 4]]; },
-      form: () => `${[['src', 'Kdo posílá', ALL.map(k => [k, k])], ['dst', 'Komu', [...ALL.map(k => [k, k]), ['*', 'Všem']]]].map(([o, t, l]) => `<fieldset><legend>${t}</legend><div class="seg">${l.map(([v, n]) => `<button data-f="${o}" data-w="${v}" aria-pressed="${M[o] === v}" ${o === 'dst' && v === M.src ? 'disabled style="opacity:.35"' : ''}>${n}</button>`).join('')}</div></fieldset>`).join('')}<div class="seg"><button data-a="send"><b>Poslat rámec</b></button><button data-a="clear">Smazat tabulku</button></div>`,
+    ukazka: { n: 'Jak se učí', f: ukazka, wide: [800, 372], nar: [440, 492],
+      steps: () => [
+        ['Prázdná tabulka', 'Switch spojuje počítače v jedné síti. Každý má svůj port, tedy zásuvku. Po zapnutí switch neví, kdo je kde.', .1],
+        ['Zapíše si, kdo poslal', 'A posílá rámec (balíček dat) pro B. Switch se podívá, <b>od koho</b> přišel, a zapíše si: A je na portu 1.', 5],
+        ['Příjemce nezná', 'Pak hledá, <b>komu</b> rámec patří. B v tabulce není, proto ho pošle všem ostatním. C a D ho zahodí, není pro ně. Říká se tomu flooding.', 6],
+        ['B odpoví', 'Rámec teď jde od B. Switch si zase zapíše odesílatele: B je na portu 2.', 5],
+        ['Příjemce zná', 'A už v tabulce je. Rámec jde rovnou na port 1 a ostatní o něm ani nevědí.', 5],
+        ['Zpráva pro všechny', 'Rámec pro všechny se jmenuje broadcast. Switch ho pošle na všechny ostatní porty. A naučí se, že C je na portu 3.', 6],
+        ['Zapomínání', 'Kdo se dlouho neozve, toho switch z tabulky smaže. U Cisca je to 300 sekund.', 4]],
+      more: [['Jak je to doopravdy s adresami', () => '<p>Písmena A až D tady zastupují <b>MAC adresy</b>. To je číslo síťové karty, třeba 0001.0000.000A. Porty se na switchi Cisco jmenují Fa0/1, Fa0/2 a tak dál. Broadcast má cílovou adresu FFFF.FFFF.FFFF.</p>'],
+        ['Příkazy na switchi Cisco', () => `<table class="stack"><tbody>${[['show mac address-table', 'vypíše tabulku: VLAN, MAC, typ, port'], ['clear mac address-table dynamic', 'smaže naučené záznamy'], ['mac address-table aging-time 600', 'změní dobu zapomínání, v sekundách'], ['show interfaces status', 'stav, VLAN a rychlost portů']].map(([a, b]) => `<tr><td class="mono" style="font-size:14px">${a}</td><td>${b}</td></tr>`).join('')}</tbody></table><p style="margin-top:12px">Zkus si to v Packet Traceru: tabulku vypiš před prvním pingem a po něm.</p>`]] },
+    vlastni: { n: 'Pošli rámec', f: vlastni, wide: [800, 372], nar: [440, 492], rh: 'Pošli další',
+      steps() { const r = plan(), { src, dst, before } = M, kam = r.out.map(k => PORT[k]); return [
+        ['Rámec přišel', `${src} posílá rámec ${dst === '*' ? 'všem' : 'pro ' + dst}. ${before.includes(src) ? `Že je ${src} na portu ${PORT[src]}, to switch už ví.` : `Switch si zapíše, že ${src} je na portu ${PORT[src]}.`} <b>Tipni si, kam ho pošle.</b>`, 4],
+        ['Hledá příjemce', dst === '*' ? 'Broadcast je pro všechny, v tabulce se nehledá.' : r.known ? `${dst} v tabulce je, na portu ${PORT[dst]}.` : vlan() && VL(dst) !== VL(src) ? `${dst} je v jiné VLAN, tedy v jiné oddělené síti. Ve VLAN ${VL(src)} ho switch nenajde.` : `${dst} v tabulce není.`, .1],
+        ['Pošle rámec', `${r.known ? `Jen na port ${PORT[dst]}.` : kam.length === 1 ? `Na jediný další port${vlan() ? ' v téhle VLAN' : ''}: ${kam[0]}.` : `Na všechny ostatní porty: ${kam.join(', ')}.`}${r.reach ? '' : ` ${dst} ho nedostane, mezi VLAN se bez routeru neprojde.`}`, 4]]; },
+      form: () => `${vol('src', 'Od koho', ALL.map(k => [k, k]))}${vol('dst', 'Komu', [...ALL.map(k => [k, k]), ['*', 'Všem']])}<div class="seg" style="margin-bottom:18px"><button data-a="send"><b>Poslat rámec</b></button><button data-a="clear">Vymazat tabulku</button></div><fieldset><legend>Rozdělit switch na dvě sítě (VLAN)</legend><div class="seg"><button data-v="ne" aria-pressed="${!vlan()}">Ne, všichni spolu</button><button data-v="ano" aria-pressed="${vlan()}">A a B zvlášť, C a D zvlášť</button></div></fieldset>`,
       change(e, ev) {
         const b = e.target.closest('button'); if (ev !== 'click' || !b) return;
-        if (b.dataset.f) { M[b.dataset.f] = b.dataset.w; if (M.src === M.dst) M.dst = ALL.find(k => k !== M.src); send(); SIM.refresh(true, true); }
-        if (b.dataset.a === 'send') { send(); SIM.refresh(true, true); }
-        if (b.dataset.a === 'clear') { M.tab = []; M.before = []; M.log = []; send(); SIM.refresh(true, true); }
+        const { f, w, a, v } = b.dataset, znova = s => { SIM.refresh(true, true); $('form').querySelector(s)?.focus({ preventScroll: true }); $('stage').scrollIntoView({ block: 'nearest' }); };
+        if (f) { M[f] = w; if (M.src === M.dst) M.dst = ALL.find(k => k !== M.src); send(); znova(`[data-f="${f}"][data-w="${w}"]`); }
+        if (v) { st.o['vlastniv'] = v; M.tab = []; M.log = []; send(); znova(`[data-v="${v}"]`); }
+        if (a) { if (a === 'clear') { M.tab = []; M.log = []; } send(); znova(`[data-a="${a}"]`); }
       },
-      res: () => `<div class="scroll"><table><thead><tr><th>Rámec</th><th>Cíl v tabulce</th><th>Odeslal na</th></tr></thead><tbody>${M.log.map(([a, b, k, o]) => `<tr><td>${a} → ${b === '*' ? 'všem' : b}</td><td>${b === '*' ? 'broadcast' : k ? 'ano' : 'ne'}</td><td class="mono">${o}</td></tr>`).join('')}</tbody></table></div>`,
-      cap: () => 'Nejnovější rámec je nahoře. Pošli nejdřív A → C, potom C → A a znovu A → C a porovnej, kam šly.' },
+      more: [['Co switch zatím odeslal', () => `<div class="scroll log"><table><thead><tr><th>Rámec</th><th>Znal příjemce</th><th>Poslal na port</th></tr></thead><tbody>${M.log.map(([a, b, k, o]) => `<tr><td>${a} → ${b === '*' ? 'všem' : b}</td><td>${b === '*' ? 'pro všechny' : k ? 'ano' : 'ne'}</td><td>${o}</td></tr>`).join('')}</tbody></table></div>`]] },
+    hub: { n: 'Hub místo switche', f: hub, wide: [540, 372], nar: [440, 320],
+      steps: () => [
+        ['Hub pošle všechno všem', 'Hub je starší zařízení. Žádnou tabulku nemá, každý signál jen zopakuje do všech ostatních zásuvek. Kdokoli tak může cizí provoz číst.', 6],
+        ['Dva najednou', 'Když vysílají dva naráz, signály se v hubu srazí a zničí. Říká se tomu kolize. U switche má každý port vlastní cestu, proto huby nahradil.', 5]] },
   },
-  table: `<h2>Hub, switch a router</h2><table class="stack"><thead><tr><th>Zařízení</th><th>Vrstva</th><th>Rozhoduje podle</th><th>Kolizní domény</th><th>Broadcastové domény</th></tr></thead><tbody>${[['Hub', '1 fyzická', 'ničeho, opakuje signál', 'jedna společná', 'jedna'], ['Switch', '2 linková', 'MAC adresy', 'každý port zvlášť', 'jedna na každou VLAN'], ['Router', '3 síťová', 'IP adresy', 'každý port zvlášť', 'každý port zvlášť']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Vrstva', 'Rozhoduje podle', 'Kolizní domény', 'Broadcastové domény'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+  tableName: 'Hub, switch a router',
+  table: `<table class="stack"><thead><tr><th>Zařízení</th><th>Vrstva</th><th>Rozhoduje podle</th><th>Kolizní domény</th><th>Broadcastové domény</th></tr></thead><tbody>${[['Hub', '1 fyzická', 'ničeho, opakuje signál', 'jedna společná', 'jedna'], ['Switch', '2 linková', 'MAC adresy', 'každý port zvlášť', 'jedna na každou VLAN'], ['Router', '3 síťová', 'IP adresy', 'každý port zvlášť', 'každý port zvlášť']].map(r => `<tr>${r.map((x, i) => `<td data-l="${['', 'Vrstva', 'Rozhoduje podle', 'Kolizní domény', 'Broadcastové domény'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
   exam: ['<b>Učí se ze zdrojové, posílá podle cílové adresy.</b> Tohle se plete nejčastěji.', '<b>Flooding není broadcast.</b> Broadcast má cíl FFFF.FFFF.FFFF a je pro všechny. Flooding je rámec pro jednoho, u kterého switch neví, kde je.', '<b>MAC tabulka není ARP tabulka.</b> Switch si páruje MAC s portem, počítač a router si v ARP párují IP s MAC.', '<b>Na jednom portu může být víc MAC adres,</b> třeba když je za ním další switch.', '<b>Zaplnění tabulky (MAC flooding)</b> je útok: switch pak nové adresy nemá kam zapsat a posílá rámce všem. Brání tomu port security.', '<b>Smyčka mezi switchi</b> by broadcast točila donekonečna, proto běží STP a přebytečný spoj zablokuje.'],
   foot: '<p>Pohyb je mnohonásobně zpomalený, skutečný switch rozhodne za zlomek milisekundy. MAC adresy jsou smyšlené.</p><p>Zdroje: <a href="https://www.manualslib.com/manual/443488/Cisco-2950-Catalyst-Switch.html?page=175">Cisco Catalyst 2950, tabulka MAC adres a doba 300 s</a>, <a href="https://community.cisco.com/t5/networking-knowledge-base/network-switching-operation/ta-p/4193160">Cisco Community, činnost switche</a>.</p>',
 });
