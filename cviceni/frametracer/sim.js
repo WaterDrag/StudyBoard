@@ -287,17 +287,26 @@
       const out = new Map();
       this._dyn = out; // zabrání rekurzi (routes() -> dynamic())
       const routers = this.p.devices.filter(d => d.ios && d.cfg && this.canRoute(d));
+      // StudyBoard: OSPF zapnuté přímo na portu, cena portu a passive-interface
+      const ospfPort = i => { const p = i.port || NM.findPort(i.dev, i.name); return ((p && p.extra) || []).map(x => x.match(/^ip ospf (\d+) area (\S+)/)).find(Boolean); };
+      const pasivni = (proto, i) => {
+        const c = i.dev.cfg, ex = proto.key === 'rip' ? c.rip.extra : proto.key === 'ospf' ? c.ospf.flatMap(o => o.extra) : c.eigrp.flatMap(e => e.extra);
+        const na = x => { const t = x.replace(/^no /, '').split(/\s+/).slice(1).join(''); return NM.expandIf(t) === i.name; };
+        if (ex.some(x => /^passive-interface/.test(x) && na(x))) return true;
+        return ex.some(x => /^passive-interface default/.test(x)) && !ex.some(x => /^no passive-interface/.test(x) && na(x));
+      };
       const protos = [
         { key: 'eigrp', ad: 90, code: 'D', on: d => d.cfg.eigrp.length > 0,
           match: (d, i) => d.cfg.eigrp.some(e => e.networks.some(n => n.wild ? IP.inNet(i.ip, n.net, IP.wildcardToMask(n.wild)) : IP.inNet(i.ip, n.net, IP.classfulMask(n.net)))) },
         { key: 'ospf', ad: 110, code: 'O', on: d => d.cfg.ospf.length > 0,
-          match: (d, i) => d.cfg.ospf.some(o => o.networks.some(n => IP.inNet(i.ip, n.net, IP.wildcardToMask(n.wild)))) },
+          match: (d, i) => !!ospfPort(i) || d.cfg.ospf.some(o => o.networks.some(n => IP.inNet(i.ip, n.net, IP.wildcardToMask(n.wild)))) },
         { key: 'rip', ad: 120, code: 'R', on: d => !!d.cfg.rip,
           match: (d, i) => d.cfg.rip.networks.some(n => IP.inNet(i.ip, n, IP.classfulMask(n))) }
       ];
-      const oblast = (d, i) => { for (const o of d.cfg.ospf) for (const n of o.networks) if (IP.inNet(i.ip, n.net, IP.wildcardToMask(n.wild))) return String(n.area); return null; };
+      const oblast = (d, i) => { const m = ospfPort(i); if (m) return m[2]; for (const o of d.cfg.ospf) for (const n of o.networks) if (IP.inNet(i.ip, n.net, IP.wildcardToMask(n.wild))) return String(n.area); return null; };
       const cost = (proto, i) => {
         if (proto.key === 'rip') return 1;
+        const p = i.port || NM.findPort(i.dev, i.name), m = proto.key === 'ospf' && ((p && p.extra) || []).map(x => x.match(/^ip ospf cost (\d+)/)).find(Boolean); if (m) return +m[1];
         const t = NM.ifType(i.name);
         const base = t === 'Serial' ? 64 : t === 'Ethernet' ? 10 : 1;
         return proto.key === 'eigrp' ? base * 256 + 2560 : base;
@@ -313,9 +322,9 @@
         // sousedé
         const nbr = new Map(parts.map(d => [d.id, []]));
         for (const d of parts) for (const i of active.get(d.id)) {
-          if (!i.phys && !i.svi) continue;
+          if (!i.phys && !i.svi || pasivni(proto, i)) continue;
           for (const e of this.l2Flood(i)) {
-            if (!e.iface) continue;
+            if (!e.iface || active.has(e.iface.dev.id) && pasivni(proto, e.iface)) continue;
             const o = e.iface.dev;
             if (o === d || !active.has(o.id) || !active.get(o.id).some(x => x.name === e.iface.name)) continue;
             if (!IP.sameNet(i.ip, e.iface.ip, i.mask)) continue;

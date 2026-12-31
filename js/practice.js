@@ -53,7 +53,7 @@
     sizes(ov.firstElementChild);
     const f = document.createElement('iframe');
     f.className = 'pr-frame'; f.title = 'Simulace: ' + s.title; f.referrerPolicy = 'no-referrer';
-    f.setAttribute('sandbox', 'allow-scripts');
+    f.setAttribute('sandbox', 'allow-scripts' + (s.id === 'site' ? ' allow-downloads' : ''));   // topologie umí uložit projekt do souboru
     f.src = `cviceni/${s.id}.html?theme=${dark() ? 'dark' : 'light'}&v=${APP_VERSION}`;
     ov.firstElementChild.append(f);
     OPEN = { s, ov, f, from: document.activeElement };

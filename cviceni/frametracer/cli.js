@@ -66,7 +66,7 @@
     if (!t) return false;
     if (t === 'Loopback' || t === 'Tunnel') return true;
     if (t === 'Port-channel') return dev.kind !== 'router';
-    if (t === 'Vlan') return dev.kind !== 'router';
+    if (t === 'Vlan') return dev.kind !== 'router' || !!NM.findPort(dev, name);
     const base = name.split('.')[0];
     const p = NM.findPort(dev, base);
     if (!p) return false;
@@ -113,9 +113,10 @@
   function globalni(w) {
     if (/^no$/i.test(w[0])) w = w.slice(1);
     const a = w[0], b = w[1];
-    if (['hostname', 'interface', 'vlan', 'router', 'line', 'enable', 'username', 'banner', 'crypto', 'service', 'access-list'].some(k => is(a, k, k === 'router' ? 6 : 3))) return true;
-    if (is(a, 'ip', 2)) return ['route', 'routing', 'default-gateway', 'domain-name', 'dhcp', 'ssh', 'access-list'].some(k => is(b, k, k === 'access-list' ? 8 : 3));
-    return is(a, 'spanning-tree', 2) && (is(b, 'vlan', 2) || is(b, 'mode', 2));
+    if (['hostname', 'interface', 'vlan', 'router', 'line', 'enable', 'username', 'banner', 'crypto', 'service', 'access-list', 'vtp', 'ntp'].some(k => is(a, k, k === 'router' ? 6 : 3))) return true;
+    if (is(a, 'ip', 2) && is(b, 'dhcp', 2) && w[2] && is(w[2], 'snooping', 2) && w[3] && !is(w[3], 'vlan', 2)) return false;   // trust a limit patří k portu
+    if (is(a, 'ip', 2)) return is(b, 'nat', 3) && w[3] === 'source' || ['route', 'routing', 'default-gateway', 'domain-name', 'domain-lookup', 'name-server', 'classless', 'cef', 'flow-export', 'dhcp', 'ssh', 'access-list'].some(k => is(b, k, k === 'access-list' ? 8 : 3));
+    return is(a, 'spanning-tree', 2) && (is(b, 'vlan', 2) || is(b, 'mode', 2) || is(b, 'portfast', 5) && w[2] === 'default');
   }
 
   function handlePending(s, line, res) {
@@ -267,7 +268,27 @@
   }
 
   /* ---------------------------------- SHOW ---------------------------------- */
-  function show(s, w, o) {
+  function show(s, w, o) {   // StudyBoard: roura za show
+    const i = w.indexOf('|'); if (i < 0) return showVse(s, w, o);
+    const co = ['include', 'exclude', 'begin', 'section'].find(x => w[i + 1] && x.startsWith(w[i + 1].toLowerCase())), hl = w.slice(i + 2).join(' ');
+    if (!co || !hl) { o(co ? INCOMPLETE : INVALID); return; }
+    let t = ''; showVse(s, w.slice(0, i), x => { t += (t ? '\n' : '') + x; });
+    const L = t.split('\n'); let v = [];
+    if (co === 'begin') { const j = L.findIndex(x => x.includes(hl)); v = j < 0 ? [] : L.slice(j); }
+    else if (co === 'section') { let ber = false; for (const x of L) { if (!/^\s/.test(x)) ber = x.includes(hl); if (ber) v.push(x); } }
+    else v = L.filter(x => x.includes(hl) === (co === 'include'));
+    if (v.length) o(v.join('\n'));
+  }
+  function ospfPorty(d) {
+    const out = [];
+    for (const x of d.cfg.ospf) for (const q of d.ports) {
+      if (!q.ip) continue;
+      const n = x.networks.find(n => (IP.parse(q.ip) & ~IP.parse(n.wild)) === (IP.parse(n.net) & ~IP.parse(n.wild))), e = (q.extra || []).map(z => z.match(/^ip ospf (\d+) area (\S+)/)).find(z => z && +z[1] === x.pid);
+      if (n || e) out.push({ x, q, area: n ? n.area : e[2], cost: +((q.extra || []).map(z => z.match(/^ip ospf cost (\d+)/)).find(Boolean) || [0, /Serial/.test(q.name) ? 64 : 1])[1], pas: x.extra.includes('passive-interface ' + q.name) || x.extra.some(z => /^passive-interface/.test(z) && NM.expandIf(z.split(' ')[1]) === q.name) });
+    }
+    return out;
+  }
+  function showVse(s, w, o) {
     const d = s.dev, c = d.cfg, sim = s.sim;
     const a = (w[0] || '').toLowerCase(), b = (w[1] || '').toLowerCase();
     if (!a) { o(INCOMPLETE); return; }
@@ -332,6 +353,18 @@
         for (const n of neighbors(s, 'ospf')) o(pad(n.rid, 16) + pad('1', 6) + pad('FULL/DR', 16) + pad('00:00:35', 12) + pad(n.ip, 16) + n.iface);
         return;
       }
+      if (is(b, 'ospf', 2) && c.ospf.length && (!w[2] || is(w[2], 'interface', 3))) {
+        const P = ospfPorty(d);
+        if (!w[2]) { for (const x of c.ospf) { const m = P.filter(z => z.x === x); o(` Routing Process "ospf ${x.pid}" with ID ${x.routerId || routerId(s)}\n Supports only single TOS(TOS0) routes\n Number of areas in this router is ${new Set(m.map(z => z.area)).size}` + [...new Set(m.map(z => z.area))].map(z => `\n    Area ${/^0(\.0\.0\.0)?$/.test(z) ? 'BACKBONE(0)' : z}\n        Number of interfaces in this area is ${m.filter(y => y.area === z).length}`).join('')); } return; }
+        const br = w[3] && is(w[3], 'brief', 1), jen = w[3] && !br ? NM.expandIf(w.slice(3).join('')) : ''; if (br) o('Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C');
+        for (const z of P.filter(z => !jen || z.q.name === jen)) {
+          const nb = neighbors(s, 'ospf').filter(n => n.iface === z.q.name).length, st = sim.ifStatus(d, z.q);
+          if (br) o(pad(NM.shortIf(z.q.name), 13) + pad(z.x.pid, 6) + pad(z.area, 16) + pad(z.q.ip + '/' + IP.prefixLen(z.q.mask), 19) + pad(z.cost, 6) + pad(st.up ? /Serial/.test(z.q.name) ? 'P2P' : 'DR' : 'DOWN', 6) + nb + '/' + nb);
+          else o(`${z.q.name} is ${st.status}, line protocol is ${st.protocol}\n  Internet address is ${z.q.ip}/${IP.prefixLen(z.q.mask)}, Area ${z.area}\n  Process ID ${z.x.pid}, Router ID ${z.x.routerId || routerId(s)}, Cost: ${z.cost}\n  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5\n${z.pas ? '    No Hellos (Passive interface)\n' : ''}  Neighbor Count is ${nb}, Adjacent neighbor count is ${nb}`);
+        }
+        return;
+      }
+      if (is(b, 'ospf', 2) && !c.ospf.length) return;
       if (is(b, 'access-lists', 2)) return showAcl(s, o);
       if (is(b, 'nat', 2)) return showNat(s, o);
       if (is(b, 'ssh', 2)) { o(c.rsaBits ? 'SSH Enabled - version ' + (c.sshVersion === 2 ? '2.0' : '1.99') + '\nAuthentication timeout: 120 secs; Authentication retries: 3' : 'SSH Disabled - version 1.99\n%Please create RSA keys (of at least 768 bits size) to enable SSH v2.\nAuthentication timeout: 120 secs; Authentication retries: 3'); return; }
@@ -351,7 +384,26 @@
       }
       return;
     }
+    if (is(a, 'vtp', 2) && d.kind !== 'router') {
+      const v = vtp(c);
+      o(`VTP Version capable             : 1 to 2\nVTP version running             : 1\nVTP Domain Name                 : ${v.domain}\nVTP Pruning Mode                : Disabled\nVTP Traps Generation            : Disabled\n\nFeature VLAN :\n--------------\nVTP Operating Mode                : ${v.mode[0].toUpperCase() + v.mode.slice(1)}\nMaximum VLANs supported locally   : 255\nNumber of existing VLANs          : ${Object.keys(c.vlans).length + 4}`); return;
+    }
     if (is(a, 'interfaces', 3)) {
+      if (is(b, 'description', 3)) {
+        o(pad('Interface', 31) + pad('Status', 15) + pad('Protocol', 9) + 'Description');
+        for (const p of sortedPorts(d)) { const st = sim.ifStatus(d, p); o(pad(NM.shortIf(p.name), 31) + pad(p.shutdown ? 'admin down' : st.up ? 'up' : 'down', 15) + pad(st.protocol, 9) + (p.desc || '')); }
+        return;
+      }
+      if (is(b, 'switchport', 2) || w.length > 2 && is(w[w.length - 1], 'switchport', 2) || /switchport$/i.test(b)) {
+        if (d.kind === 'router') { o(INVALID); return; }
+        const nm = is(b, 'switchport', 2) ? '' : w.slice(1, -1).join(''), jen = nm && NM.findPort(d, NM.expandIf(nm) || '');
+        if (nm && !jen) { o(INVALID); return; }
+        for (const p of jen ? [jen] : d.ports.filter(q => sim.isSwitchPort(d, q) && !q.hidden)) {
+          const vl = p.vlan || 1, na = p.native || 1, jm = v => v + ' (' + (v === 1 ? 'default' : c.vlans[v] || 'Inactive') + ')', tr = sim.effMode(d, p) === 'trunk';
+          o(`Name: ${NM.shortIf(p.name)}\nSwitchport: Enabled\nAdministrative Mode: ${p.mode === 'trunk' ? 'trunk' : p.mode === 'access' ? 'static access' : 'dynamic auto'}\nOperational Mode: ${!sim.physUp(d, p) ? 'down' : tr ? 'trunk' : 'static access'}\nAdministrative Trunking Encapsulation: dot1q\nOperational Trunking Encapsulation: ${tr ? 'dot1q' : 'native'}\nNegotiation of Trunking: ${(p.extra || []).includes('switchport nonegotiate') || p.mode === 'access' ? 'Off' : 'On'}\nAccess Mode VLAN: ${jm(vl)}\nTrunking Native Mode VLAN: ${jm(na)}\nTrunking VLANs Enabled: ${p.allowed === 'all' ? 'All' : NM.vlanListStr(p.allowed) || 'none'}\nPruning VLANs Enabled: 2-1001\n`);
+        }
+        return;
+      }
       if (is(b, 'trunk', 2)) {
         const tr = d.ports.filter(p => sim.isSwitchPort(d, p) && sim.physUp(d, p) && sim.effMode(d, p) === 'trunk');
         if (!tr.length) return;
@@ -511,6 +563,7 @@
       for (const v of ids) if (!c.vlans[v]) c.vlans[v] = 'VLAN' + String(v).padStart(4, '0');
       s.vlans = ids; s.mode = 'vlan'; return;
     }
+    if (ulozJen(d, c, k, w, neg, o)) return;   // StudyBoard
     if (is(k, 'ip', 2)) {
       const b = (w[1] || '').toLowerCase();
       if (is(b, 'access-list', 2)) {
@@ -557,7 +610,7 @@
           return;
         }
       }
-      if (is(b, 'ssh', 2) || is(b, 'cef', 2) || is(b, 'classless', 2) || is(b, 'name-server', 2)) return;
+      if (is(b, 'ssh', 2) || is(b, 'cef', 2) || is(b, 'classless', 2) || is(b, 'name-server', 2) || is(b, 'flow-export', 4)) return;
       o(INVALID); return;
     }
     if (is(k, 'line', 2)) {
@@ -658,6 +711,29 @@
     o(INVALID);
   }
 
+  /** StudyBoard: VTP, DHCP snooping, domain-lookup a podobné. Uloží se do konfigurace, provoz v síti nemění. */
+  function ulozJen(d, c, k, w, neg, o) {
+    const b = (w[1] || '').toLowerCase(), zapis = (txt, re, vychoziNe) => { c.extra = c.extra.filter(x => !re.test(x)); if (vychoziNe ? neg : !neg) c.extra.push((vychoziNe ? 'no ' : '') + txt); return true; };
+    if (is(k, 'vtp', 2) && d.kind !== 'router') {
+      const co = ['mode', 'domain', 'password', 'version'].find(x => b && is(b, x, 1));
+      const val = co === 'mode' ? ['server', 'client', 'transparent', 'off'].find(x => w[2] && x.startsWith(w[2].toLowerCase())) : w[2];
+      if (!co || !val && !neg) { o(co ? INCOMPLETE : INVALID); return true; }
+      if (!neg) o(co === 'mode' ? `Setting device to VTP ${val.toUpperCase()} mode.` : co === 'domain' ? `Changing VTP domain name from ${vtp(c).domain || 'NULL'} to ${val}` : co === 'password' ? 'Setting device VLAN database password to ' + val : '');
+      return zapis('vtp ' + co + ' ' + val, new RegExp('^vtp ' + co + ' '));
+    }
+    if (is(k, 'ip', 2)) {
+      if (b.length > 6 && is(b, 'domain-lookup', 8) || is(b, 'domain', 6) && b.length === 6 && w[2] && is(w[2], 'lookup', 2)) return zapis('ip domain-lookup', /^no ip domain-lookup$/, true);
+      if (is(b, 'dhcp', 2) && w[2] && is(w[2], 'snooping', 2) && d.kind !== 'router') {
+        if (!w[3]) return zapis('ip dhcp snooping', /^ip dhcp snooping$/);
+        if (is(w[3], 'vlan', 1) && w[4]) return zapis('ip dhcp snooping vlan ' + w[4], new RegExp('^ip dhcp snooping vlan ' + w[4].replace(/[^\d,-]/g, '') + '$'));
+      }
+      return false;
+    }
+    if (is(k, 'ntp', 3) || is(k, 'port-channel', 6) || is(k, 'security', 3) || is(k, 'snmp-server', 4) || is(k, 'login', 5)) { if (!w[1]) o(INCOMPLETE); else { const t = w.join(' '); c.extra = c.extra.filter(x => x !== t); if (!neg) c.extra.push(t); } return true; }
+    return false;
+  }
+  function vtp(c) { const h = co => (c.extra.find(x => x.startsWith('vtp ' + co + ' ')) || '').split(' ')[2] || ''; return { mode: h('mode') || 'server', domain: h('domain') }; }
+
   function execIf(s, w, o, res) {
     const d = s.dev;
     const k0 = w[0].toLowerCase();
@@ -680,7 +756,7 @@
       else if (is(a, 'access', 2) && is(b, 'vlan', 1)) full = 'switchport access vlan ' + (v[3] || '');
       else if (is(a, 'trunk', 2) && is(b, 'native', 2)) full = 'switchport trunk native vlan ' + (v[4] || '');
       else if (is(a, 'trunk', 2) && is(b, 'allowed', 2)) full = 'switchport trunk allowed vlan ' + v.slice(4).join(' ');
-      else if (is(a, 'port-security', 5) || is(a, 'nonegotiate', 2) || is(a, 'voice', 2)) full = 'switchport ' + v.slice(1).join(' ');
+      else if (is(a, 'port-security', 5) || is(a, 'nonegotiate', 2) || is(a, 'voice', 2) || is(a, 'protected', 4)) full = 'switchport ' + v.slice(1).join(' ');
       if (full && full.endsWith('?')) { o(INVALID); return; }
       if (d.kind === 'router') { o(INVALID); return; }
     }
@@ -688,6 +764,10 @@
     else if (is(k, 'clock', 2)) full = 'clock rate ' + (v[2] || '');
     else if (is(k, 'speed', 2) || is(k, 'duplex', 2) || is(k, 'spanning-tree', 2) || is(k, 'cdp', 2) || is(k, 'bandwidth', 2) || is(k, 'ip', 2) && v[1] && (is(v[1], 'ospf', 2) || is(v[1], 'access-group', 2) || is(v[1], 'nat', 2)) || is(k, 'channel-group', 2) || is(k, 'standby', 3))
       full = v.join(' ');
+    // StudyBoard: další příkazy portu, které Packet Tracer zná (jen se uloží)
+    else if (d.kind !== 'router' && (is(k, 'ip', 2) && v[1] && is(v[1], 'dhcp', 2) && v[2] && is(v[2], 'snooping', 2) && v[3])) full = 'ip dhcp snooping ' + (is(v[3], 'trust', 1) ? 'trust' : is(v[3], 'limit', 1) && v[5] ? 'limit rate ' + v[5] : '');
+    else if (d.kind !== 'router' && (is(k, 'storm-control', 3) && v[1] || is(k, 'channel-protocol', 9) && v[1]) || is(k, 'mdix', 2) || is(k, 'delay', 3) && v[1]) full = v.join(' ');
+    if (full === 'ip dhcp snooping ') { o(INCOMPLETE); return; }
     if (!full) { o(INVALID); return; }
     const norm = normalizeIf(full, neg);
     if (!norm) { o(INVALID); return; }
@@ -799,7 +879,7 @@
     if (/^(passive-interface|auto-summary|default-information originate|redistribute|log-adjacency-changes|eigrp|metric)/.test(txt)) {
       const key = txt;
       R.extra = R.extra.filter(x => x !== key && x !== 'no ' + key);
-      if (neg && key !== 'auto-summary') return;
+      if (neg && key !== 'auto-summary' && !(/^passive-interface/.test(key) && R.extra.includes('passive-interface default'))) return;
       R.extra.push((neg ? 'no ' : '') + key); return;
     }
     res.changed = false; o(INVALID);

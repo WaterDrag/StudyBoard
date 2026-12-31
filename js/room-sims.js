@@ -257,7 +257,7 @@
       kill();
       FRAME = document.createElement('iframe');
       FRAME.className = 'sim-frame';
-      FRAME.setAttribute('sandbox', 'allow-scripts');
+      FRAME.setAttribute('sandbox', 'allow-scripts' + (/^cviceni\/site\./.test(s.file) ? ' allow-downloads' : ''));
       FRAME.referrerPolicy = 'no-referrer';
       FRAME.title = 'Simulace: ' + s.title;
       FRAME._id = CUR.id;

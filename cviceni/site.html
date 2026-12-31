@@ -1,363 +1,113 @@
-<!DOCTYPE html>
-<html lang="cs"><head><meta charset="utf-8">
+<!doctype html>
+<!-- Prostředí Frame-Traceru (projekt NetTracer, autor WaterDrag) se zadáními pro praktickou maturitu. ?theme=light|dark, #část -->
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Síťová topologie</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<script>/* ?embed=1&theme=dark: vložení do StudyBoardu, viz js/room-sims.js a js/practice.js */{const q=new URLSearchParams(location.search),r=document.documentElement,v='?v='+encodeURIComponent(q.get('v')||'');if(q.has('embed'))r.classList.add('embed');if(parent!==window)r.classList.add('uvnitr');if(/^(light|dark)$/.test(q.get('theme')))r.dataset.theme=q.get('theme');for(const f of ['frametracer/netmodel','frametracer/sim','frametracer/cli','site-ulohy'])document.write(`<script src="${f}.js${v}"><\/script>`)}</script>
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17150f);--fg:light-dark(#17140c,#f6f1e2);--line:light-dark(#d9d3c0,#454032);--ink:#17140c;--mono:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip}
-.band{padding-inline:max(16px,calc((100vw - 1240px)/2))}
-header{padding-top:14px}
-h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0 0 12px;font-weight:800;letter-spacing:-.02em}
-.uvnitr h1,.embed header{display:none}
-button,input,select{font:inherit;color:inherit}button{min-height:44px;cursor:pointer}
-:focus-visible{outline:3px solid #0a66c2;outline-offset:2px}
-nav{display:flex;flex-wrap:wrap;gap:2px}
-nav button{border:0;background:none;padding:6px 9px;border-radius:10px 10px 0 0;font-weight:700}
-nav button:hover{background:var(--line)}nav button[aria-pressed=true]{background:#ffdf3d;color:var(--ink)}
-main{background:#ffdf3d;color:var(--ink);padding-block:16px 22px;color-scheme:light;min-height:calc(100vh - 60px)}.embed main{min-height:100vh}
-.dva{display:grid;grid-template-columns:minmax(300px,5fr) minmax(0,8fr);gap:20px;align-items:start}
-h2{font-size:clamp(23px,3vw,29px);line-height:1.15;margin:0 0 6px;font-weight:800}
-p{margin:0 0 12px;max-width:74ch}
-.b{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:6px 15px;font-weight:700}.b:hover{box-shadow:0 0 0 2px var(--ink)}.b.hlavni{background:var(--ink);color:#fff}
-.akce{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.zad{font-size:17px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:11px 14px;max-width:none}
-ol{list-style:none;margin:0;padding:0;counter-reset:k}
-ol>li{counter-increment:k;position:relative;padding:8px 0 6px 40px;border-top:1px solid #17140c40}
-ol>li::before{content:counter(k);position:absolute;left:0;top:8px;width:27px;height:27px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px;background:#fff}
-ol>li.ok::before{content:"✓";background:#12814f;color:#fff}ol>li.ne::before{background:#ffd9d4}
-.proc{margin:5px 0 2px;background:#ffd9d4;border-radius:8px;padding:6px 10px}
-summary{cursor:pointer;font-weight:700;padding:5px 0;width:max-content;text-decoration:underline;text-underline-offset:3px;font-size:15px}
-.vz{display:grid;grid-template-columns:minmax(0,1fr);background:#fff;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:2px 0 6px;padding:7px 0}
-.vz code{padding:2px 12px;font:600 14.5px/1.5 var(--mono);overflow-wrap:anywhere}.vz span{padding:0 12px 5px;font-size:14.5px;line-height:1.35}
-.vz span:empty{display:none}.vz code:empty{height:6px;border-top:1px solid #17140c40;margin-top:6px}
-.res{background:var(--ink);color:#f6f1e2;border-radius:10px;padding:9px 12px;font:600 14.5px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px}
-.vys{border-radius:12px;padding:10px 14px;margin:0 0 12px;border:2px solid var(--ink);background:#fff}.vys.ok{background:#8df0b7}.vys.ne{background:#ffd9d4}.vys p{margin:0}.vys p+p{margin-top:4px}
-.mapa{background:#fff;border:2px solid var(--ink);border-radius:12px}
-svg{display:block;width:100%;height:auto;max-height:46vh}
-svg text{font:600 12px "Segoe UI",system-ui,sans-serif;fill:var(--ink)}svg .jm{font-size:14.5px;font-weight:800}svg .m{font-size:11.5px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
-svg [role=button]{cursor:pointer;outline:none}svg .ram{fill:transparent;stroke:none}svg [role=button]:hover .ram{fill:#f1ebd6}svg [aria-pressed=true] .ram{fill:#ffdf3d;stroke:var(--ink);stroke-width:2}svg [role=button]:focus-visible .ram{stroke:#0a66c2;stroke-width:3}
-.leg{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;margin:0;padding:3px 14px 8px;max-width:none}.leg svg{display:inline-block;width:14px;height:14px;vertical-align:-2px}
-.kons{margin-top:12px;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
-.kons>h3{margin:0;font-size:16px;padding:7px 14px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}.kons h3 small{font-weight:400;font-size:14px}
-.pole{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;padding:2px 14px 12px}.pole label{font-size:14px;font-weight:700}
-.pole input,.pole select{display:block;width:100%;height:44px;border:2px solid var(--ink);border-radius:8px;background:#fff;padding:4px 10px;font:600 16px var(--mono)}
-.term{background:var(--ink);color:#f6f1e2;height:270px;overflow:auto;padding:10px 14px;font:600 14.5px/1.5 var(--mono);cursor:text;scrollbar-color:#7a725c transparent}
-.term div{white-space:pre-wrap;overflow-wrap:anywhere;min-height:0}.term .cz{font:600 15px/1.45 "Segoe UI",system-ui,sans-serif;background:#ffd9d4;color:var(--ink);border-radius:8px;padding:5px 10px;margin:4px 0 8px}
-.term .rad{display:flex}.term label{white-space:pre;flex:none}.term input{flex:1;background:none;border:0;outline:0;padding:0 0 0 .6ch;color:#fff;font:inherit;caret-color:#fff;min-height:24px}.term input.tajne{-webkit-text-security:disc}
-.kons:has(.term input:focus){outline:3px solid #0a66c2;outline-offset:2px}
-.pods{display:grid;gap:9px;max-width:460px}.pods label{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:center;font-weight:700}
-.pods input{height:44px;border:2px solid var(--ink);border-radius:8px;background:#fff;padding:4px 10px;font:600 16px var(--mono)}.pods .ok{background:#8df0b7}.pods .ne{background:#ffd9d4}
-.pas{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;margin:0 0 12px}.pas span{flex:1;padding:12px 4px;text-align:center;font-weight:700;font-size:14px;border-left:1px solid var(--ink)}.pas span:first-child{border:0}.pas .tu{background:var(--ink);color:#fff}
-.lista{display:grid;gap:10px;margin:0 0 10px}.pridat,.vyber{display:flex;flex-wrap:wrap;gap:6px}.vyber{margin:0 0 14px}.vyber .b{padding:4px 11px;font-size:15px}.pridat .b{padding:6px 11px}.b small{font-weight:600}.b:disabled{opacity:.5;cursor:default;box-shadow:none}.b[aria-pressed=true]{background:var(--ink);color:#fff}
-.kabel{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 0 12px}.kabel p{margin:0;padding:0 14px 4px}.kabel .b{margin-left:14px}.kabel .pole{grid-template-columns:repeat(4,minmax(0,1fr))}.volna>svg{max-height:62vh}
-.volna svg [role=button]{touch-action:none;cursor:grab}svg .prazdno{font-size:17px;font-weight:700}
-.kab{display:flex;flex-wrap:wrap;gap:0 18px;padding:0 14px 8px;font-size:14.5px;font-weight:600;align-items:center}.kab button{border:0;background:none;text-decoration:underline;text-underline-offset:3px;padding:4px;font-weight:700}.kab [data-pryc]{margin-left:auto;color:#b01818}
-@media(max-width:820px){.dva{grid-template-columns:minmax(0,1fr)}nav button{padding:6px 9px}}
-@media(max-width:480px){.pods label{grid-template-columns:1fr;gap:3px}.lista .pole{grid-template-columns:1fr 1fr}.term{font-size:16px}svg .m{font-size:14px}}
-</style></head><body>
-<header class="band"><h1>Síťová topologie</h1><nav aria-label="Části"></nav></header>
-<main class="band" id="m"></main>
-<script>{
-const { ULOHY, TYPY, pridej, odeber, spoj, sestav, nastav, ping, podsit, poradCesky } = SITE, NM = NetModel, CLI = NetCLI;
-const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], M = $('#m');
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const kr = n => NM.shortIf(n).replace('Gig', 'G').replace('Fa', 'Fa'), KLID = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S = { cast: '', hot: new Set(), stav: {}, u: {}, pod: null };   // stav = uložené rozepsané sítě, u = otevřené úlohy
-const DUVOD = { arp: 'soused neodpovídá: zkontroluj VLAN, trunk a zapnuté porty', unreachable: 'router nezná cestu', 'noroute-src': 'počítač nemá adresu nebo bránu', noreply: 'tam to došlo, ale zpátky ne', drop: 'zařízení paket zahodilo', loop: 'paket běhá dokola', acl: 'zakázal to access-list', ttl: 'paket běhá dokola', badip: 'cíl nemá IP adresu' };
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Ccircle cx='9' cy='10' r='3.5' fill='white'/%3E%3Ccircle cx='23' cy='10' r='3.5' fill='white'/%3E%3Ccircle cx='16' cy='23' r='3.5' fill='white'/%3E%3Cpath d='M9 10L23 10L16 23Z' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<script>{const v='?v='+encodeURIComponent(new URLSearchParams(location.search).get('v')||'');document.write(`<link rel="stylesheet" href="frametracer/style.css${v}">`)}</script>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="7" fill="var(--accent)"/><circle cx="9" cy="10" r="3.5" fill="#fff"/><circle cx="23" cy="10" r="3.5" fill="#fff"/><circle cx="16" cy="23" r="3.5" fill="#fff"/><path d="M9 10L23 10L16 23Z" fill="none" stroke="#fff" stroke-width="2"/></svg><span>Frame-Tracer</span></div>
+    <select id="cast" aria-label="Zadání"></select>
+    <nav class="tb-group">
+      <button data-act="new" title="Nový projekt (Ctrl+N)">Nový</button>
+      <button data-act="open" title="Otevřít .pkt / .pka / .ntj (Ctrl+O)">Otevřít</button>
+      <button data-act="savePkt" id="btnSavePkt" title="Uložit do formátu Packet Traceru (Ctrl+S)">Uložit .pkt</button>
+      <button data-act="saveNtj" title="Uložit projekt Frame-Traceru (.ntj)">Uložit projekt</button>
+    </nav>
+    <nav class="tb-group">
+      <button data-act="undo" title="Zpět (Ctrl+Z)" class="icon">↶</button>
+      <button data-act="redo" title="Znovu (Ctrl+Y)" class="icon">↷</button>
+    </nav>
+    <div class="tb-file" id="fileLabel">Nový projekt</div>
+    <div class="tb-spacer"></div>
+    <div class="seg" id="modeSeg" role="tablist">
+      <button data-mode="realtime" class="on">Realtime</button>
+      <button data-mode="simulation">Simulace</button>
+    </div>
+    <button data-act="theme" class="icon" title="Světlý / tmavý motiv">◐</button>
+  </header>
 
-// ── Ukládání: jen to, co se liší od začátku úlohy ──
-let odlozit = 0;
-function uloz() {
-  clearTimeout(odlozit);
-  odlozit = setTimeout(() => {
-    for (const [id, U] of Object.entries(S.u)) {
-      const z0 = sestav(U.z), d = {};
-      for (const [k, e] of Object.entries(U.c.d)) {
-        const o = z0.d[k], x = {}, js = JSON.stringify;
-        for (const f of ['cfg', 'gateway', 'wifi', 'startup']) if (js(e[f]) !== js(o[f])) x[f] = e[f];
-        const p = e.ports.filter(q => js(q) !== js(o.ports.find(r => r.name === q.name))); if (p.length) x.ports = p;
-        if (Object.keys(x).length) d[k] = x;
-      }
-      S.stav[id] = { v: U.v, d, r: [...U.videl] };
-      if (U.z.volno) { S.stav[id].dev = U.z.dev; S.stav[id].link = U.z.link; }
-    }
-    if (parent !== window) parent.postMessage({ sbSave: JSON.stringify({ hot: [...S.hot], stav: S.stav }) }, '*');
-  }, 400);
-}
-function otevri(u, v, cista) {
-  const st = !cista && S.stav[u.id]; v = st ? st.v % u.P.length : v;
-  const z = u.make(u.P[v]); if (st && z.volno && st.dev) { z.dev = st.dev; z.link = st.link; }
-  const c = sestav(z), U = S.u[u.id] = { u, v, z, c, rel: {}, videl: new Set(st ? st.r : []), stavy: [], zprava: '', akt: z.volno ? '' : z.kroky[0].sol[0][0], kab: null };
-  if (st) for (const [k, x] of Object.entries(st.d)) {
-    const e = c.d[k]; if (!e) continue;
-    for (const f of ['cfg', 'gateway', 'wifi', 'startup']) if (x[f] !== undefined) e[f] = x[f];
-    for (const q of x.ports || []) { const i = e.ports.findIndex(r => r.name === q.name); if (i < 0) e.ports.push(q); else e.ports[i] = q; }
-  }
-  c.sim.touch(); return U;
-}
+  <aside id="palette">
+    <section>
+      <h3>Nástroje</h3>
+      <div class="tools">
+        <button data-tool="select" class="on" title="Výběr a přesun (V)"><span>⌖</span>Výběr</button>
+        <button data-tool="pdu" title="Ping mezi dvěma zařízeními (P)"><span>✉</span>Ping</button>
+        <button data-tool="note" title="Poznámka (N)"><span>✎</span>Poznámka</button>
+        <button data-tool="delete" title="Mazání (D)"><span>✕</span>Smazat</button>
+      </div>
+    </section>
+    <section>
+      <h3>Kabely</h3>
+      <div class="tools cables">
+        <button data-cable="auto" title="Automatický kabel – sám vybere typ i volné porty (C)"><i class="cab auto"></i>Auto</button>
+        <button data-cable="straight" title="Přímý (straight-through)"><i class="cab straight"></i>Přímý</button>
+        <button data-cable="cross" title="Křížený (cross-over)"><i class="cab cross"></i>Křížený</button>
+        <button data-cable="serial" title="Sériový DCE"><i class="cab serial"></i>Sériový</button>
+        <button data-cable="fiber" title="Optický"><i class="cab fiber"></i>Optika</button>
+        <button data-cable="console" title="Konzolový"><i class="cab console"></i>Konzole</button>
+      </div>
+    </section>
+    <section id="devicePalette"></section>
+    <p class="hint">Přetáhni zařízení na plochu, nebo ho vyber a klikni. Kolečko = zoom, tažení pozadí = posun.</p>
+  </aside>
 
-// ── Obrázek sítě ── kreslí se znovu po každém příkazu
-const ZN = { up: ['#12814f', x => `<circle r="${x}"/>`], stp: ['#c25700', x => `<rect x="${-x}" y="${-x}" width="${2 * x}" height="${2 * x}"/>`], down: ['#c81e1e', x => `<path d="M${-x} ${-x}L${x} ${x}M${x} ${-x}L${-x} ${x}" stroke="#c81e1e" stroke-width="3"/>`] };
-const znak = (k, x = 5) => `<g fill="${ZN[k][0]}">${ZN[k][1](x)}</g>`;
-function mapa(U) {
-  const { c, z } = U, sim = c.sim, L = c.p.links, dv = c.p.devices; sim.touch();
-  let cary = '', body = '', h = '', bylStp = false;
-  for (const l of L) {
-    const a = sim.dev(l.a.dev), b = sim.dev(l.b.dev), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
-    const stejne = L.filter(x => x.a.dev === l.a.dev && x.b.dev === l.b.dev), o = (stejne.indexOf(l) - (stejne.length - 1) / 2) * 24, nx = -uy * o, ny = ux * o;
-    const st = sim.linkState(l), wifi = l.cable === 'wifi';
-    const pa = NM.findPort(a, l.a.port), pb = NM.findPort(b, l.b.port), jeTrunk = st.up && [[a, pa], [b, pb]].every(([d, p]) => !sim.isSwitchPort(d, p) || sim.effMode(d, p) === 'trunk') && [[a, pa], [b, pb]].some(([d, p]) => d.ios && sim.isSwitchPort(d, p));
-    cary += `<line x1="${a.x + nx}" y1="${a.y + ny}" x2="${b.x + nx}" y2="${b.y + ny}" stroke="${jeTrunk ? '#0a66c2' : '#5b6b80'}" stroke-width="${jeTrunk ? 5 : 2.5}"${wifi || !st.up ? ' stroke-dasharray="6 6"' : ''}/>`;
-    for (const [d, p, s] of [[a, pa, 1], [b, pb, -1]]) {
-      const r = uy * s > .45 ? 62 : Math.abs(uy) > .8 ? 40 : 46,   // dolů je pod ikonou ještě jméno
-         x = d.x + nx + ux * r * s, y = d.y + ny + uy * r * s, blok = st.up && sim.stpBlockedAny(d, p);
-      if (blok) bylStp = true;
-      body += `<g transform="translate(${x} ${y})">${znak(!st.up ? 'down' : blok ? 'stp' : 'up')}</g>`;
-      if (wifi || NM.HOST_KINDS.has(d.kind)) continue;
-      const pod = d.ios ? d.ports.filter(q => q.ip && (q === p || q.name.startsWith(p.name + '.'))).map(q => (q === p ? '' : '.' + q.name.split('.')[1] + ': ') + q.ip) : [];
-      // popisek portu vedle čáry; u dvojice kabelů na vnější stranu
-      const svisle = Math.abs(uy) > .45, X = x + (svisle ? (ux * s < -.3 ? -11 : 11) : ux * s * 9), Y = y + (svisle ? 4 : o < 0 ? -9 : o > 0 ? 18 : -10);
-      const anc = svisle ? (X < x ? 'end' : 'start') : ux * s > 0 ? 'start' : 'end';
-      h += `<text class="m" x="${X}" y="${Y}" text-anchor="${anc}">${kr(p.name)}</text>` + pod.map((t, i) => `<text class="m" x="${X}" y="${svisle ? Y + 14 * (i + 1) : Y + 26 + 14 * i}" text-anchor="${anc}">${t}</text>`).join('');
-    }
-  }
-  const zar = dv.map(d => {
-    const r = [], host = NM.HOST_KINDS.has(d.kind);
-    if (host) { const q = d.ports[0]; r.push(q.ip ? `${q.ip}/${NM.IP.prefixLen(q.mask)}` : 'bez adresy'); const lk = sim.linkOf(d.id, q.name), pd = lk && sim.dev(lk.peer.dev), pp = pd && NM.findPort(pd, lk.peer.port); if (pd?.kind === 'switch' && pp.vlan !== 1) r.push('VLAN ' + pp.vlan); }
-    if (U.u.id === 'stp' && sim.stp(1).info.get(d.id)?.root === d.id) r.push('root');
-    if (d.kind === 'ap') r.push(d.wifi.ssid || 'bez názvu');
-    return `<g role="button" tabindex="0" data-dev="${d.klic}" aria-pressed="${U.akt === d.klic}" aria-label="${esc([d.name, ...r].join(', '))}" transform="translate(${d.x} ${d.y})"><rect class="ram" x="-35" y="-29" width="70" height="56" rx="10"/><svg x="-29" y="-25" width="58" height="47" viewBox="0 0 64 52" style="max-height:none">${IKONY[{ l3switch: 'switch' }[d.kind] || d.kind]}</svg><text class="jm" x="0" y="42" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:4px">${d.name}</text>${r.map((t, i) => `<text class="m" x="0" y="${57 + 14 * i}" text-anchor="middle">${esc(t)}</text>`).join('')}</g>`;
-  }).join('');
-  const ys = z.volno ? [38, 370] : dv.map(d => d.y), xs = dv.map(d => d.x), x0 = Math.min(0, Math.min(...xs) - 55), y0 = Math.min(...ys) - 38, vyska = Math.max(...ys) + 80 - y0;
-  $('.mapa', M).innerHTML = `<svg viewBox="${x0} ${y0} ${Math.max(640, Math.max(...xs) + 60) - x0} ${vyska}" role="group" aria-label="Zapojení sítě">${cary}${body}${zar}${h}${dv.length ? '' : '<text class="prazdno" x="320" y="215" text-anchor="middle">Prázdná plocha. Přidej první zařízení.</text>'}<g id="pkt"></g></svg>
-    <p class="leg">${[['up', 'port svítí'], ...(bylStp ? [['stp', 'zablokoval STP']] : []), ['down', 'port nesvítí']].map(([k, t]) => `<span><svg viewBox="-7 -7 14 14" aria-hidden="true">${znak(k)}</svg> ${t}</span>`).join('')}<span><b style="color:#0a66c2">▬</b> trunk</span></p>`;
-  $$('[data-dev]', M).forEach(g => { const f = () => { if (U.tah) return; if (U.kab) { vyberKabel(U, g.dataset.dev); return; } U.akt = g.dataset.dev; mapa(U); konzole(U, true); }; g.onclick = f; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
-  if (z.volno) { posouvani(U); lista(U); }
-}
+  <main id="stage">
+    <svg id="canvas" tabindex="0">
+      <defs id="svgDefs"></defs>
+      <rect id="bg" width="100%" height="100%" fill="url(#grid)"/>
+      <g id="viewport">
+        <g id="lNotes"></g>
+        <g id="lLinks"></g>
+        <g id="lDevices"></g>
+        <g id="lAnim"></g>
+        <g id="lCursors"></g>
+        <rect id="rubber" class="rubber" visibility="hidden"/>
+      </g>
+    </svg>
+    <div class="stage-ctl">
+      <button data-act="zoomIn" title="Přiblížit">+</button>
+      <button data-act="zoomOut" title="Oddálit">−</button>
+      <button data-act="fit" title="Zobrazit vše (F)">⤢</button>
+      <label class="chk" title="Zobrazit IP adresy u zařízení"><input type="checkbox" id="optIps" checked> IP</label>
+      <label class="chk" title="Zobrazit názvy portů u kabelů"><input type="checkbox" id="optPorts"> Porty</label>
+    </div>
+    <div id="toolHint" class="tool-hint" hidden></div>
+    <div id="dropZone" class="drop-zone" hidden><div>Pusť soubor .pkt / .pka / .ntj</div></div>
+  </main>
 
-// ── Od nuly: přidávání, posouvání, kabely ──
-const naPlochu = (d, x, y) => { d.x = Math.round(Math.max(38, Math.min(602, x))); d.y = Math.round(Math.max(34, Math.min(357, y))); };
-function posouvani(U) {
-  $$('[data-dev]', M).forEach(g => {
-    const k = g.dataset.dev, d = U.c.d[k], hotovo = () => { U.z.dev[k][1] = d.x; U.z.dev[k][2] = d.y; uloz(); };
-    g.addEventListener('keydown', e => {
-      const p = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, -15], ArrowDown: [0, 15] }[e.key]; if (!p) return;
-      e.preventDefault(); naPlochu(d, d.x + p[0], d.y + p[1]); hotovo(); mapa(U); $(`[data-dev="${k}"]`, M).focus();
-    });
-    g.onpointerdown = e => {
-      if (e.button) return;
-      const m = $('.mapa>svg', M).getScreenCTM().inverse(), bod = q => new DOMPoint(q.clientX, q.clientY).matrixTransform(m), a = bod(e), x0 = d.x, y0 = d.y; let ceka = 0;
-      const jed = q => {
-        if (q.pointerId !== e.pointerId) return;
-        const b = bod(q); if (!U.tah && Math.hypot(b.x - a.x, b.y - a.y) < 6) return;
-        U.tah = true; naPlochu(d, x0 + b.x - a.x, y0 + b.y - a.y);
-        ceka ||= requestAnimationFrame(() => { ceka = 0; if (S.u[U.u.id] === U && S.cast === U.u.id) mapa(U); });
-      };
-      const konec = q => {
-        if (q.pointerId !== e.pointerId) return;
-        removeEventListener('pointermove', jed); removeEventListener('pointerup', konec); removeEventListener('pointercancel', konec);
-        if (U.tah) { hotovo(); setTimeout(() => { U.tah = false; }); }
-      };
-      addEventListener('pointermove', jed); addEventListener('pointerup', konec); addEventListener('pointercancel', konec);
-    };
-  });
-}
-const volnePorty = (U, k) => U.c.d[k] ? U.c.d[k].ports.filter(q => q.media === 'copper' && !U.c.sim.linkOf(U.c.d[k].id, q.name)).map(q => q.name) : [];
-const zakladPort = (U, k, druhy) => { const v = volnePorty(U, k), g = druhy && !NM.HOST_KINDS.has(U.c.d[druhy].kind) && v.find(n => n[0] === 'G'); return g || v[0] || ''; };
-function vyberKabel(U, k) {
-  const b = U.kab;
-  if (!volnePorty(U, k).length) { b.zprava = k + ' už nemá volný port.'; lista(U); return; }
-  b.zprava = '';
-  if (!b.a || b.b || b.a === k) { b.a = k; b.b = ''; b.pa = zakladPort(U, k); } else { b.b = k; b.pa = zakladPort(U, b.a, k); b.pb = zakladPort(U, k, b.a); }
-  U.akt = b.a; mapa(U);
-}
-function lista(U) {
-  const L = $('.lista', M), { c, z } = U, b = U.kab, kusu = t => Object.keys(c.d).filter(k => k.replace(/\d+$/, '') === t).length, fok = document.activeElement?.dataset?.fok;
-  const vyb = (id, n, moz, v) => `<label>${n}<select data-fok="${id}" id="${id}"${moz.length ? '' : ' disabled'}>${moz.map(([h, t]) => `<option value="${h}"${h === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  const vse = Object.keys(c.d).filter(k => volnePorty(U, k).length), zar = (bez) => [['', 'vyber'], ...vse.filter(k => k !== bez).map(k => [k, k])], por = k => volnePorty(U, k).map(n => [n, kr(n)]);
-  L.innerHTML = `<div class="pridat">${Object.entries(z.max).map(([t, m]) => `<button type="button" class="b" data-fok="p${t}" data-pridej="${t}"${kusu(t) >= m ? ' disabled' : ''}>+ ${TYPY[t][1]} <small>${kusu(t)}/${m}</small></button>`).join('')}<button type="button" class="b" data-fok="kabel" data-kabel aria-pressed="${!!b}"${Object.keys(c.d).length < 2 ? ' disabled' : ''}>Kabel</button></div>
-    ${b ? `<div class="kabel"><p>${esc(b.zprava || (!b.a ? 'Klikni na první zařízení, nebo ho vyber tady.' : !b.b ? 'Teď klikni na druhé zařízení.' : 'Zkontroluj porty a připoj.'))}</p><div class="pole">${vyb('ka', 'Odkud', zar(b.b), b.a)}${vyb('kpa', 'Port', b.a ? por(b.a) : [], b.pa)}${vyb('kb', 'Kam', zar(b.a), b.b)}${vyb('kpb', 'Port', b.b ? por(b.b) : [], b.pb)}</div><button type="button" class="b hlavni" data-fok="pripoj" data-pripoj${b.a && b.b ? '' : ' disabled'}>Připojit</button></div>` : ''}`;
-  $$('[data-pridej]', L).forEach(e => { e.onclick = () => {
-    const t = e.dataset.pridej; let n = 1; while (c.d[t + n]) n++;
-    const y = TYPY[t][2], volno = x => Object.values(c.d).every(d => Math.hypot(d.x - x, d.y - y) > 80), x = ({ R: [140, 500, 320], SW: [140, 500, 320] }[t] || [80, 200, 320, 440, 560]).find(volno) ?? 60 + Math.round(Math.random() * 520);
-    pridej(c, z, t + n, x, y); U.akt = t + n; mapa(U); konzole(U); uloz();
-  }; });
-  $('[data-kabel]', L).onclick = () => { U.kab = b ? null : { a: '', b: '', pa: '', pb: '', zprava: '' }; lista(U); };
-  if (b) {
-    $('#ka', L).onchange = e => { b.a = e.target.value; b.zprava = ''; b.pa = b.a ? zakladPort(U, b.a, b.b) : ''; lista(U); };
-    $('#kb', L).onchange = e => { b.b = e.target.value; b.zprava = ''; b.pb = b.b ? zakladPort(U, b.b, b.a) : ''; if (b.a && b.b) b.pa = zakladPort(U, b.a, b.b); lista(U); };
-    $('#kpa', L).onchange = e => { b.pa = e.target.value; }; $('#kpb', L).onchange = e => { b.pb = e.target.value; };
-    $('[data-pripoj]', L).onclick = () => {
-      const l = [b.a, b.pa, b.b, b.pb]; z.link.push(l); spoj(c, ...l); c.sim.touch();
-      U.kab = { a: '', b: '', pa: '', pb: '', zprava: `${b.a} a ${b.b} jsou propojené. Můžeš natáhnout další kabel.` }; mapa(U); konzole(U); uloz(); $('#ka', M)?.focus({ preventScroll: true });
-    };
-  }
-  if (fok) $(`[data-fok="${fok}"]`, L)?.focus({ preventScroll: true });
-}
-// Mazání potvrdí druhé kliknutí na stejné tlačítko
-function dvakrat(b, text, f) {
-  const puv = b.textContent; let t = 0;
-  b.onclick = () => { if (t) { clearTimeout(t); t = 0; b.textContent = puv; f(); return; } b.textContent = text; t = setTimeout(() => { t = 0; b.textContent = puv; }, 4000); };
-}
-function kabely(U, K) {
-  const k = U.akt, { c, z } = U, e = document.createElement('div'); e.className = 'kab';
-  e.innerHTML = z.link.map((l, i) => l[0] === k || l[2] === k ? `<span>${l[0] === k ? `${kr(l[1])} → ${l[2]} ${kr(l[3])}` : `${kr(l[3])} → ${l[0]} ${kr(l[1])}`} <button type="button" data-odpoj="${i}">Odpojit</button></span>` : '').join('') + `<button type="button" data-pryc>Odebrat ${k}</button>`;
-  $$('[data-odpoj]', e).forEach(b => { b.onclick = () => { const [l] = z.link.splice(+b.dataset.odpoj, 1); c.p.links = c.p.links.filter(x => x.id !== l.join('')); c.sim.touch(); mapa(U); konzole(U); uloz(); }; });
-  dvakrat($('[data-pryc]', e), `Opravdu odebrat ${k}?`, () => { odeber(c, z, k); delete U.rel[k]; U.akt = ''; if (U.kab) U.kab = { a: '', b: '', pa: '', pb: '', zprava: '' }; mapa(U); konzole(U); uloz(); });
-  $('h3', K).after(e);
-}
-const IKONY = {
-  router: '<ellipse cx="32" cy="38" rx="26" ry="9" fill="#1e5aa8"/><rect x="6" y="22" width="52" height="16" fill="#2b6fc2"/><ellipse cx="32" cy="22" rx="26" ry="9" fill="#4a90e2"/><g stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M22 19l-8 3M14 22l3.5-3.6M14 22l4.5 1.4M42 25l8-3M50 22l-3.5 3.6M50 22l-4.5-1.4M30 15.5l3-2.5M33 13l-.4 3.8M33 13l-3.6.6M34 28.5l-3 2.5M31 31l.4-3.8M31 31l3.6-.6"/></g>',
-  switch: '<path d="M8 24l10-10h40l-10 10z" fill="#4a90e2"/><path d="M48 24l10-10v20l-10 10z" fill="#1e5aa8"/><rect x="8" y="24" width="40" height="20" fill="#2b6fc2"/><g stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 30h14l-3-3M42 38H28l3 3M42 30h-8l3-3M14 38h8l-3 3"/></g>',
-  pc: '<rect x="12" y="6" width="40" height="28" rx="2.5" fill="#cfd8e3" stroke="#5b6b80" stroke-width="2"/><rect x="16" y="10" width="32" height="20" fill="#1f6fc5"/><path d="M27 34h10l2 6H25z" fill="#9aa8b8"/><rect x="18" y="40" width="28" height="4" rx="1.5" fill="#7d8b9c"/>',
-  laptop: '<rect x="15" y="10" width="34" height="23" rx="2" fill="#cfd8e3" stroke="#5b6b80" stroke-width="2"/><rect x="18.5" y="13.5" width="27" height="16" fill="#1f6fc5"/><path d="M8 35h48l-4 7H12z" fill="#9aa8b8" stroke="#5b6b80" stroke-width="1.5"/>',
-  server: '<rect x="20" y="4" width="24" height="42" rx="2.5" fill="#cfd8e3" stroke="#5b6b80" stroke-width="2"/><g fill="#5b6b80"><rect x="24" y="9" width="16" height="3" rx="1"/><rect x="24" y="15" width="16" height="3" rx="1"/><rect x="24" y="21" width="16" height="3" rx="1"/></g><circle cx="27" cy="38" r="2" fill="#22c55e"/>',
-  ap: '<rect x="14" y="30" width="36" height="12" rx="4" fill="#2b6fc2"/><g stroke="#2b6fc2" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M24 22a11 11 0 0 1 16 0M19 16a18 18 0 0 1 26 0"/></g><circle cx="32" cy="27" r="2.5" fill="#2b6fc2"/>',
-};
-// Obálka projede cestu pingu; když neprojde, skončí křížkem tam, kde se ztratila
-let jede = 0;
-async function animuj(U, od, r) {
-  const G = $('#pkt', M), ja = ++jede; if (!G) return;
-  const body = seg => (seg || []).flat().map(x => x.dev).filter((x, i, a) => x !== a[i - 1]).map(id => U.c.sim.dev(id));
-  const tam = [U.c.d[od], ...body(r.fwd?.segments)], zpet = r.back ? [tam.at(-1), ...body(r.back.segments)] : [];
-  const cesta = [...tam, ...zpet].filter((x, i, a) => x && x !== a[i - 1]);
-  const cil = r.ok ? null : r.from; if (cil && cesta.at(-1) !== cil) cesta.push(cil);
-  const kresli = (x, y, zn) => { G.setAttribute('transform', `translate(${x} ${y})`); G.innerHTML = zn || '<rect x="-13" y="-9" width="26" height="18" rx="3" fill="#ffdf3d" stroke="#17140c" stroke-width="2"/><path d="M-12-8L0 3L12-8" fill="none" stroke="#17140c" stroke-width="2"/>'; };
-  if (!KLID) for (let i = 1; i < cesta.length; i++) {
-    const [a, b] = [cesta[i - 1], cesta[i]], t0 = performance.now();
-    for (let t = 0; t < 1;) { await new Promise(requestAnimationFrame); if (ja !== jede || !G.isConnected) return; t = Math.min(1, (performance.now() - t0) / 330); kresli(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); }
-  }
-  const k = cesta.at(-1);
-  kresli(k.x, k.y, `<circle r="15" fill="${r.ok ? '#12814f' : '#c81e1e'}" stroke="#fff" stroke-width="2"/><path d="${r.ok ? 'M-7 0L-2 6L7-5' : 'M-5-5L5 5M5-5L-5 5'}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`);
-  await new Promise(f => setTimeout(f, 1300));
-  if (ja === jede && G.isConnected) G.innerHTML = '';
-}
+  <aside id="inspector"></aside>
 
-// ── Konzole a okna počítačů ──
-function konzole(U, fokus) {
-  $('.kons', M).hidden = !U.c.d[U.akt]; if (!U.c.d[U.akt]) return;
-  const k = U.akt, d = U.c.d[k], K = $('.kons', M), pc = !d.ios, R = U.rel[k] ||= { log: [], h: [], hi: 0 };
-  if (!R.s && d.kind !== 'ap') { R.s = pc ? CLI.newPcSession(d, U.c.sim) : CLI.newIosSession(d, U.c.sim); }
-  const q = d.ports[0], wf = d.wifi, pole = (id, n, v) => `<label>${n}<input id="${id}" value="${esc(v || '')}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
-  K.innerHTML = `<h3>${d.name} <small>${d.kind === 'ap' ? 'nastavení přístupového bodu' : pc ? 'nastavení a příkazový řádek' : 'Tab doplní příkaz, ? napoví, ↑ vrátí předchozí'}</small></h3>
-    ${wf ? `<div class="pole">${pole('ssid', 'Název sítě (SSID)', wf.ssid)}<label>Zabezpečení<select id="sec"><option value="open">žádné</option><option value="wpa2"${wf.sec === 'wpa2' ? ' selected' : ''}>WPA2-PSK</option></select></label>${pole('key', 'Heslo', wf.key)}</div>` : ''}
-    ${pc && d.kind !== 'ap' ? `<div class="pole">${pole('ip', 'IP adresa', q.ip)}${pole('mask', 'Maska', q.mask)}${pole('gw', 'Výchozí brána', d.gateway)}</div>` : ''}
-    ${R.s ? `<div class="term"><div class="log" role="log"></div><div class="rad"><label for="cmd"></label><input id="cmd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"></div></div>` : ''}`;
-  if (U.z.volno) kabely(U, K);
-  $$('.pole input,.pole select', K).forEach(i => { i.onchange = () => {
-    const g = x => $('#' + x, K)?.value.trim();
-    if (wf) { wf.ssid = g('ssid'); wf.sec = g('sec'); wf.key = g('key'); }
-    if (R.s) { q.ip = g('ip'); q.mask = g('mask'); if (q.ip && !q.mask && i.id === 'ip') { q.mask = '255.255.255.0'; $('#mask', K).value = q.mask; } d.gateway = g('gw'); if (!NM.IP.valid(q.ip) || !NM.IP.maskValid(q.mask)) { const spatne = q.ip && !NM.IP.valid(q.ip); i.setCustomValidity(''); if (spatne) { q.ip = ''; pis(R, 'cz', 'Tahle IP adresa není platná. Má mít čtyři čísla od 0 do 255.'); } else if (q.mask && !NM.IP.maskValid(q.mask)) { q.mask = ''; pis(R, 'cz', 'Tahle maska není platná.'); } log(R); } }
-    U.c.sim.touch(); mapa(U); uloz();
-  }; });
-  if (!R.s) return;
-  const T = $('.term', K), I = $('#cmd', K), P = $('label[for=cmd]', K), pr = () => pc ? CLI.pcPrompt(R.s) : CLI.prompt(R.s);
-  const vykresli = () => { log(R); P.textContent = pr(); P.hidden = !pr(); I.classList.toggle('tajne', /Password/.test(pr())); T.scrollTop = T.scrollHeight; };
-  if (!R.log.length && R.s.greeting && !pc) pis(R, '', R.s.greeting.trim());
-  const spust = radek => {
-    const p = pr(), tajne = /Password/.test(p), s = R.s.remote || R.s, mode = s.mode, ceka = s.pending, r = pc ? CLI.execPc(R.s, radek) : CLI.exec(R.s, radek);
-    pis(R, '', p + (p ? ' ' : '') + (tajne ? '' : radek));
-    if (r.clear) R.log = [];
-    if (r.out) pis(R, '', r.out.replace(/^\n+|\s+$/g, ''));
-    const cz = s.kind === 'ios' && (!ceka || /Bad|invalid/.test(r.out)) ? poradCesky(mode, radek, r.out) : pc && /^Invalid Command/m.test(r.out) ? 'Počítač umí ping, tracert, ipconfig, arp -a, telnet a ssh. Příkazy pro switch a router patří do nich, klikni na ně v obrázku.' : '';
-    if (cz) pis(R, 'cz', cz, true);
-    if (radek.trim() && !tajne) { R.h.push(radek); R.hi = R.h.length; }
-    for (const a of r.anim || []) animuj(U, k, a.result);
-    return r;
-  };
-  const posli = () => {   // bez <form>: sandbox StudyBoardu formuláře neodesílá
-    const v = I.value; I.value = '';
-    const bezi = jede; spust(v); vykresli();
-    if (jede === bezi) mapa(U); uloz();
-  };
-  I.onkeydown = e => {
-    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); posli(); }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); R.hi = Math.max(0, Math.min(R.h.length, R.hi + (e.key === 'ArrowUp' ? -1 : 1))); I.value = R.h[R.hi] || ''; }
-    if (e.key === 'Tab' && !e.shiftKey && I.value.trim() && !pc) { e.preventDefault(); I.value = CLI.complete(R.s, I.value); }
-    if (e.key === '?' && !pc && !R.s.pending) { e.preventDefault(); const v = I.value; pis(R, '', pr() + ' ' + v + '?'); pis(R, '', CLI.help(R.s, v)); vykresli(); }
-  };
-  I.onpaste = e => { const t = e.clipboardData.getData('text'); if (!/\n/.test(t)) return; e.preventDefault(); const l = (I.value + t).replace(/\r/g, '').split('\n'); I.value = l.pop(); l.forEach(spust); vykresli(); mapa(U); uloz(); };
-  T.onclick = () => { if (!String(getSelection())) I.focus({ preventScroll: true }); };
-  vykresli(); if (fokus) I.focus({ preventScroll: true });
-}
-const pis = (R, cl, t, html) => { R.log.push([cl, html ? t : esc(t)]); if (R.log.length > 300) R.log.shift(); };
-const log = R => { const e = $('.log', M); if (e) { e.innerHTML = R.log.map(([c, t]) => `<div class="${c}">${t || ' '}</div>`).join(''); e.parentNode.scrollTop = 1e6; } };
+  <section id="podsite" hidden></section>
 
-// ── Úloha ──
-const resText = sol => sol.map(([d, n]) => `${d}\n` + (Array.isArray(n) ? n.map(x => '  ' + x).join('\n') : [n.wifi && `  SSID ${n.wifi.ssid}\n  WPA2-PSK, heslo ${n.wifi.key}`, n.ip && `  IP adresa ${n.ip}\n  Maska ${n.mask || '255.255.255.0'}`, n.gw && `  Brána ${n.gw}`].filter(Boolean).join('\n'))).join('\n');
-function uloha(nahoru) {
-  const u = ULOHY.find(x => x.id === S.cast), U = S.u[u.id] || otevri(u, Math.floor(Math.random() * u.P.length)), { z } = U;
-  M.innerHTML = `<div class="dva"><section>${z.volno ? `<div class="vyber" role="group" aria-label="Zadání">${ULOHY.filter(x => x.sk === u.sk).map(x => `<button type="button" class="b" data-zad="${x.id}" aria-pressed="${x === u}">${x.m}${S.hot.has(x.id) ? ' <span aria-label="hotovo">✓</span>' : ''}</button>`).join('')}</div>` : ''}<h2>${u.t}</h2><p>${u.w}</p><p class="zad">${z.q}</p><ol></ol><div class="akce"><button type="button" class="b hlavni" data-zk>Zkontrolovat</button><button type="button" class="b" data-znovu>Začít znovu</button><button type="button" class="b" data-jine>Jiná čísla</button></div><div id="v" aria-live="polite"></div>${z.volno ? '<details><summary>Ukázat jedno řešení</summary><pre class="res"></pre></details>' : ''}</section><section>${z.volno ? '<div class="lista"></div>' : ''}<div class="mapa${z.volno ? ' volna' : ''}"></div><div class="kons"></div></section></div>`;
-  $$('[data-zad]', M).forEach(b => { b.onclick = () => jdi(b.dataset.zad); });
-  if (z.volno) $('.res', M).textContent = 'Kabely\n' + z.res.link.map(([a, pa, b, pb]) => `  ${a} ${kr(pa)} – ${b} ${kr(pb)}`).join('\n') + '\n\n' + resText(Object.entries(z.res.dev).filter(([, x]) => x[3]).map(([k, x]) => [k, x[3]]));
-  $('ol').innerHTML = z.kroky.map((k, i) => z.volno ? `<li><div>${k.t}</div><div class="kam"></div></li>` : `<li><div>${k.t}</div><div class="kam"></div><details><summary>Vzor</summary><div class="vz">${k.vz.map(([a, b]) => `<code>${esc(a)}</code><span>${esc(b)}</span>`).join('')}</div><div class="reseni"><button type="button" class="b" data-res="${i}">Ukázat řešení</button></div></details></li>`).join('');
-  $$('[data-res]', M).forEach(b => { b.onclick = () => { U.videl.add(+b.dataset.res); b.parentNode.innerHTML = `<pre class="res">${esc(resText(z.kroky[b.dataset.res].sol))}</pre>${z.zk ? '<p>Zkouška se s ukázaným řešením nepočítá. Dej pak Jiná čísla.</p>' : ''}`; uloz(); }; });
-  const zacni = v => { delete S.stav[u.id]; otevri(u, v, true); uloha(); uloz(); };
-  $('[data-zk]').onclick = () => zkontroluj(U);
-  // Začít znovu nesmaže, že řešení už bylo vidět; jiná čísla ano
-  const znovu = () => { const r = U.videl; zacni(U.v); S.u[u.id].videl = r; $('[data-znovu]').focus(); }, jine = () => { zacni((U.v + 1) % u.P.length); $('[data-jine]').focus(); };
-  if (z.volno) { dvakrat($('[data-znovu]'), 'Opravdu vše smazat?', znovu); dvakrat($('[data-jine]'), 'Smaže síť, opravdu?', jine); } else { $('[data-znovu]').onclick = znovu; $('[data-jine]').onclick = jine; }
-  stavy(U); mapa(U); konzole(U); if (nahoru) nahoruJdi();
-}
-function stavy(U) {
-  $$('ol>li', M).forEach((li, i) => { const e = U.stavy[i]; li.className = e === undefined ? '' : e ? 'ne' : 'ok'; $('.kam', li).innerHTML = e && (U.z.volno || U.stavy.findIndex(Boolean) === i) ? `<p class="proc">${esc(e)}</p>` : ''; });
-  $('#v').innerHTML = U.zprava;
-  const d = $('[data-dal]', M); if (d) d.onclick = () => jdi(d.dataset.dal);
-}
-async function zkontroluj(U) {
-  const { c, z, u } = U; c.sim.touch();
-  U.stavy = z.kroky.map(k => { try { return k.ok(c); } catch (e) { return 'Tohle ještě není nastavené.'; } });
-  const zb = U.stavy.filter(Boolean).length;
-  if (zb) { U.zprava = `<div class="vys ne"><p><b>Hotovo ${z.kroky.length - zb} z ${z.kroky.length}.</b> ${z.volno ? 'U zbytku je napsané, co síť neumí.' : 'První chybějící krok má u sebe napsané proč.'}</p></div>`; stavy(U); return; }
-  const vysl = z.ping.map(([a, b, ma, t]) => [a, b, ma, t, ping(c, a, b)]), ok = vysl.every(x => x[4].ok === x[2]);
-  const bez = !U.videl.size, n = ULOHY[ULOHY.indexOf(u) + 1], dal = n && [n.id, n.sk === u.sk && n.sk ? n.m : n.n];
-  if (ok && (!z.zk || bez)) { S.hot.add(u.id); if (z.zk && parent !== window) parent.postMessage({ sbDone: 1 }, '*'); }
-  U.zprava = `<div class="vys ${ok ? 'ok' : 'ne'}"><p><b>${!ok ? 'Nastavení sedí, ale ping neprošel.' : z.zk ? (bez ? 'Celá síť funguje a bez nápovědy. Splněno!' : 'Síť funguje, ale řešení už bylo vidět. Zkus to s jinými čísly.') : z.volno ? 'Síť umí všechno ze zadání. Splněno!' : 'Hotovo, síť funguje.'}</b></p>${vysl.map(([a, b, ma, t, r]) => `<p>Ping ${a} → ${b}: ${r.ok ? 'prošel' : 'neprošel'} (${esc(r.ok === ma ? t : DUVOD[r.reason] || r.reason)})</p>`).join('')}</div>${ok && dal ? `<div class="akce"><button type="button" class="b hlavni" data-dal="${dal[0]}">Další: ${dal[1]}</button></div>` : ''}`;
-  stavy(U); hlavicka(); uloz(); mapa(U);
-  for (const x of vysl) { await animuj(U, x[0], x[4]); if (S.u[u.id] !== U || S.cast !== u.id) return; }
-}
+  <footer id="bottom">
+    <div id="vyska" title="Táhni pro změnu výšky panelu"></div>
+    <div class="tabs" id="bottomTabs">
+      <button data-btab="zad" class="on">Zadání</button>
+      <button data-btab="pdu">Pingy (PDU)</button>
+      <button data-btab="events">Události simulace</button>
+      <button data-btab="problems">Diagnostika <b id="probCount"></b></button>
+      <div class="tb-spacer"></div>
+      <label class="chk speed" id="speedBox" hidden>Rychlost <input type="range" id="simSpeed" min="0.25" max="3" step="0.25" value="1"></label>
+      <button data-act="clearPdu" class="small">Vymazat</button>
+    </div>
+    <div class="bpanel" id="bp-zad"></div>
+    <div class="bpanel" id="bp-pdu" hidden></div>
+    <div class="bpanel" id="bp-events" hidden></div>
+    <div class="bpanel" id="bp-problems" hidden></div>
+  </footer>
+</div>
 
-// ── Podsítě ──
-const POLE = [['maska', 'Maska podsítě'], ['sit', 'Adresa sítě'], ['prvni', 'První použitelná adresa'], ['posledni', 'Poslední použitelná adresa'], ['broadcast', 'Broadcast']];
-function podsite(nahoru) {
-  const p = S.pod ||= podsit(), u = ULOHY.find(x => x.id === 'podsite');
-  const dily = Array.from({ length: p.n }, (_, i) => `<span class="${i + 1 === p.k ? 'tu' : ''}">${i + 1}.</span>`).join('');
-  M.innerHTML = `<div class="dva"><section><h2>${u.t}</h2><p>${u.w}</p><p class="zad">Síť <b>${p.sit}/24</b> rozděl na <b>${p.n}</b> stejné podsítě. Vyplň údaje pro <b>${p.k}. podsíť</b>.</p><div class="pas" aria-hidden="true">${dily}</div>
-    <div class="pods">${POLE.map(([k, n]) => `<label>${n}<input name="${k}" inputmode="decimal" autocomplete="off"></label>`).join('')}<div class="akce"><button type="button" class="b hlavni" data-zk>Zkontrolovat</button><button type="button" class="b" data-jine>Jiný příklad</button></div></div><div id="v" aria-live="polite"></div></section>
-    <section><details><summary>Vzor</summary><p>Síť 10.1.1.0/24 na 16 podsítí, údaje pro 3. podsíť:</p><div class="vz">${[['256 : 16 = 16', 'Tolik adres má jedna podsíť. Podsítě začínají po 16: .0, .16, .32, …'], ['255.255.255.240', 'Maska: 256 − 16 = 240. Jinak zapsáno /28.'], ['10.1.1.32', 'Adresa sítě: 3. podsíť v pořadí'], ['10.1.1.33', 'První použitelná: síť + 1'], ['10.1.1.47', 'Broadcast: těsně před další sítí (.48)'], ['10.1.1.46', 'Poslední použitelná: broadcast − 1']].map(([a, b]) => `<code>${a}</code><span>${b}</span>`).join('')}</div></details>
-    <details><summary>Tabulka masek</summary><div class="vz">${[['/25   255.255.255.128', '2 podsítě po 126 zařízeních'], ['/26   255.255.255.192', '4 podsítě po 62 zařízeních'], ['/27   255.255.255.224', '8 podsítí po 30 zařízeních'], ['/30   255.255.255.252', '2 zařízení, spoj mezi routery']].map(([a, b]) => `<code style="white-space:pre">${a}</code><span>${b}</span>`).join('')}</div></details></section></div>`;
-  $('[data-jine]').onclick = () => { S.pod = null; podsite(); $('.pods input').focus(); };
-  $$('.pods input').forEach(i => { i.onkeydown = e => { if (e.key === 'Enter') $('[data-zk]').click(); }; });
-  $('[data-zk]').onclick = () => {
-    let spatne = [];
-    for (const [k, n] of POLE) { const i = $(`[name=${k}]`), v = i.value.trim(), ok = v === p.res[k] || (k === 'maska' && v.replace('/', '') === String(24 + p.bit)); i.className = ok ? 'ok' : 'ne'; i.setAttribute('aria-invalid', !ok); if (!ok) spatne.push(n); }
-    const rada = { 'Maska podsítě': `Jedna podsíť má 256 : ${p.n} = ${p.krok} adres. Maska končí číslem 256 − ${p.krok}.`, 'Adresa sítě': `Podsítě začínají po ${p.krok}, první je .0.`, 'První použitelná adresa': 'Je to adresa sítě + 1.', 'Poslední použitelná adresa': 'Je to broadcast − 1.', Broadcast: 'Je to poslední adresa před začátkem další podsítě.' };
-    if (!spatne.length) { S.hot.add('podsite'); hlavicka(); uloz(); }
-    $('#v').innerHTML = spatne.length ? `<div class="vys ne"><p><b>${spatne[0]}</b> nesedí. ${rada[spatne[0]]}</p></div>` : '<div class="vys ok"><p><b>Správně.</b> Zkus ještě jiný příklad.</p></div><div class="akce"><button type="button" class="b hlavni" data-dal>Další: VLAN</button></div>';
-    const d = $('[data-dal]'); if (d) d.onclick = () => jdi('vlan');
-  };
-  if (nahoru) nahoruJdi();
-}
+<div id="portMenu" class="popup" hidden></div>
+<div id="toasts"></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<input type="file" id="fileInput" accept=".pkt,.pka,.ntj,.json,.xml" hidden>
 
-const NAV = ULOHY.filter(u => !u.sk || u.id === u.sk).map(u => [u.id, u.n]), skup = k => ULOHY.find(u => u.id === k)?.sk || k, hotova = k => ULOHY.filter(u => (u.sk || u.id) === k).every(u => S.hot.has(u.id));
-function nahoruJdi() { scrollTo(0, 0); const h = $('h2', M); h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
-function hlavicka() {
-  $('nav').innerHTML = NAV.map(([k, n]) => `<button type="button" data-cast="${k}" aria-pressed="${k === skup(S.cast)}">${n}${hotova(k) ? ' <span aria-label="hotovo">✓</span>' : ''}</button>`).join('');
-  $$('[data-cast]').forEach(b => { b.onclick = () => jdi(b.dataset.cast); });
-}
-function kresli(nahoru) { jede++; hlavicka(); S.cast === 'podsite' ? podsite(nahoru) : uloha(nahoru); }
-function jdi(k) { if (location.hash.slice(1) === k) { S.cast = k; kresli(1); } else location.hash = k; }
-function zAdresy(prvni) { const h = location.hash.slice(1); S.cast = ULOHY.some(x => x.id === h) ? h : NAV[0][0]; kresli(!prvni); }
-addEventListener('hashchange', () => zAdresy(false));
-let nacteno = false;
-addEventListener('message', e => {
-  if (e.source !== parent || typeof e.data?.sbText !== 'string' || nacteno) return;
-  nacteno = true;
-  try { const o = JSON.parse(e.data.sbText); S.hot = new Set(o.hot); S.stav = o.stav || {}; S.u = {}; kresli(); } catch (_) { /* nic uloženého */ }
-});
-zAdresy(true);
-if (parent !== window) parent.postMessage({ sbLoad: 1 }, '*');
-}</script></body></html>
+<script>{const v='?v='+encodeURIComponent(new URLSearchParams(location.search).get('v')||'');for(const f of ['frametracer/netmodel','frametracer/sim','frametracer/cli','frametracer/ulozeni','frametracer/ptcrypto','frametracer/ptxml','frametracer/ptformat','frametracer/icons','site-ulohy','frametracer/app','site-zadani'])document.write(`<script src="${f}.js${v}"><\/script>`)}</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 //   dev    { klíč: [model, x, y, nastavení] }   nastavení: příkazy pro IOS, { ip, gw } pro počítač, { wifi } pro AP
 //   krok   { t: co udělat, vz: [[příkaz, vysvětlení]], sol: [[zařízení, příkazy nebo nastavení]], ok(c) → '' nebo co chybí }
 //   ping   [odkud, kam (klíč nebo IP), má projít, vysvětlení]
-// Část Od nuly: make vrací { volno: 1, max: {typ: kolik}, dev: {}, link: [], kroky: [{ t, ok }], res: { dev, link } } a plocha je na začátku
+// Část Od nuly: make vrací { volno: 1, dev: {}, link: [], kroky: [{ t, ok }], res: { dev, link } } a plocha je na začátku
 // prázdná. Kontroluje se jen to, co síť umí, takže projde každé funkční zapojení. res je jedno možné řešení.
 (function (root) {
 'use strict';
@@ -14,23 +14,6 @@ const { IP } = NM, M24 = '255.255.255.0', M30 = '255.255.255.252', M25 = '255.25
 const FA = n => 'FastEthernet0/' + n, G = n => 'GigabitEthernet0/' + n;
 
 // ── Stavba sítě ──
-const TYPY = { R: ['2911', 'Router', 45], SW: ['2960-24TT', 'Switch', 200], PC: ['PC-PT', 'Počítač', 350], Server: ['Server-PT', 'Server', 350] };
-// Volná plocha: MAC adresy podle jména, ať jsou po načtení stejné bez ohledu na pořadí přidávání
-function zarizeni(k, model, x, y) {
-  const e = NM.createDevice(model, x, y, new Set()), [, t, n] = /^([A-Za-z]+)(\d+)$/.exec(k), c = Object.keys(TYPY).indexOf(t) * 20 + +n;
-  e.name = k; e.klic = k;
-  e.ports.forEach((q, i) => { q.mac = '0001.4300.' + (c << 8 | i).toString(16).padStart(4, '0').toUpperCase(); });
-  return e;
-}
-function pridej(c, z, k, x, y) {
-  const model = TYPY[k.replace(/\d+$/, '')][0], e = zarizeni(k, model, x, y);
-  z.dev[k] = [model, x, y]; c.d[k] = e; c.p.devices.push(e); c.sim.touch();
-}
-function odeber(c, z, k) {
-  z.link = z.link.filter(l => l[0] !== k && l[2] !== k); delete z.dev[k];
-  c.p.links = c.p.links.filter(l => l.a.dev !== c.d[k].id && l.b.dev !== c.d[k].id);
-  c.p.devices = c.p.devices.filter(e => e !== c.d[k]); delete c.d[k]; c.sim.touch();
-}
 function spoj(c, a, pa, b, pb, kabel) {
   const d = c.d, sw = q => ['switch', 'l3switch', 'ap'].includes(d[q].kind);
   c.p.links.push({ id: a + pa + b + pb, a: { dev: d[a].id, port: pa }, b: { dev: d[b].id, port: pb }, cable: kabel || (sw(a) === sw(b) ? 'cross' : 'straight') });
@@ -39,9 +22,9 @@ function sestav(z) {
   const p = { devices: [], links: [], notes: [] }, d = {}, names = new Set();
   let mac = 1;
   for (const [k, [model, x, y, nast]] of Object.entries(z.dev)) {
-    const e = z.volno ? zarizeni(k, model, x, y) : NM.createDevice(model, x, y, names);
+    const e = NM.createDevice(model, x, y, names);
     e.name = k; e.klic = k; names.add(k);
-    if (!z.volno) for (const q of e.ports) q.mac = '0001.' + ('42' + (mac >> 8).toString(16).padStart(2, '0')).toUpperCase() + '.' + (mac++ & 255 | (Object.keys(d).length + 1) << 8).toString(16).padStart(4, '0').toUpperCase();
+    for (const q of e.ports) q.mac = '0001.' + ('42' + (mac >> 8).toString(16).padStart(2, '0')).toUpperCase() + '.' + (mac++ & 255 | (Object.keys(d).length + 1) << 8).toString(16).padStart(4, '0').toUpperCase();
     p.devices.push(e); d[k] = e; e.nast = nast;
   }
   for (const l of z.link) spoj({ p, d }, ...l);
@@ -66,7 +49,7 @@ const adresa = (c, kam) => c.d[kam] ? c.d[kam].ports.find(q => q.ip)?.ip || '' :
 const ping = (c, od, kam) => { const ip = adresa(c, kam); c.sim.touch(); return ip ? c.sim.ping(c.d[od], ip) : { ok: false, reason: 'badip' }; };
 
 // ── Pomůcky pro kontrolu ──
-const port = (c, k, n) => NM.findPort(c.d[k], n), kr = NM.shortIf;
+const port = (c, k, n) => NM.findPort(c.d[k], n), kr = NM.shortIf, jeSwitch = d => d?.kind === 'switch' || d?.kind === 'l3switch';
 const access = (c, k, ns, v) => {
   for (const n of ns) {
     const q = port(c, k, n);
@@ -122,6 +105,7 @@ const adresy = (c, ks, net, mask) => {
   }
   return '';
 };
+const nejvic = (c, r, s) => { const n = f => c.p.devices.filter(f).length; return n(d => d.kind === 'router') > r ? 'Na ploše je víc routerů, než firma má.' : n(jeSwitch) > s ? 'Na ploše je víc switchů, než firma má.' : ''; };
 const dojde = (c, dvojice) => { for (const [a, b] of dvojice) if (!ping(c, a, b).ok) return `${a} se nedostane na ${b}.`; return ''; };
 const kazdy = ks => ks.flatMap((a, i) => ks.slice(i + 1).map(b => [a, b]));
 // Dostane se broadcast z a do b? Pak jsou v jedné síti, i kdyby měly jiné adresy.
@@ -135,7 +119,7 @@ const prihlasi = (c, od, cim, ip, u, h) => {
   if (cim === 'ssh') { CLI.execPc(s, h); return !!s.remote && !s.remote.pending; }
   return true;
 };
-const PCS = ['PC1', 'PC2', 'PC3', 'PC4'], F0 = 'FastEthernet0', VSE = [...PCS, 'Server1'];
+const PCS = ['PC0', 'PC1', 'PC2', 'PC3'], F0 = 'FastEthernet0', VSE = [...PCS, 'Server0'];
 const pristup = (n, v) => ['interface ' + n, 'switchport mode access', 'switchport access vlan ' + v], naTrunk = n => ['interface ' + n, 'switchport mode trunk'];
 
 // ── Vzory ──
@@ -314,55 +298,55 @@ const ULOHY = [
   P: [{ n: 50, a: 'V kanceláři', b: 'v dílně' }, { n: 80, a: 'V účtárně', b: 've skladu' }],
   make: p => {
     const N = '192.168.' + p.n;
-    return { volno: 1, max: { R: 1, SW: 1, PC: 4, Server: 1 }, dev: {}, link: [],
-      q: `Firma má jeden router, jeden switch a server. <b>${p.a}</b> jsou PC1 a PC2, <b>${p.b}</b> PC3 a PC4. Každé oddělení má být v jiné síti a server zvlášť. Na adresy máš rozsah <b>${N}.0/24</b>.`,
+    return { volno: 1, dev: {}, link: [],
+      q: `Firma má jeden router, jeden switch a server. <b>${p.a}</b> jsou PC0 a PC1, <b>${p.b}</b> PC2 a PC3. Každé oddělení má být v jiné síti a server zvlášť. Na adresy máš rozsah <b>${N}.0/24</b>.`,
       kroky: [
-        { t: `Na ploše je PC1 až PC4 a Server1. Všechny adresy jsou z rozsahu ${N}.0/24 a žádná není dvakrát.`, ok: c => chyba(chybi(c, VSE), () => adresy(c, VSE, N + '.0', M24)) },
-        { t: 'Počítače v jednom oddělení se vidí mezi sebou: PC1 s PC2 a PC3 s PC4.', ok: c => chyba(chybi(c, PCS), () => dojde(c, [['PC1', 'PC2'], ['PC3', 'PC4']])) },
-        { t: 'Obě oddělení i server jsou od sebe oddělené, každé ve své síti.', ok: c => chyba(chybi(c, VSE), () => oddelene(c, [['PC1', 'PC3'], ['PC1', 'PC4'], ['PC2', 'PC3'], ['PC2', 'PC4'], ...PCS.map(k => [k, 'Server1'])])) },
+        { t: `Na ploše je PC0 až PC3 a Server0. Všechny adresy jsou z rozsahu ${N}.0/24 a žádná není dvakrát.`, ok: c => chyba(chybi(c, VSE), nejvic(c, 1, 1), () => adresy(c, VSE, N + '.0', M24)) },
+        { t: 'Počítače v jednom oddělení se vidí mezi sebou: PC0 s PC1 a PC2 s PC3.', ok: c => chyba(chybi(c, PCS), () => dojde(c, [['PC0', 'PC1'], ['PC2', 'PC3']])) },
+        { t: 'Obě oddělení i server jsou od sebe oddělené, každé ve své síti.', ok: c => chyba(chybi(c, VSE), () => oddelene(c, [['PC0', 'PC2'], ['PC0', 'PC3'], ['PC1', 'PC2'], ['PC1', 'PC3'], ...PCS.map(k => [k, 'Server0'])])) },
         { t: 'Přes router se ale dostane každý ke každému, i na server.', ok: c => chyba(chybi(c, VSE), () => dojde(c, kazdy(VSE))) },
-      ], ping: [['PC1', 'Server1', true, 'přes router až na server']],
+      ], ping: [['PC0', 'Server0', true, 'přes router až na server']],
       res: { volno: 1, dev: {
-        R1: ['2911', 200, 45, ['interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', `ip address ${N}.1 255.255.255.192`, 'interface g0/0.20', 'encapsulation dot1Q 20', `ip address ${N}.65 255.255.255.192`, 'interface g0/1', `ip address ${N}.129 255.255.255.192`, 'no shutdown']],
-        SW1: ['2960-24TT', 200, 170, ['vlan 10', 'vlan 20', ...pristup('range fa0/1 - 2', 10), ...pristup('range fa0/3 - 4', 20), ...naTrunk('g0/1')]],
+        Router0: ['2911', 200, 45, ['interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', `ip address ${N}.1 255.255.255.192`, 'interface g0/0.20', 'encapsulation dot1Q 20', `ip address ${N}.65 255.255.255.192`, 'interface g0/1', `ip address ${N}.129 255.255.255.192`, 'no shutdown']],
+        Switch0: ['2960-24TT', 200, 170, ['vlan 10', 'vlan 20', ...pristup('range fa0/1 - 2', 10), ...pristup('range fa0/3 - 4', 20), ...naTrunk('g0/1')]],
         ...Object.fromEntries(PCS.map((k, i) => [k, ['PC-PT', 60 + 120 * i, 305, { ip: N + '.' + (i < 2 ? 2 + i : 64 + i), mask: '255.255.255.192', gw: N + (i < 2 ? '.1' : '.65') }]])),
-        Server1: ['Server-PT', 540, 45, { ip: N + '.130', mask: '255.255.255.192', gw: N + '.129' }] },
-        link: [['R1', G(0), 'SW1', G(1)], ['R1', G(1), 'Server1', F0], ...PCS.map((k, i) => [k, F0, 'SW1', FA(i + 1)])] } };
+        Server0: ['Server-PT', 540, 45, { ip: N + '.130', mask: '255.255.255.192', gw: N + '.129' }] },
+        link: [['Router0', G(0), 'Switch0', G(1)], ['Router0', G(1), 'Server0', F0], ...PCS.map((k, i) => [k, F0, 'Switch0', FA(i + 1)])] } };
   } },
 
 { id: 'nuly2', n: 'Od nuly', sk: 'nuly', m: 'Dvě pobočky', t: 'Od nuly: dvě pobočky', w: 'Plocha je prázdná. Rozděl adresy podle počtu zařízení a propoj dva routery.',
   P: [{ n: 20, a: 'Praha', b: 'Brno' }, { n: 140, a: 'Plzeň', b: 'Olomouc' }],
   make: p => {
-    const N = '192.168.' + p.n, max = 2, delka = (c, k) => IP.prefixLen(c.d[k].ports[0].mask || '255.255.255.255');
+    const N = '192.168.' + p.n, delka = (c, k) => IP.prefixLen(c.d[k].ports[0].mask || '255.255.255.255');
     const vejde = (c, a, b, d, kolik, kde) => { for (const k of [a, b]) { if (!c.d[k].ports[0].ip) return k + ' nemá IP adresu.'; if (delka(c, k) > d) return `Do sítě, kde je ${k}, se ${kolik} zařízení nevejde.`; } return IP.sameNet(c.d[a].ports[0].ip, c.d[b].ports[0].ip, c.d[a].ports[0].mask) ? '' : `${a} a ${b} nejsou ve stejné síti.`; };
-    return { volno: 1, max: { R: max, SW: 2, PC: 3, Server: 1 }, dev: {}, link: [],
-      q: `Firma má dvě pobočky a každá má svůj router. <b>${p.a}</b>: PC1 a PC2, časem až 100 zařízení. <b>${p.b}</b>: PC3 a Server1, časem až 50 zařízení. Na všechno včetně spoje mezi routery máš rozsah <b>${N}.0/24</b>.`,
+    return { volno: 1, dev: {}, link: [],
+      q: `Firma má dvě pobočky a každá má svůj router. <b>${p.a}</b>: PC0 a PC1, časem až 100 zařízení. <b>${p.b}</b>: PC2 a Server0, časem až 50 zařízení. Na všechno včetně spoje mezi routery máš rozsah <b>${N}.0/24</b>.`,
       kroky: [
-        { t: `Na ploše je PC1 až PC3 a Server1. Všechny adresy jsou z rozsahu ${N}.0/24 a žádná není dvakrát.`, ok: c => chyba(chybi(c, ['PC1', 'PC2', 'PC3', 'Server1']), () => adresy(c, ['PC1', 'PC2', 'PC3', 'Server1'], N + '.0', M24)) },
-        { t: `Do sítě v pobočce ${p.a} se vejde 100 zařízení, do pobočky ${p.b} 50.`, ok: c => chyba(chybi(c, ['PC1', 'PC2', 'PC3', 'Server1']), () => vejde(c, 'PC1', 'PC2', 25, 100), () => vejde(c, 'PC3', 'Server1', 26, 50)) },
-        { t: 'V každé pobočce se zařízení vidí mezi sebou.', ok: c => chyba(chybi(c, ['PC1', 'PC2', 'PC3', 'Server1']), () => dojde(c, [['PC1', 'PC2'], ['PC3', 'Server1']])) },
-        { t: 'Z jedné pobočky do druhé se jde přes oba routery a dostane se tam každý.', ok: c => chyba(chybi(c, ['PC1', 'PC2', 'PC3', 'Server1']), () => dojde(c, [['PC1', 'PC3'], ['PC1', 'Server1'], ['PC2', 'PC3'], ['PC2', 'Server1'], ['PC3', 'PC1'], ['Server1', 'PC2']]), () => new Set(ping(c, 'PC1', 'Server1').fwd.hops.filter(h => h.dev.kind === 'router').map(h => h.dev.id)).size < 2 ? 'Cesta mezi pobočkami nevede přes dva routery.' : '') },
-      ], ping: [['PC1', 'Server1', true, 'přes oba routery do druhé pobočky']],
+        { t: `Na ploše je PC0 až PC2 a Server0. Všechny adresy jsou z rozsahu ${N}.0/24 a žádná není dvakrát.`, ok: c => chyba(chybi(c, ['PC0', 'PC1', 'PC2', 'Server0']), () => adresy(c, ['PC0', 'PC1', 'PC2', 'Server0'], N + '.0', M24)) },
+        { t: `Do sítě v pobočce ${p.a} se vejde 100 zařízení, do pobočky ${p.b} 50.`, ok: c => chyba(chybi(c, ['PC0', 'PC1', 'PC2', 'Server0']), () => vejde(c, 'PC0', 'PC1', 25, 100), () => vejde(c, 'PC2', 'Server0', 26, 50)) },
+        { t: 'V každé pobočce se zařízení vidí mezi sebou.', ok: c => chyba(chybi(c, ['PC0', 'PC1', 'PC2', 'Server0']), () => dojde(c, [['PC0', 'PC1'], ['PC2', 'Server0']])) },
+        { t: 'Z jedné pobočky do druhé se jde přes oba routery a dostane se tam každý.', ok: c => chyba(chybi(c, ['PC0', 'PC1', 'PC2', 'Server0']), () => dojde(c, [['PC0', 'PC2'], ['PC0', 'Server0'], ['PC1', 'PC2'], ['PC1', 'Server0'], ['PC2', 'PC0'], ['Server0', 'PC1']]), () => new Set(ping(c, 'PC0', 'Server0').fwd.hops.filter(h => h.dev.kind === 'router').map(h => h.dev.id)).size < 2 ? 'Cesta mezi pobočkami nevede přes dva routery.' : '') },
+      ], ping: [['PC0', 'Server0', true, 'přes oba routery do druhé pobočky']],
       res: { volno: 1, dev: {
-        R1: ['2911', 140, 45, ['interface g0/0', `ip address ${N}.1 ${M25}`, 'no shutdown', 'interface g0/1', `ip address ${N}.193 ${M30}`, 'no shutdown', `ip route ${N}.128 255.255.255.192 ${N}.194`]],
-        R2: ['2911', 460, 45, ['interface g0/0', `ip address ${N}.129 255.255.255.192`, 'no shutdown', 'interface g0/1', `ip address ${N}.194 ${M30}`, 'no shutdown', `ip route ${N}.0 ${M25} ${N}.193`]],
-        SW1: ['2960-24TT', 140, 170], SW2: ['2960-24TT', 460, 170],
-        PC1: ['PC-PT', 70, 305, { ip: N + '.2', mask: M25, gw: N + '.1' }], PC2: ['PC-PT', 210, 305, { ip: N + '.3', mask: M25, gw: N + '.1' }],
-        PC3: ['PC-PT', 390, 305, { ip: N + '.130', mask: '255.255.255.192', gw: N + '.129' }], Server1: ['Server-PT', 530, 305, { ip: N + '.131', mask: '255.255.255.192', gw: N + '.129' }] },
-        link: [['R1', G(1), 'R2', G(1)], ['R1', G(0), 'SW1', G(1)], ['R2', G(0), 'SW2', G(1)], ['PC1', F0, 'SW1', FA(1)], ['PC2', F0, 'SW1', FA(2)], ['PC3', F0, 'SW2', FA(1)], ['Server1', F0, 'SW2', FA(2)]] } };
+        Router0: ['2911', 140, 45, ['interface g0/0', `ip address ${N}.1 ${M25}`, 'no shutdown', 'interface g0/1', `ip address ${N}.193 ${M30}`, 'no shutdown', `ip route ${N}.128 255.255.255.192 ${N}.194`]],
+        Router1: ['2911', 460, 45, ['interface g0/0', `ip address ${N}.129 255.255.255.192`, 'no shutdown', 'interface g0/1', `ip address ${N}.194 ${M30}`, 'no shutdown', `ip route ${N}.0 ${M25} ${N}.193`]],
+        Switch0: ['2960-24TT', 140, 170], Switch1: ['2960-24TT', 460, 170],
+        PC0: ['PC-PT', 70, 305, { ip: N + '.2', mask: M25, gw: N + '.1' }], PC1: ['PC-PT', 210, 305, { ip: N + '.3', mask: M25, gw: N + '.1' }],
+        PC2: ['PC-PT', 390, 305, { ip: N + '.130', mask: '255.255.255.192', gw: N + '.129' }], Server0: ['Server-PT', 530, 305, { ip: N + '.131', mask: '255.255.255.192', gw: N + '.129' }] },
+        link: [['Router0', G(1), 'Router1', G(1)], ['Router0', G(0), 'Switch0', G(1)], ['Router1', G(0), 'Switch1', G(1)], ['PC0', F0, 'Switch0', FA(1)], ['PC1', F0, 'Switch0', FA(2)], ['PC2', F0, 'Switch1', FA(1)], ['Server0', F0, 'Switch1', FA(2)]] } };
   } },
 
 { id: 'nuly3', n: 'Od nuly', sk: 'nuly', m: 'Škola se zálohou', t: 'Od nuly: škola se zálohou', w: 'Nejtěžší zadání. Síť musí přežít prasklý kabel a router se spravuje na dálku.',
   P: [{ n: 16, u: 'admin', h: 'Skola123' }, { n: 24, u: 'spravce', h: 'Matura27' }],
   make: p => {
-    const N = '172.' + p.n, M16 = '255.255.0.0', U = [['PC1', 'PC3'], ['PC1', 'PC4'], ['PC2', 'PC3'], ['PC2', 'PC4']];
+    const N = '172.' + p.n, M16 = '255.255.0.0', U = [['PC0', 'PC2'], ['PC0', 'PC3'], ['PC1', 'PC2'], ['PC1', 'PC3']];
     const patra = c => {
-      const [a, b, e, f] = PCS.map(k => soused(c, k)), i = [a, b, e, f].findIndex(x => x?.kind !== 'switch');
-      return i >= 0 ? PCS[i] + ' není zapojený do switche.' : a !== e ? 'PC1 a PC3 nejsou ve stejném switchi.' : b !== f ? 'PC2 a PC4 nejsou ve stejném switchi.' : a === b ? 'Obě patra jsou na jednom switchi.' : '';
+      const [a, b, e, f] = PCS.map(k => soused(c, k)), i = [a, b, e, f].findIndex(x => !jeSwitch(x));
+      return i >= 0 ? PCS[i] + ' není zapojený do switche.' : a !== e ? 'PC0 a PC2 nejsou ve stejném switchi.' : b !== f ? 'PC1 a PC3 nejsou ve stejném switchi.' : a === b ? 'Obě patra jsou na jednom switchi.' : '';
     };
     const zaloha = c => {
-      const vse = c.p.links, sw = vse.filter(l => c.sim.dev(l.a.dev).kind === 'switch' && c.sim.dev(l.b.dev).kind === 'switch');
-      const cile = [['PC1', 'PC2'], ['PC3', 'PC4'], ...PCS.map(k => [k, 'Server1'])];
+      const vse = c.p.links, sw = vse.filter(l => jeSwitch(c.sim.dev(l.a.dev)) && jeSwitch(c.sim.dev(l.b.dev)));
+      const cile = [['PC0', 'PC1'], ['PC2', 'PC3'], ...PCS.map(k => [k, 'Server0'])];
       let r = dojde(c, cile); if (r) return r;
       if (!sw.length) return 'Mezi switchi nevede žádný kabel.';
       try { for (const l of sw) { c.p.links = vse.filter(x => x !== l); c.sim.touch(); r = dojde(c, cile); if (r) return `Když praskne kabel ${c.sim.dev(l.a.dev).name} ${kr(l.a.port)} – ${c.sim.dev(l.b.dev).name} ${kr(l.b.port)}, ${r}`; } }
@@ -373,27 +357,27 @@ const ULOHY = [
       const r = c.p.devices.filter(d => d.kind === 'router'); if (!r.length) return 'Na ploše není žádný router.';
       for (const d of r) {
         const ip = d.ports.filter(q => q.ip).map(q => q.ip);
-        if (!ip.some(x => prihlasi(c, 'PC1', 'ssh', x, p.u, p.h))) return `Z PC1 se na ${d.name} přes SSH jako ${p.u} přihlásit nejde.`;
-        if (ip.some(x => prihlasi(c, 'PC1', 'telnet', x))) return `Na ${d.name} se jde připojit i nešifrovaným telnetem.`;
+        if (!ip.some(x => prihlasi(c, 'PC0', 'ssh', x, p.u, p.h))) return `Z PC0 se na ${d.name} přes SSH jako ${p.u} přihlásit nejde.`;
+        if (ip.some(x => prihlasi(c, 'PC0', 'telnet', x))) return `Na ${d.name} se jde připojit i nešifrovaným telnetem.`;
       }
       return '';
     };
-    return { volno: 1, max: { R: 2, SW: 3, PC: 4, Server: 1 }, dev: {}, link: [],
-      q: `Škola má dvě patra, každé má svůj switch. V přízemí je PC1 (učitelé) a PC3 (žáci), v patře PC2 (učitelé) a PC4 (žáci). Server1 používají všichni. Na adresy máš rozsah <b>${N}.0.0/16</b>.`,
+    return { volno: 1, dev: {}, link: [],
+      q: `Škola má dvě patra, každé má svůj switch. V přízemí je PC0 (učitelé) a PC2 (žáci), v patře PC1 (učitelé) a PC3 (žáci). Server0 používají všichni. Na adresy máš rozsah <b>${N}.0.0/16</b>.`,
       kroky: [
-        { t: `Na ploše je PC1 až PC4 a Server1. Všechny adresy jsou z rozsahu ${N}.0.0/16 a žádná není dvakrát.`, ok: c => chyba(chybi(c, VSE), () => adresy(c, VSE, N + '.0.0', M16)) },
-        { t: 'PC1 a PC3 jsou v jednom switchi, PC2 a PC4 v jiném.', ok: c => chyba(chybi(c, PCS), () => patra(c)) },
-        { t: 'Učitelé se vidí mezi patry (PC1 a PC2), žáci taky (PC3 a PC4). Učitelé a žáci jsou ale v oddělených sítích.', ok: c => chyba(chybi(c, PCS), () => dojde(c, [['PC1', 'PC2'], ['PC3', 'PC4']]), () => oddelene(c, U)) },
-        { t: 'Všechny počítače se dostanou na Server1.', ok: c => chyba(chybi(c, VSE), () => dojde(c, PCS.map(k => [k, 'Server1']))) },
+        { t: `Na ploše je PC0 až PC3 a Server0. Všechny adresy jsou z rozsahu ${N}.0.0/16 a žádná není dvakrát.`, ok: c => chyba(chybi(c, VSE), () => adresy(c, VSE, N + '.0.0', M16)) },
+        { t: 'PC0 a PC2 jsou v jednom switchi, PC1 a PC3 v jiném.', ok: c => chyba(chybi(c, PCS), () => patra(c)) },
+        { t: 'Učitelé se vidí mezi patry (PC0 a PC1), žáci taky (PC2 a PC3). Učitelé a žáci jsou ale v oddělených sítích.', ok: c => chyba(chybi(c, PCS), () => dojde(c, [['PC0', 'PC1'], ['PC2', 'PC3']]), () => oddelene(c, U)) },
+        { t: 'Všechny počítače se dostanou na Server0.', ok: c => chyba(chybi(c, VSE), () => dojde(c, PCS.map(k => [k, 'Server0']))) },
         { t: 'Když praskne kterýkoliv jeden kabel mezi switchi, všechno funguje dál.', ok: c => chyba(chybi(c, VSE), () => zaloha(c)) },
-        { t: `Z PC1 se jde na router přihlásit přes SSH jako <b>${p.u}</b> s heslem <b>${p.h}</b>. Telnet nejde.`, ok: c => chyba(chybi(c, ['PC1']), () => sprava(c)) },
-      ], ping: [['PC2', 'Server1', true, 'z patra přes oba switche a router']],
+        { t: `Z PC0 se jde na router přihlásit přes SSH jako <b>${p.u}</b> s heslem <b>${p.h}</b>. Telnet nejde.`, ok: c => chyba(chybi(c, ['PC0']), () => sprava(c)) },
+      ], ping: [['PC1', 'Server0', true, 'z patra přes oba switche a router']],
       res: { volno: 1, dev: {
-        R1: ['2911', 160, 45, ['hostname R1', 'interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', `ip address ${N}.10.1 ${M24}`, 'interface g0/0.20', 'encapsulation dot1Q 20', `ip address ${N}.20.1 ${M24}`, 'interface g0/1', `ip address ${N}.99.1 ${M24}`, 'no shutdown', 'ip domain-name skola.cz', 'crypto key generate rsa', '1024', `username ${p.u} secret ${p.h}`, 'line vty 0 4', 'transport input ssh', 'login local']],
-        ...Object.fromEntries(['SW1', 'SW2'].map((k, i) => [k, ['2960-24TT', 160 + 280 * i, 170, ['vlan 10', 'vlan 20', ...pristup('fa0/1', 10), ...pristup('fa0/2', 20), ...naTrunk('range fa0/23 - 24'), ...(i ? [] : naTrunk('g0/1'))]]])),
+        Router0: ['2911', 160, 45, ['hostname Router0', 'interface g0/0', 'no shutdown', 'interface g0/0.10', 'encapsulation dot1Q 10', `ip address ${N}.10.1 ${M24}`, 'interface g0/0.20', 'encapsulation dot1Q 20', `ip address ${N}.20.1 ${M24}`, 'interface g0/1', `ip address ${N}.99.1 ${M24}`, 'no shutdown', 'ip domain-name skola.cz', 'crypto key generate rsa', '1024', `username ${p.u} secret ${p.h}`, 'line vty 0 4', 'transport input ssh', 'login local']],
+        ...Object.fromEntries(['Switch0', 'Switch1'].map((k, i) => [k, ['2960-24TT', 160 + 280 * i, 170, ['vlan 10', 'vlan 20', ...pristup('fa0/1', 10), ...pristup('fa0/2', 20), ...naTrunk('range fa0/23 - 24'), ...(i ? [] : naTrunk('g0/1'))]]])),
         ...Object.fromEntries(PCS.map((k, i) => [k, ['PC-PT', [80, 360, 230, 510][i], 305, { ip: `${N}.${i < 2 ? 10 : 20}.${11 + i % 2}`, mask: M24, gw: `${N}.${i < 2 ? 10 : 20}.1` }]])),
-        Server1: ['Server-PT', 440, 45, { ip: N + '.99.10', mask: M24, gw: N + '.99.1' }] },
-        link: [['R1', G(0), 'SW1', G(1)], ['R1', G(1), 'Server1', F0], ['SW1', FA(23), 'SW2', FA(23)], ['SW1', FA(24), 'SW2', FA(24)], ['PC1', F0, 'SW1', FA(1)], ['PC3', F0, 'SW1', FA(2)], ['PC2', F0, 'SW2', FA(1)], ['PC4', F0, 'SW2', FA(2)]] } };
+        Server0: ['Server-PT', 440, 45, { ip: N + '.99.10', mask: M24, gw: N + '.99.1' }] },
+        link: [['Router0', G(0), 'Switch0', G(1)], ['Router0', G(1), 'Server0', F0], ['Switch0', FA(23), 'Switch1', FA(23)], ['Switch0', FA(24), 'Switch1', FA(24)], ['PC0', F0, 'Switch0', FA(1)], ['PC2', F0, 'Switch0', FA(2)], ['PC1', F0, 'Switch1', FA(1)], ['PC3', F0, 'Switch1', FA(2)]] } };
   } },
 ];
 
@@ -462,10 +446,11 @@ function poradCesky(mode, line, out) {
     }
   }
   if (a === 'interface') return 'Takové rozhraní tu není. Názvy portů jsou vidět na obrázku u kabelů.';
+  if (a === 'end' || a === 'exit') return 'Tady už není co ukončovat, jsi na začátku.';
   if (a === 'encapsulation') return 'Tady patří encapsulation dot1Q a číslo VLAN.';
   return `Začátek <b>${a}</b> je dobře, chyba je až za ním.`;
 }
 
-const api = { ULOHY, TYPY, pridej, odeber, spoj, sestav, nastav, ping, adresa, podsit, poradCesky };
+const api = { ULOHY, sestav, nastav, ping, adresa, podsit, poradCesky };
 if (node) module.exports = api; else root.SITE = api;
 })(typeof self !== 'undefined' ? self : this);
