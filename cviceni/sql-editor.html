@@ -9,13 +9,15 @@
 body{margin:0;background:#ffdf3d;color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
 button,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
 :focus-visible{outline:3px solid #0a66c2;outline-offset:2px}
-main{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:12px 16px;height:100vh;height:100dvh;padding:14px 16px}
+main{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,var(--l,50fr)) minmax(0,var(--p,50fr));gap:12px 16px;height:100vh;height:100dvh;padding:14px 16px}
 h1{grid-column:1/-1;font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em}.uvnitr h1{display:none}
 main:has(h1){grid-template-rows:auto auto minmax(0,1fr)}.uvnitr main{grid-template-rows:auto minmax(0,1fr)}
-.lista{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lista{align-self:end;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .b{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:6px 14px;font-weight:700}
 .b[aria-pressed=true]{background:var(--ink);color:#fff}.b.hlavni{background:#8df0b7;margin-left:auto}.b:hover{box-shadow:0 0 0 2px var(--ink)}
-.sl{display:flex;flex-direction:column;gap:10px;min-height:0}
+.del{position:absolute;right:-16px;top:0;bottom:0;width:16px;display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;border-radius:6px}
+.del::before{content:"";width:5px;height:56px;border-radius:5px;background:#17140c80}.del:hover::before,.del:focus-visible::before,.tahne .del::before{background:var(--ink)}
+.sl{position:relative;display:flex;flex-direction:column;gap:10px;min-height:0}
 .ed{position:relative;flex:1;min-height:120px;display:flex;background:var(--ink);color:#f6f1e2;border-radius:12px;overflow:hidden;font:600 15px/1.6 var(--mono)}
 .ed:focus-within{outline:3px solid #0a66c2;outline-offset:2px}
 .cis{padding:12px 0;width:44px;flex:none;text-align:right;color:#a9a18b;overflow:hidden;user-select:none}
@@ -57,13 +59,13 @@ h2{font-size:17px;margin:14px 0 2px}
 @container(max-width:640px){.vzor{grid-template-columns:minmax(0,1fr);padding-bottom:7px}.vzor>code{padding-block:1px}.vzor>code::before{content:counter(r);display:inline-block;width:2ch;margin-right:12px;text-align:right;color:#a9a18b}
 .vzor>span{order:1;padding-block:3px}.vzor>span:empty{display:none}.vzor>span::before{content:counter(r) ". ";font-weight:700}
 .vzor>:nth-child(n){padding-top:3px;padding-bottom:3px}.vzor>code:nth-child(n){padding-block:1px}.vzor>code:first-child{padding-top:12px}.vzor>code:nth-last-child(2){padding-bottom:12px}}
-@media(max-width:760px){main,.uvnitr main{display:flex;flex-direction:column;height:auto;min-height:100vh}.ed{flex:none;height:46vh}#kon{max-height:none}.pan,#vysl{flex:none;overflow:visible;max-height:none}.ed{font-size:16px}}
+@media(max-width:760px){.del{display:none}.lista{align-self:stretch}main,.uvnitr main{display:flex;flex-direction:column;height:auto;min-height:100vh}.ed{flex:none;height:46vh}#kon{max-height:none}.pan,#vysl{flex:none;overflow:visible;max-height:none}.ed{font-size:16px}}
 </style></head><body>
 <main>
 <h1>SQL editor s živými tabulkami</h1>
 <div class="lista"><span role="group" aria-label="S čím začít" style="display:contents"><button type="button" class="b" data-start="festival">Festival s daty</button><button type="button" class="b" data-start="prazdna">Prázdná databáze</button></span><button type="button" class="b hlavni" id="zk" title="F5">Zkontrolovat</button></div>
 <div class="lista" role="group" aria-label="Co ukázat vedle kódu"><button type="button" class="b" data-pan="tabulky">Tabulky</button><button type="button" class="b" data-pan="vzory">Vzory příkazů</button></div>
-<div class="sl"><div class="ed"><div class="cis" aria-hidden="true"></div><div class="pl"><pre aria-hidden="true"></pre><textarea id="t" aria-label="SQL kód" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div><div id="kon" aria-live="polite"></div></div>
+<div class="sl"><div class="ed"><div class="cis" aria-hidden="true"></div><div class="pl"><pre aria-hidden="true"></pre><textarea id="t" aria-label="SQL kód" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div><div id="kon" aria-live="polite"></div><div class="del" id="del" role="separator" aria-orientation="vertical" aria-label="Šířka kódu" aria-valuemin="25" aria-valuemax="75" tabindex="0" title="Táhnutím změníš, kolik místa má kód a kolik tabulky. Dvojklik to vrátí."></div></div>
 <div class="sl"><div class="pan" id="tabulky" tabindex="0" role="region" aria-label="Tabulky"></div><div class="pan" id="vzory" tabindex="0" role="region" aria-label="Vzory příkazů" hidden></div><div class="pan" id="vysl" tabindex="0" role="region" aria-label="Výsledky SELECT" hidden></div></div>
 </main>
 <script>{
@@ -218,13 +220,27 @@ T.addEventListener('keydown', e => {   // nový řádek drží odsazení
   const ind = /(?:^|\n)([ \t]*)[^\n]*$/.exec(T.value.slice(0, T.selectionStart))[1];
   if (ind) { e.preventDefault(); document.execCommand('insertText', false, '\n' + ind); }
 });
-const uloz = () => { if (parent !== window) parent.postMessage({ sbSave: JSON.stringify({ start: S.start, text: S.text }) }, '*'); };
+const uloz = () => { if (parent !== window) parent.postMessage({ sbSave: JSON.stringify({ start: S.start, text: S.text, deli: S.deli }) }, '*'); };
 T.addEventListener('input', () => {
   S.text[S.start] = T.value; S.zasah = true;
   if (S.chyby.length) S.chyby = [];
   KON.innerHTML = ''; obarvi();
   clearTimeout(S.cas); S.cas = setTimeout(() => { spust(); uloz(); }, 150);
 });
+// Hranice mezi kódem a tabulkami, v procentech pro kód
+function deli(p) {
+  S.deli = Math.round(Math.min(75, Math.max(25, +p || 50)) * 10) / 10;
+  const m = $('main').style; m.setProperty('--l', S.deli + 'fr'); m.setProperty('--p', 100 - S.deli + 'fr');
+  $('#del').setAttribute('aria-valuenow', Math.round(S.deli)); posun();
+}
+{
+  const D = $('#del'); let o = 0;
+  D.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); D.setPointerCapture(e.pointerId); o = e.clientX - D.getBoundingClientRect().left; document.body.classList.add('tahne'); });
+  D.addEventListener('pointermove', e => { if (!D.hasPointerCapture(e.pointerId)) return; const a = $('.sl').getBoundingClientRect().left, b = $$('.sl')[1].getBoundingClientRect().right; deli((e.clientX - o - a) / (b - a - 16) * 100); });
+  D.addEventListener('lostpointercapture', () => { document.body.classList.remove('tahne'); uloz(); });
+  D.addEventListener('dblclick', () => { deli(50); uloz(); });
+  D.addEventListener('keydown', e => { const d = { ArrowLeft: -3, ArrowRight: 3 }[e.key]; if (d) { e.preventDefault(); deli(S.deli + d); uloz(); } });
+}
 function start(k) {
   S.start = k; S.minule = null; S.klic = ''; S.znacky = {}; S.pryc = []; S.otevrene = {}; S.chyby = []; S.sety = 0;
   $$('[data-start]').forEach(b => b.setAttribute('aria-pressed', b.dataset.start === k));
@@ -237,11 +253,11 @@ $$('[data-pan]').forEach(b => { b.onclick = () => panel(b.dataset.pan); });
 // ── Vzory: stejné jako v procvičování Databáze SQL, na jiných tabulkách ──
 $('#vzory').innerHTML = '<p class="pozn">U zkoušky vzory mít nebudeš, tak je otevři, až když nevíš.</p>' + Object.values(ULOHY.PARTS).map(p => `<h2>${p.n}</h2>${p.list.map(k => `<details name="vzor"><summary>${k.t}</summary><p style="margin:0 0 6px">${k.w}</p><div class="vz" style="margin:4px 0 12px"><div class="vzor">${k.ex.map(([a, b]) => `<code>${barvy(a) || '&nbsp;'}</code><span>${b}</span>`).join('')}</div></div></details>`).join('')}`).join('');
 
-panel('tabulky'); start('festival');
+deli(50); panel('tabulky'); start('festival');
 // Rozepsaná práce z minula; StudyBoard ji pošle, jen když o ni stránka požádá
 addEventListener('message', e => {
   if (e.source !== parent || parent === window || typeof e.data?.sbText !== 'string' || S.zasah) return;
-  try { const d = JSON.parse(e.data.sbText); for (const k of ['festival', 'prazdna']) if (typeof d.text?.[k] === 'string') S.text[k] = d.text[k]; start(d.start === 'prazdna' ? 'prazdna' : 'festival'); } catch (_) { /* nic uloženého */ }
+  try { const d = JSON.parse(e.data.sbText); deli(d.deli); for (const k of ['festival', 'prazdna']) if (typeof d.text?.[k] === 'string') S.text[k] = d.text[k]; start(d.start === 'prazdna' ? 'prazdna' : 'festival'); } catch (_) { /* nic uloženého */ }
 });
 if (parent !== window) parent.postMessage({ sbLoad: 1 }, '*');
 }</script></body></html>

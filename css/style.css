@@ -6903,14 +6903,16 @@ img.card-img { cursor: zoom-in; }
 .pr-kind, .pr-task { font-size: 0.78rem; color: var(--text-muted); }
 .pr-state { margin-top: auto; padding: 2px 8px; border-radius: 6px; background: var(--bg-3); color: var(--text-muted); font-size: 0.72rem; }
 .pr-state.ok, .pr-goal.ok { color: #34d399; font-weight: 600; }
-.pr-over { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5,6,9,0.72); }
-.pr-box { display: flex; flex-direction: column; width: min(1100px, 100%); height: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-2); }
+.pr-over { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px 16px; background: rgba(5,6,9,0.72); }
+.pr-box { position: relative; display: flex; flex-direction: column; width: min(var(--pr-w, 1100px), 100%); height: 100%; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-2); }
 .pr-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
 .pr-bar b { display: block; }
 .pr-goal { font-size: 0.82rem; color: var(--text-muted); }
-.pr-frame { flex: 1; width: 100%; border: 0; }
+.pr-frame { flex: 1; width: 100%; border: 0; border-radius: 0 0 13px 13px; }
+.pr-box.size-drag .pr-frame { pointer-events: none; }
+.pr-box .note-size:not(:hover, :focus-visible)::before { background: rgba(255,255,255,0.4); }
 .pr-lock { overflow: hidden; }
-@media (max-width: 700px) { .pr-over { padding: 0; } .pr-box { border: 0; border-radius: 0; } }
+@media (max-width: 700px) { .pr-over { padding: 0; } .pr-box { border: 0; border-radius: 0; } .pr-frame { border-radius: 0; } }
 .deck-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2); color: var(--text); font: inherit; font-size: 0.95rem; text-align: left; cursor: pointer; }
 .deck-group:hover { border-color: var(--accent); }
 .deck-group b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }

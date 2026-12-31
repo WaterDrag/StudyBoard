@@ -48,7 +48,8 @@
     ov.className = 'pr-over';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Simulace: ' + s.title);
     ov.innerHTML = `<div class="pr-box"><div class="pr-bar"><div><b>${esc(s.title)}</b><span class="pr-goal" role="status"></span></div>
-      <button type="button" class="modal-close" aria-label="Zavřít simulaci">✕</button></div></div>`;
+      <button type="button" class="modal-close" aria-label="Zavřít simulaci">✕</button></div>${['left', 'right'].map((k, i) => `<div class="note-size" style="${k}:-14px" role="separator" aria-orientation="vertical" aria-label="Šířka okna simulace" title="Táhnutím změníš šířku okna, dvojklik ji vrátí"${i ? ' tabindex="0"' : ''}></div>`).join('')}</div>`;
+    sizes(ov.firstElementChild);
     const f = document.createElement('iframe');
     f.className = 'pr-frame'; f.title = 'Simulace: ' + s.title; f.referrerPolicy = 'no-referrer';
     f.setAttribute('sandbox', 'allow-scripts');
@@ -61,6 +62,42 @@
     document.body.append(ov);
     document.documentElement.classList.add('pr-lock');
     ov.querySelector('.modal-close').focus();
+  }
+  // Šířka okna: táhnutí za okraj jako u otevřené poznámky (setupSize v js/room-flow.js). Jedna pro všechna cvičení.
+  function sizes(box) {
+    const KEY = 'sb_sim_w';
+    const set = w => { if (w) box.style.setProperty('--pr-w', w + 'px'); else box.style.removeProperty('--pr-w'); };
+    const store = w => { try { if (w) localStorage.setItem(KEY, w); else localStorage.removeItem(KEY); } catch (_) { /* nic */ } };
+    const size = w => { w = Math.round(Math.min(innerWidth - 32, Math.max(700, w))); set(w); return w; };
+    try { set(+localStorage.getItem(KEY) || 0); } catch (_) { /* nic */ }
+    box.querySelectorAll('.note-size').forEach(h => {
+      let grab = 0, w = 0;
+      h.addEventListener('pointerdown', e => {
+        if (e.button) return;
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        grab = box.offsetWidth / 2 - Math.abs(e.clientX - innerWidth / 2); w = 0;
+        box.classList.add('size-drag');   // iframe by jinak spolkl pohyb myši
+      });
+      h.addEventListener('pointermove', e => {
+        if (!h.hasPointerCapture(e.pointerId)) return;
+        const n = 2 * (Math.abs(e.clientX - innerWidth / 2) + grab);
+        if (w || Math.abs(n - box.offsetWidth) >= 6) w = size(n);
+      });
+      h.addEventListener('lostpointercapture', () => {
+        box.classList.remove('size-drag');
+        if (!w) return;
+        store(w);
+        // Puštění myši vedle okna nesmí platit za kliknutí, které ho zavře
+        const eat = e => { e.stopPropagation(); e.preventDefault(); };
+        addEventListener('click', eat, { capture: true, once: true });
+        setTimeout(() => removeEventListener('click', eat, true), 50);
+      });
+      h.addEventListener('dblclick', () => { set(0); store(0); });
+      h.addEventListener('keydown', e => {
+        const d = { ArrowLeft: -40, ArrowRight: 40 }[e.key];
+        if (d) { e.preventDefault(); store(size(box.offsetWidth + d)); }
+      });
+    });
   }
   function goal(now) {
     const { s, ov } = OPEN, g = ov.querySelector('.pr-goal');
