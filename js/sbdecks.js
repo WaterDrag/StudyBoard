@@ -103,12 +103,38 @@ function sbDeckSections(grid, items, all) {
   if (groups.size && rest.length) grid.insertAdjacentHTML('beforeend', '<div class="deck-group-rest">Bez skupiny</div>');
   rest.forEach(it => grid.appendChild(it.el()));
 }
-// Nabídka už použitých skupin k políčku Skupina
-function sbFillDeckGroups(decks) {
-  const dl = document.getElementById('deckGroupList');
-  if (!dl) return;
-  dl.innerHTML = '';
-  [...new Set((decks || []).map(sbDeckGroup).filter(Boolean))].sort(sbNameCmp).forEach(g => { const o = document.createElement('option'); o.value = g; dl.appendChild(o); });
+// Výběr skupiny v oknech Nový / Upravit balíček: seznam (.deck-group-pick) nabídne použité skupiny,
+// textové pole vedle něj (data-for) drží výslednou hodnotu a ukáže se jen při volbě Nová skupina.
+// keep = doplnění nabídky do už otevřeného okna, nesmí zrušit rozepsanou novou skupinu.
+function sbFillDeckGroups(decks, keep) {
+  const names = [...new Set((decks || []).map(sbDeckGroup).filter(Boolean))];
+  document.querySelectorAll('.deck-group-pick').forEach(sel => {
+    const inp = document.getElementById(sel.dataset.for), isNew = !!keep && sel.value === '+';
+    const cur = isNew ? '' : sbDeckGroup({ group: inp.value });
+    const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
+    sel.replaceChildren(opt('', 'Bez skupiny'),
+      ...[...new Set(cur ? [...names, cur] : names)].sort(sbNameCmp).map(g => opt('g:' + g, g)),
+      opt('+', '+ Nová skupina…'));
+    sel.value = isNew ? '+' : cur ? 'g:' + cur : '';
+    inp.hidden = !isNew;
+    sel.onchange = () => {
+      inp.hidden = sel.value !== '+';
+      inp.value = sel.value.startsWith('g:') ? sel.value.slice(2) : '';
+      if (!inp.hidden) inp.focus();
+    };
+  });
+}
+// Vybraná skupina: název, null = bez skupiny, undefined = zvolená nová, ale bez názvu (rovnou upozorní).
+// Nová se stejným názvem jako existující (i s jinou velikostí písmen) použije tu existující.
+function sbPickedGroup(id) {
+  const inp = document.getElementById(id), sel = document.getElementById(id + 'Pick'), g = sbDeckGroup({ group: inp.value });
+  if (!g) {
+    if (sel.value !== '+') return null;
+    toast('Napiš název nové skupiny.'); inp.focus();
+    return undefined;
+  }
+  const same = [...sel.options].find(o => o.value.startsWith('g:') && o.value.slice(2).toLocaleLowerCase('cs') === g.toLocaleLowerCase('cs'));
+  return same ? same.value.slice(2) : g;
 }
 
 // ── Balíčky v čekárně: uloží se do dokumentu hry (pole decks), aby ostatní hráči viděli, z čeho se hraje

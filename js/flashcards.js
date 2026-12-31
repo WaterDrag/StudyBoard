@@ -261,7 +261,8 @@ function setupEditDeckModal() {
   document.getElementById('editDeckSubmit').addEventListener('click', async () => {
     const id    = document.getElementById('editDeckSubmit').dataset.deckId;
     const name  = document.getElementById('editDeckName').value.trim();
-    const group = sbDeckGroup({ group: document.getElementById('editDeckGroup').value }) || null;
+    const group = sbPickedGroup('editDeckGroup');
+    if (group === undefined) return;
     const color = colorInput.value;
     if (!name) { toast('Zadej název balíčku.'); return; }
     try {
@@ -284,6 +285,14 @@ function openEditDeckModal(id, deck) {
   document.getElementById('editDeckName').value = deck.name || '';
   document.getElementById('editDeckGroup').value = sbDeckGroup(deck);
   sbFillDeckGroups(DECK_DOCS.map(x => x.data()));
+  // Na stránce jednoho balíčku seznam ostatních není načtený: skupiny se doplní do otevřeného okna
+  if (!DECK_DOCS.length) {
+    (deck.roomId ? db.collection('decks').where('roomId', '==', deck.roomId) : db.collection('decks').where('ownerUid', '==', ME.uid)).get()
+      .then(s => {
+        if (document.getElementById('editDeckSubmit').dataset.deckId !== id) return;
+        sbFillDeckGroups(s.docs.map(x => x.data()).filter(d => (d.roomId || null) === (deck.roomId || null)), true);
+      }).catch(() => { /* zůstane aspoň současná skupina a Nová skupina */ });
+  }
   const color = deck.color || '#6366f1';
   document.getElementById('editDeckColorInput').value = color;
   document.getElementById('editDeckColorSwatch').style.background = color;
@@ -305,7 +314,8 @@ function setupNewDeckModal() {
   document.getElementById('newDeckSubmit').addEventListener('click', async () => {
     const name  = document.getElementById('newDeckName').value.trim();
     const desc  = document.getElementById('newDeckDesc').value.trim();
-    const group = sbDeckGroup({ group: document.getElementById('newDeckGroup').value }) || null;
+    const group = sbPickedGroup('newDeckGroup');
+    if (group === undefined) return;
     const color = colorInput ? colorInput.value : '#6366f1';
     if (!name) { toast('Zadej název balíčku.'); return; }
     const btn = document.getElementById('newDeckSubmit');

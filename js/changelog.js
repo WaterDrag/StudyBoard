@@ -1,6 +1,7 @@
 // ═══ changelog.js — VYGENEROVANÉ z gitu (node tools/changelog.js), ručně neupravovat
 // Záložka Novinky v nastavení; načítá se až při jejím otevření.
-window.SB_CHANGELOG = [{"v":"1.6.1","d":"2026-12-31","t":["Okno simulace na Procvičování jde táhnutím za okraj roztáhnout až na šířku monitoru, dvojklik ho vrátí","SQL editor: táhnutím za hranici mezi kódem a tabulkami si rozdělíš místo"]},
+window.SB_CHANGELOG = [{"v":"1.6.2","d":"2026-12-31","t":["Skupina balíčku se vybírá z rozbalovacího seznamu; novou založíš volbou Nová skupina"]},
+{"v":"1.6.1","d":"2026-12-31","t":["Okno simulace na Procvičování jde táhnutím za okraj roztáhnout až na šířku monitoru, dvojklik ho vrátí","SQL editor: táhnutím za hranici mezi kódem a tabulkami si rozdělíš místo"]},
 {"v":"1.6.0","d":"2026-12-31","t":["SQL editor s živými tabulkami: tabulky se mění při psaní, chyby najde tlačítko Zkontrolovat a u JOINu je vidět, které řádky se spojily","Databáze SQL: vzor je jeden souvislý příkaz, vysvětlení je vedle něj nebo pod ním"]},
 {"v":"1.5.0","d":"2026-12-31","t":["Procvičování Databáze SQL k praktické maturitě (okruh 6): 23 příkazů od vzoru po psaní zpaměti, normalizace a zkouška nanečisto"]},
 {"v":"1.4.0","d":"2026-12-30","t":["Balíčky kartiček jdou dát do skupin, třeba podle předmětu; skupiny se dají sbalit a rozbalit","Skupina se vyplňuje při vytvoření nebo úpravě balíčku a hry ji ukazují u názvu","Stránka Kartičky se nově jmenuje Procvičování","Hledání na hlavní stránce najde balíček i ve sbalené skupině a podle názvu skupiny","Balíčky se řadí správně podle čísel: 2 je před 10"]},

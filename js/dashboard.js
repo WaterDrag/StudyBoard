@@ -1246,7 +1246,8 @@ function setupEditDeck() {
   document.getElementById('editDeckSubmit').addEventListener('click', async () => {
     const id    = document.getElementById('editDeckSubmit').dataset.deckId;
     const name  = document.getElementById('editDeckName').value.trim();
-    const group = sbDeckGroup({ group: document.getElementById('editDeckGroup').value }) || null;
+    const group = sbPickedGroup('editDeckGroup');
+    if (group === undefined) return;
     const color = document.getElementById('editDeckColorInput').value;
     if (!name) { toast('Zadej název balíčku.'); return; }
     try {
@@ -1277,7 +1278,8 @@ function setupNewDeck(user) {
   document.getElementById('deckSubmit').addEventListener('click', async () => {
     const name  = document.getElementById('deckName').value.trim();
     const desc  = document.getElementById('deckDesc').value.trim();
-    const group = sbDeckGroup({ group: document.getElementById('deckGroup').value }) || null;
+    const group = sbPickedGroup('deckGroup');
+    if (group === undefined) return;
     const color = document.getElementById('deckColorInput').value;
     if (!name) { toast('Zadej název balíčku.'); return; }
     const btn = document.getElementById('deckSubmit');

@@ -390,6 +390,8 @@ a { color: inherit; text-decoration: none; }
 }
 .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .input::placeholder { color: var(--text-muted); }
+.input[hidden] { display: none; }
+.deck-group-new { margin-top: 8px; }
 
 /* Native <select> dropdown popups default to a white/light popup with only
    the OS default text color — since we never styled <option>, light theme

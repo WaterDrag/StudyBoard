@@ -444,8 +444,9 @@
         <input id="deckName" type="text" class="input" placeholder="např. Anglická slovíčka" maxlength="60">
       </div>
       <div class="form-group">
-        <label class="label" for="deckGroup">Skupina <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinná, třeba předmět)</span></label>
-        <input id="deckGroup" type="text" class="input" list="deckGroupList" placeholder="např. Informatika" maxlength="40" autocomplete="off">
+        <label class="label" for="deckGroupPick">Skupina <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinná, třeba předmět)</span></label>
+        <select id="deckGroupPick" class="input deck-group-pick" data-for="deckGroup"><option value="">Bez skupiny</option></select>
+        <input id="deckGroup" type="text" class="input deck-group-new" placeholder="Název nové skupiny, např. Informatika" aria-label="Název nové skupiny" maxlength="40" autocomplete="off" hidden>
       </div>
       <div class="form-group">
         <label class="label">Popis <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinný)</span></label>
@@ -514,7 +515,6 @@
   </div>
 
   <!-- MODAL: Upravit balíček (název + barva) -->
-  <datalist id="deckGroupList"></datalist>
   <div class="modal-overlay" id="editDeckModal">
     <div class="modal">
       <div class="modal-header">
@@ -526,8 +526,9 @@
         <input id="editDeckName" type="text" class="input" maxlength="60">
       </div>
       <div class="form-group">
-        <label class="label" for="editDeckGroup">Skupina <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinná, třeba předmět)</span></label>
-        <input id="editDeckGroup" type="text" class="input" list="deckGroupList" placeholder="např. Informatika" maxlength="40" autocomplete="off">
+        <label class="label" for="editDeckGroupPick">Skupina <span style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">(nepovinná, třeba předmět)</span></label>
+        <select id="editDeckGroupPick" class="input deck-group-pick" data-for="editDeckGroup"><option value="">Bez skupiny</option></select>
+        <input id="editDeckGroup" type="text" class="input deck-group-new" placeholder="Název nové skupiny, např. Informatika" aria-label="Název nové skupiny" maxlength="40" autocomplete="off" hidden>
       </div>
       <div class="form-group">
         <label class="label">Barva</label>
