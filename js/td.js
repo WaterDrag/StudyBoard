@@ -21,7 +21,6 @@ const CUST_OPTS = [   // [klíč, popisek, nabídka hodnot, výchozí, formát]
   ['count', '🟢 Počet slizáků', [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3], 1, v => '×' + v],
   ['hp', '💪 Životy slizáků', [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5, 10], 1, v => '×' + v],
   ['speed', '💨 Rychlost slizáků', [0.5, 0.75, 1, 1.25, 1.5, 2], 1, v => '×' + v],
-  ['km', '💎 Krystaly ze svitků', [0.5, 1, 1.5, 2, 3, 5], 1, v => '×' + v],
   ['waves', '🏁 Vítězství po vlně', [10, 15, 20, 25, 30, 40], 40, v => v],
 ];
 function custDefaults(i) { const o = { name: 'Vlastní ' + (i + 1) }; for (const [k, , , d] of CUST_OPTS) o[k] = d; return o; }
@@ -168,7 +167,8 @@ async function startGame() {
   newGame(pref.map, pref.hero, pref.diff, null, curCfg());
   G.onLose = () => setTimeout(() => endGame(false), 900);
   G.onWin = () => { paused = true; $('tdWinDesc').textContent = `Ubránil jsi všech ${winWave()} vln. Můžeš pokračovat ve volné hře — slizáci budou čím dál silnější.`; $('tdWin').hidden = false; window.sfx?.('win'); };
-  G.onWaveEnd = w => { saveBest(); if (w === 1) toast('Mezi vlnami je 15 s pauza. Další vlna se spustí sama, nebo dřív tlačítkem ⏭ (bonus zlaťáky).'); };
+  G.askWave = true;
+  G.onWaveEnd = () => saveBest();
   beginPlay();
   toast('Vyber věž vpravo a polož ji vedle cesty. Až budeš připravený, dej ▶ Start.');
 }
@@ -181,7 +181,7 @@ function beginPlay() {
   ['hudSpeed', 'hudPause'].forEach(id => { $(id).hidden = !!NET || !!(COOP && !COOP.host); });   // v co-opu řídí čas hostitel
   $('hudEcoWrap').hidden = !NET;
   $('tdOpps').hidden = !NET;
-  view.sel = null; view.placing = null; view.ghost = null; speed = 1; paused = false; panelSig = '';
+  view.sel = null; view.placing = null; view.ghost = null; speed = 1; paused = false; panelSig = ''; quizSent = 0;
   setupCanvas();
   running = true; lastFrame = performance.now(); acc = 0;
   requestAnimationFrame(frame);
@@ -304,7 +304,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('tdTree') && !$('tdTree').hidden) { $('tdTree').hidden = true; return; }
   keyShift = e.shiftKey;
   if (!running || e.target.closest?.('input,textarea')) return;
-  if (cardOpen) { const n = +e.key; if (n >= 1 && n <= 4) { const b = $('tdCardOpts').children[n - 1]; b?.click(); } if (e.key === 'Escape') closeCard(); return; }
+  if (cardOpen) { const n = +e.key; if (n >= 1 && n <= 4) { const b = $('tdCardOpts').children[n - 1]; b?.click(); } if (e.key === 'Escape' && !cardOpen.wave) closeCard(); return; }
   if (e.code === 'Space' || e.key === 'q' || e.key === 'Q') { e.preventDefault(); openCard(); return; }
   if (e.key === 'Escape') { if (view.placing) cancelPlacing(); else { view.sel = null; renderSide(true); } return; }
   if (!NET && (!COOP || COOP.host) && (e.key === 'p' || e.key === 'P')) { togglePause(); return; }
@@ -312,7 +312,7 @@ document.addEventListener('keydown', e => {
   const n = +e.key; if (n >= 1 && n <= 9) { const btn = $('tdAbil').children[n - 1]; btn?.click(); }
 });
 document.addEventListener('keyup', e => { keyShift = e.shiftKey; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused && !NET && !COOP) togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused && !NET && !COOP && !G.quiz) togglePause(true); });   // u otázky po vlně hra i odpočet stojí samy
 // Versus běží podle společných hodin i v záložce na pozadí (tam nejde requestAnimationFrame)
 setInterval(() => { if (NET && running && document.hidden) { try { vsCatchUp(600); vsTick(); } catch (e) { console.error(e); } } }, 500);
 function vsCatchUp(max) {
@@ -352,7 +352,7 @@ function frameBody(now) {
     if (target < 0) { ban.hidden = false; const h = TDI.html(`⚔️ Bitva začíná za <b>${Math.ceil(-target)}</b> s — stav první věže!`); if (ban._h !== h) { ban._h = h; ban.innerHTML = h; } }
   } else if (COOP) {
     coopFrame(real);
-  } else if (!paused && !G.over) {
+  } else if (!paused && !G.over && !G.quiz && !cardOpen?.wave) {   // otázka po vlně: hra stojí, pauza se počítá až po ní
     let k = speed;
     if (cardOpen && cardOpen.slowUntil > now) { k = ECON.flashcards.singleplayer_slow_motion_factor; G.slowmo = true; } else G.slowmo = false;
     acc += real * k;
@@ -360,6 +360,7 @@ function frameBody(now) {
     while (acc >= STEP && n++ < 12) { step(STEP); acc -= STEP; }
     if (n >= 12) acc = 0;
   }
+  waveQuizTick(paused ? 0 : real);
   const s = cv.width / TW;
   g2.setTransform(s, 0, 0, s, 0, 0);
   TR.render(g2, view);
@@ -374,7 +375,6 @@ function cardQuota() { return ECON.flashcards.max_per_wave + G.cardQuotaBonus; }
 function updateHud() {
   $('hudLives').textContent = Math.ceil(G.lives);
   $('hudGold').textContent = fmt(G.gold);
-  $('hudKm').textContent = G.km;
   $('hudWave').textContent = G.wave > winWave() ? `${G.wave} (volná hra)` : `${G.wave} / ${winWave()}`;
   const left = cardQuota() - G.cardsThisWave, cd = Math.max(0, G.cardCdUntil - G.time);
   $('hudCardQ').textContent = cd > 0 ? Math.ceil(cd) + ' s' : `${left}/${cardQuota()}`;
@@ -385,13 +385,12 @@ function updateHud() {
     go.disabled = true;
     TDI.set(go, G.time < 0.01 ? '⚔️ Za chvíli' : `🌊 Vlna ${G.wave + 1} za ${Math.max(0, Math.ceil(G.vs.nextWaveAt - G.time))} s`);   // TDI.set: emoji → kreslené ikony, jen při změně
   } else if (G.waveActive) { TDI.set(go, '🌊 Vlna běží'); go.disabled = true; }
+  else if (G.quiz) { TDI.set(go, '📜 Otázka po vlně'); go.disabled = true; }
   else if (G.wave === 0) { TDI.set(go, '▶ Start'); go.disabled = false; }
   else { TDI.set(go, `⏭ Další vlna (${Math.max(0, Math.ceil(G.pauseUntil - G.time))} s)`); go.disabled = false; }
-  // pečeť bosse
-  const bosses = G.enemies.filter(e => e.seal && e.seal.s > 0);
   const ban = $('tdBanner');
   if (NET && G.time < 0.01) { /* odpočet ukazuje smyčka */ }
-  else ban.hidden = true;
+  else if (!COOP) ban.hidden = true;   // v co-opu ho řídí coopFrame
   // schopnosti
   const abil = [];
   if (G.hero) G.hero.abilities.forEach((a, i) => abil.push({ k: 'h' + i, name: a.name, ico: heroIco(HDEF[G.hero.id]), until: a.until, cd: a.cd, use: () => COOP ? coopSend({ k: 'hab', i }) : useHeroAbility(i) }));
@@ -416,10 +415,10 @@ function renderSide(force) {
   const sel = view.sel;
   if (sel && !sel.boss && !sel.obst && !sel.hero && !G.towers.includes(sel)) view.sel = null;
   if (sel?.boss && sel.boss.dead) view.sel = null;
-  const sig = JSON.stringify([view.sel ? (view.sel.id || view.sel.boss?.id || 'o') : 0, view.placing, affordSig(), G.km, G.waveActive, G.wave,
-    view.sel?.up, view.sel?.level, view.sel?.target, view.sel?.mode, view.sel?.follow, view.sel?.gryf?.mode, Math.floor((view.sel?.bank || 0) / 50), view.sel?.boss ? Math.ceil(view.sel.boss.seal?.s * 10) : 0, Math.floor(G.time / 2) * (view.sel?.hero ? 1 : 0)]);
+  const sig = JSON.stringify([view.sel ? (view.sel.id || view.sel.boss?.id || 'o') : 0, view.placing, affordSig(), G.gold >= FLARE_COST, G.waveActive, G.wave, G.pen, G.penNext,
+    view.sel?.up, view.sel?.level, view.sel?.target, view.sel?.mode, view.sel?.follow, view.sel?.gryf?.mode, Math.floor((view.sel?.bank || 0) / 50), view.sel?.boss ? Math.ceil(view.sel.boss.hp / view.sel.boss.maxHp * 50) : 0, Math.floor(G.time / 2) * (view.sel?.hero ? 1 : 0)]);
   const atk = (NET || COOP) && view.tab === 'atk' && !view.sel && !view.placing;
-  const fullSig = atk ? 'atk|' + G.km + '|' + (COOP ? coopTeamSig() : attackSig()) : sig;
+  const fullSig = atk ? 'atk|' + (COOP ? coopTeamSig() : attackSig()) : sig;
   if (!force && (fullSig === panelSig || sidePressed)) return;   // během stisku tlačítka panel nepřekreslovat (kliknutí by se ztratilo)
   panelSig = fullSig;
   const side = $('tdSide');
@@ -445,6 +444,7 @@ function affordSig() {
 }
 // Tlačítka v panelu reagují už na stisk (pointerdown): panel se může překreslit
 // mezi stiskem a puštěním a obyčejné kliknutí by pak zmizelo. Klávesnice jde přes click.
+const FLARE_COST = ECON.flashcards.emergency_flare_cost_gold;
 let sidePressed = false, sideDownAt = 0;
 function wireSide(side) {
   if (side._wired) return;
@@ -487,11 +487,8 @@ function shopPanel() {
   if (NET) h = `<div class="td-vs-eco">💰 Příjem <b>${fmt(G.vs.eco)} zl</b> / ${VS.eco_payout_interval_s} s — zvedneš ho posíláním slizáků v záložce ⚔️ Útok.</div>` + h;
   if (view.placing) h += `<p class="td-tip">Klikni vedle cesty a věž se postaví. Se Shiftem můžeš stavět víc za sebou. Esc nebo pravé tlačítko zruší.</p>`;
   if (view.placing && TDEF[view.placing]) h += `<button type="button" class="btn btn-ghost btn-sm td-wide" data-act="tree" data-type="${view.placing}">📖 Všechna vylepšení: ${esc(TDEF[view.placing].short)}</button>`;
-  // krystaly
-  h += `<div class="td-sec">Krystaly moudrosti 💎</div><div class="td-km-acts">
-    <button type="button" class="btn btn-secondary btn-sm" data-act="flare" ${G.km < 1 ? 'disabled' : ''} title="Na 15 s odhalí všechny průhledné Duchslizy">🔦 Světlice (1 💎)</button>
-    <button type="button" class="btn btn-secondary btn-sm" data-act="sellkm" ${G.km < 1 ? 'disabled' : ''}>Prodat krystal (+100 zl)</button></div>
-    <p class="td-tip">Krystaly dávají jen svitky (kartičky). Potřebuješ je na vylepšení úrovně 4 (2 💎) a 5 (5 💎).</p>`;
+  h += `<div class="td-km-acts">
+    <button type="button" class="btn btn-secondary btn-sm" data-act="flare" ${G.gold < FLARE_COST ? 'disabled' : ''} title="Na 15 s odhalí všechny průhledné Duchslizy">🔦 Světlice (${FLARE_COST} zl)</button></div>`;
   if (!NET) h += nextWavePanel();
   return h;
 }
@@ -533,9 +530,9 @@ function miniSlime(id, mods) {
 function nextWavePanel() {
   const n = G.waveActive ? G.wave : G.wave + 1;
   if (n > TD.waves.length + 50) return '';
-  const w = waveDef(n);
+  const w = waveDef(n), pen = G.waveActive ? G.pen : G.penNext;
   const groups = {};
-  w.def.groups.forEach(gr => { const k = gr.id + '|' + (gr.mods || []).join(','); groups[k] = (groups[k] || 0) + Math.max(1, Math.round(gr.n * w.cnt * (G.cfg?.count || 1))); });
+  w.def.groups.forEach(gr => { const k = gr.id + '|' + (gr.mods || []).join(','); groups[k] = (groups[k] || 0) + Math.max(1, Math.round(gr.n * w.cnt * (G.cfg?.count || 1) * penCount(gr.id, pen))); });
   const BADGE = { duchsliz: ['👻', 'průhledný — vidí ho jen některé věže'], dorustajici: ['🌱', 'dorůstá'], kamenny: ['🪨', 'kamenný — 2× životy'], zrychleny: ['💨', 'větrný spěch — rychlejší, zpomalení a omráčení kratší'], runovy_stit: ['🔵', 'runová bublina — pohltí první zásah'] };
   const TRAIT = { flying: '🫧', enrage_on_hit: '😡', swarm_split: '✳️', shield_aura: '🛡️', healer_pulse: '💚', burrower: '⛏️', projectile_magnet: '🧲', chilling_presence: '🧊', brood_spawner: '🐝', prismatic_shell: '💎' };
   const chips = Object.entries(groups).map(([k, cnt]) => {
@@ -543,7 +540,7 @@ function nextWavePanel() {
     const traits = [...mods.map(x => BADGE[x]?.[0]).filter(Boolean), def.armored || def.traits.includes('armored') ? '🪖' : '', def.traits.includes('explosion_immune') ? '💥🚫' : '', def.traits.includes('freeze_immune') ? '❄️🚫' : '', def.traits.includes('magic_immune') ? '🔮🚫' : '', ...def.traits.map(x => TRAIT[x] || '')].join('');
     return `<span class="td-chip" title="${esc(def.name)}${mods.length ? ' · ' + mods.map(x => BADGE[x]?.[1]).join(', ') : ''}"><img src="${miniSlime(id, mods)}" alt=""><b>${cnt}×</b><small>${esc(def.name)} ${traits}</small></span>`;
   }).join('');
-  return `<div class="td-sec">${G.waveActive ? 'Právě jde' : 'Další vlna'}: ${n}</div><div class="td-chips">${chips}</div>${w.def.why && n <= TD.waves.length ? `<p class="td-warn">⚠️ ${esc(w.def.why)}</p>` : ''}`;
+  return `<div class="td-sec">${G.waveActive ? 'Právě jde' : 'Další vlna'}: ${n}</div><div class="td-chips">${chips}</div>${pen > 0 ? `<p class="td-warn">📜 Těžší kvůli otázce po vlně: ${penText(pen)}</p>` : ''}${w.def.why && n <= TD.waves.length ? `<p class="td-warn">⚠️ ${esc(w.def.why)}</p>` : ''}`;
 }
 function statRow(t) {
   const st = t.st;
@@ -584,14 +581,14 @@ function towerPanel(t) {
     if (!next) btn = '<span class="td-done">Hotovo ✓</span>';
     else if (!ok.ok) btn = `<span class="td-lock">🔒 ${esc(ok.why)}</span>`;
     else {
-      const poor = G.gold < c.gold || G.km < c.km;
-      btn = `<button type="button" class="td-buy" data-act="up" data-p="${p}" ${poor ? 'data-poor' : ''}><b>${esc(next.name)}</b><small>${esc(next.desc)}</small><em>${c.gold ? fmt(c.gold) + ' zl' : 'zdarma'}${c.km ? ` + ${c.km} 💎` : ''}</em></button>`;
+      const poor = G.gold < c.gold;
+      btn = `<button type="button" class="td-buy" data-act="up" data-p="${p}" ${poor ? 'data-poor' : ''}><b>${esc(next.name)}</b><small>${esc(next.desc)}</small><em>${c.gold ? fmt(c.gold) + ' zl' : 'zdarma'}</em></button>`;
     }
     h += `<div class="td-path td-p${p}"><div class="td-path-h"><span>Cesta ${p + 1}</span><span class="td-pips">${pips}</span></div><small class="td-cur">${esc(cur)}</small>${btn}</div>`;
   }
   h += '</div>';
   h += `<button type="button" class="btn btn-ghost btn-sm td-wide" data-act="tree" data-type="${t.type}">📖 Všechna vylepšení</button>`;
-  h += `<button type="button" class="btn btn-secondary btn-sm td-wide td-sell" data-act="sell">Prodat za ${fmt(sellValue(t))} zl${t.kmSpent ? ` + ${t.kmSpent} 💎` : ''}</button>`;
+  h += `<button type="button" class="btn btn-secondary btn-sm td-wide td-sell" data-act="sell">Prodat za ${fmt(sellValue(t))} zl</button>`;
   return h;
 }
 function heroPanel(h) {
@@ -603,17 +600,13 @@ function heroPanel(h) {
   s += `<p class="td-tip">📜 <b>${esc(def.passive.name)}:</b> ${esc(def.passive.description)}</p>`;
   if (next) s += `<p class="td-tip">Další úroveň: ${esc(next.text)}</p>`;
   if (h.st.damage) s += `<div class="td-targets">${TARGETS.map(([k, n]) => `<button type="button" class="${h.target === k ? 'on' : ''}" data-act="target" data-t="${k}">${n}</button>`).join('')}</div>`;
-  s += `<div class="td-km-acts"><button type="button" class="btn btn-secondary btn-sm" data-act="heroxp" ${G.km < 1 || !next ? 'disabled' : ''}>+350 XP za 1 💎</button>
-    <button type="button" class="btn btn-secondary btn-sm" data-act="movehero" ${G.gold < 250 ? 'disabled' : ''}>Přesunout (250 zl)</button></div>`;
+  s += `<div class="td-km-acts"><button type="button" class="btn btn-secondary btn-sm" data-act="movehero" ${G.gold < 250 ? 'disabled' : ''}>Přesunout (250 zl)</button></div>`;
   s += `<details class="td-levels"><summary>Všechny úrovně</summary>${L.map(l => `<div class="${l.level <= h.level ? 'on' : ''}"><b>${l.level}</b> ${esc(l.text)}</div>`).join('')}</details>`;
   return s;
 }
 function bossPanel(e) {
-  const left = e.seal ? Math.ceil(e.seal.s * e.seal.n - 1e-6) : 0, km = e.def.seal?.km || 3;
   return `<div class="td-sel-head"><span class="td-shop-ico" style="--hc:${e.def.col}">👑</span><div><b>${esc(e.def.name)}</b><small>${esc(e.def.look || '')}</small></div><button type="button" class="td-x" data-act="close" aria-label="Zavřít">✕</button></div>
-    <div class="td-stats"><span>Životy<b>${fmt(Math.max(0, e.hp))} / ${fmt(e.maxHp)}</b></span><span>Pečeť<b>${left ? left + ' / ' + e.seal.n : 'prolomena'}</b></span></div>
-    ${left ? `<p class="td-tip">Dokud drží Runová pečeť, dostává král o 75 % menší poškození. Každý správný svitek ubere jednu pečeť, sama od sebe pomalu slábne.</p>
-    <button type="button" class="btn btn-primary btn-sm td-wide" data-act="seal" ${G.km < km ? 'disabled' : ''}>🔮 Rozbít pečeť za ${km} 💎</button>` : '<p class="td-tip">Pečeť je prolomená — teď dostává plné poškození.</p>'}`;
+    <div class="td-stats"><span>Životy<b>${fmt(Math.max(0, e.hp))} / ${fmt(e.maxHp)}</b></span></div>`;
 }
 function obstPanel(o) {
   return `<div class="td-sel-head"><span class="td-shop-ico" style="--hc:#78716c">🪨</span><div><b>${esc(o.name)}</b><small>Uvolní místo pro stavbu.</small></div><button type="button" class="td-x" data-act="close" aria-label="Zavřít">✕</button></div>
@@ -634,14 +627,11 @@ function act(a, d) {
     case 'ability': if (useTowerAbility(sel) === false) toast('Teď není na co to použít.'); break;
     case 'up': { const why = buyUpgrade(sel, +d.p); if (why) { toast(why); window.sfx?.('bad'); } break; }
     case 'sell': sellTower(sel); view.sel = null; break;
-    case 'flare': if (G.km >= 1) { G.km--; G.revealUntil = G.time + ECON.flashcards.emergency_flare_reveal_duration_s; window.sfx?.('hint'); toast('🔦 Světlice: 15 s vidí všechny věže průhledné slizáky.'); } break;
-    case 'sellkm': if (G.km >= 1) { G.km--; addGold(ECON.currencies.km_to_gold_conversion_rate); window.sfx?.('coin'); } break;
-    case 'heroxp': if (G.km >= 1) { G.km--; addHeroXp(ECON.flashcards.direct_hero_xp_per_1_km); } break;
+    case 'flare': if (useFlare()) { window.sfx?.('hint'); toast('🔦 Světlice: 15 s vidí všechny věže průhledné slizáky.'); } break;
     case 'pick': view.pick = { kind: d.k, t: sel }; toast(d.k === 'aim' ? 'Klikni na mapu, kam má moždíř střílet.' : 'Klikni, kolem kterého místa má gryf hlídkovat.'); break;
     case 'follow': sel.follow = !sel.follow; break;
     case 'fly': if (sel.gryf) { if (d.m === 'patrol') { view.pick = { kind: 'patrol', t: sel }; toast('Klikni, kolem kterého místa má gryf hlídkovat.'); } else sel.gryf.mode = d.m; } break;
     case 'movehero': view.placing = 'moveHero'; view.sel = null; toast('Klikni, kam hrdinu přesunout.'); break;
-    case 'seal': { const km = sel.boss.def.seal?.km || 3; if (G.km >= km) { G.km -= km; sel.boss.seal.s = 0; addFx({ kind: 'sealbreak', x: sel.boss.x, y: sel.boss.y, r: sel.boss.def.r, dur: 0.6 }); window.sfx?.('combo', { n: 3 }); } break; }
     case 'clear': { const o = sel.obst; if (spend(o.remove_cost_gold)) { o.removed = true; window.sfx?.('tower'); view.sel = null; } break; }
   }
   renderSide(true);
@@ -674,75 +664,70 @@ function unpackCards(list) {
   return list.map(x => ({ id: x.id, deckId: x.d, deckName: '', f: String(x.f), b: String(x.b), fl: x.fl || null, cl: x.cl || null,
     fi: x.fi || null, w: (x.w || []).map(String), ok: new Set((x.ok && x.ok.length ? x.ok : [x.b]).map(String)) }));
 }
-function cardGold() {
-  let gold = ECON.flashcards.reward_base_gold + ECON.flashcards.reward_per_wave_gold * Math.max(1, G.wave);
-  const h = G.hero;
-  if (h?.id === 'kronikar_oskar') gold *= 1 + (h.level >= 20 ? 1 : h.level >= 8 ? 0.5 : 0.3);
-  if (G.towers.some(t => t.fx.flashcard_cash_bonus_pct)) gold *= 1.25;
-  gold += G.towers.filter(t => t.fx.flashcard_bonus_gold_add).length * 15;
-  return Math.round(gold);
-}
-function openCard() {
-  if (!G || G.over || cardOpen) return;
-  if (G.cardCdUntil > G.time) { toast(`Další svitek za ${Math.ceil(G.cardCdUntil - G.time)} s.`); return; }
-  if (G.cardsThisWave >= cardQuota()) { toast('V této vlně už jsi vyčerpal svitky. Další budou po vlně.'); return; }
-  const q = nextCard();
-  cardOpen = { ...q, slowUntil: NET || COOP ? 0 : performance.now() + ECON.flashcards.singleplayer_slow_motion_max_s * 1000, done: false };
-  $('tdCardQ').innerHTML = mcQuestionHtml(q.card);
-  $('tdCardOpts').innerHTML = q.opts.map((t, i) => `<button type="button" class="td-ans" data-i="${i}"><em>${i + 1}</em><span>${mcOptionHtml(q.card, t)}</span></button>`).join('');
-  $('tdCardReward').textContent = `+${cardGold()} zl · +1 💎`;
-  $('tdCardNote').textContent = G.enemies.some(e => e.seal && e.seal.s > 0) ? '🔮 Správná odpověď oslabí pečeť krále.' : G.vs?.curse?.until > G.time ? '🕯️ Správná odpověď zlomí kletbu na tvé věži.' : NET ? 'Bitva běží dál — odpovídej rychle.' : 'Hra zatím běží zpomaleně.';
+// Společné okno pro svitek i otázku po vlně (c.wave = číslo vlny)
+function showCard(c, note) {
+  cardOpen = c; c.done = false; c.at = performance.now();
+  $('tdCard').classList.toggle('td-dock', !!(c.wave && NET));   // v bitvě vlna běží dál, otázka nesmí zakrýt mapu
+  $('tdCardTitle').textContent = c.wave ? `📜 Otázka po ${c.wave}. vlně` : '📜 Svitek moudrosti';
+  $('tdCardClose').hidden = !!c.wave;
+  $('tdCardQ').innerHTML = mcQuestionHtml(c.card);
+  $('tdCardOpts').innerHTML = c.opts.map((t, i) => `<button type="button" class="td-ans" data-i="${i}"><em>${i + 1}</em><span>${mcOptionHtml(c.card, t)}</span></button>`).join('');
+  $('tdCardReward').textContent = `+${fmt(cardGain(c))} zl`;
+  $('tdCardNote').textContent = note;
   $('tdCard').hidden = false;
   $('tdCardOpts').querySelectorAll('.td-ans').forEach(b => b.onclick = () => answerCard(+b.dataset.i));
   if (typeof enhanceCode === 'function') enhanceCode($('tdCard'));
   window.sfx?.('flip');
 }
+const cardGain = c => cardReward() + (c.wave ? quizBonus(c.wave) : 0);
+function openCard() {
+  if (!G || G.over || cardOpen) return;
+  if (G.cardCdUntil > G.time) { toast(`Další svitek za ${Math.ceil(G.cardCdUntil - G.time)} s.`); return; }
+  if (G.cardsThisWave >= cardQuota()) { toast('V této vlně už jsi vyčerpal svitky. Další budou po vlně.'); return; }
+  showCard({ ...nextCard(), slowUntil: NET || COOP ? 0 : performance.now() + ECON.flashcards.singleplayer_slow_motion_max_s * 1000 },
+    G.vs?.curse?.until > G.time ? '🕯️ Správná odpověď zlomí kletbu na tvé věži.' : NET || COOP ? 'Hra běží dál, odpovídej rychle.' : 'Hra zatím běží zpomaleně.');
+}
 function answerCard(i) {
   const c = cardOpen; if (!c || c.done) return;
+  if (c.wave && i >= 0 && performance.now() - c.at < 600) return;   // okno naskočí samo: klik mířený do mapy nesmí odpovědět
   c.done = true;
   const ok = i === c.correct, btns = $('tdCardOpts').children;
   btns[c.correct].classList.add('ok'); if (!ok) btns[i]?.classList.add('bad');
   [...btns].forEach(b => b.disabled = true);
-  if (COOP) {   // co-op: odměnu provede snímek u všech (stejně), tady jen ukázat výsledek
-    coopSend({ k: c.team ? 'tq' : 'card', ok });
-    const T = CO.team_quiz_reward_per_player;
-    $('tdCardNote').innerHTML = ok ? `<b class="td-good">Správně! +${c.team ? T.gold : cardGold()} zl, +${c.team ? T.knowledge_points : ECON.flashcards.reward_knowledge_points} 💎</b>`
-      : `<b class="td-bad">${i < 0 ? 'Čas vypršel' : 'Špatně'} — správná odpověď je zvýrazněná.</b>`;
-    window.sfx?.(ok ? 'ok' : 'bad');
-    setTimeout(() => closeCard(true), ok ? 900 : 2200);
-    return;
-  }
-  const F = ECON.flashcards, h = G.hero;
-  if (ok) {
-    G.cardsOk++; G.cardsThisWave++; G.streak++;
-    const gold = cardGold();
-    let km = F.reward_knowledge_points + (h?.id === 'kronikar_oskar' && h.level >= 20 ? 1 : 0) + (G.nextCardKmBonus || 0);
-    G.nextCardKmBonus = 0;
-    if (h?.id === 'kronikar_oskar' && h.level >= 15 && G.cardsOk % 5 === 0) km++;
-    let streakMsg = '';
-    if (G.streak % F.streak_required_count === 0) { km += F.streak_bonus_knowledge_points; G.streakUntil = G.time + (h?.id === 'kronikar_oskar' ? 15 : F.streak_buff_duration_s); streakMsg = ' · 👑 Královské požehnání!'; }
-    km = Math.round(km * (G.cfg?.km || 1));
-    addGold(gold); G.km += km;
-    addHeroXp(F.hero_xp_per_correct_answer);
-    breakSeals(1);
-    if (G.vs?.curse?.until > G.time) { G.vs.curse = null; streakMsg += ' · 🕯️ Kletba zlomena'; }
-    if (h?.id === 'lovec_bedrich') { h.critShots = h.level >= 7 ? 5 : 3; const a = h.abilities[0]; if (a) a.until -= 6; }
-    if (h?.id === 'kronikar_oskar' && h.level >= 7) { for (const e of enemiesNear(h.x, h.y, h.st.range)) if (!e.def.boss) e.d = Math.max(0, e.d - 40); addFx({ kind: 'ring', x: h.x, y: h.y, r: h.st.range, dur: 0.4, col: '#fde68a' }); }
-    G.cardCdUntil = G.time + (G.waveActive ? F.correct_cooldown_during_wave_s : F.correct_cooldown_between_waves_s);
-    $('tdCardNote').innerHTML = `<b class="td-good">Správně! +${gold} zl, +${km} 💎${streakMsg}</b>`;
-    window.sfx?.('ok');
-    setTimeout(() => closeCard(true), 900);
-  } else {
-    G.cardsBad++; G.streak = 0;
-    G.cardCdUntil = G.time + (h?.id === 'kronikar_oskar' && h.level >= 13 ? F.wrong_answer_cooldown_s / 2 : F.wrong_answer_cooldown_s);
-    $('tdCardNote').innerHTML = `<b class="td-bad">Špatně — správná odpověď je zvýrazněná. Další svitek za ${Math.ceil(G.cardCdUntil - G.time)} s.</b>`;
-    window.sfx?.('bad');
-    setTimeout(() => closeCard(true), 2200);
-  }
+  const gain = cardGain(c);
+  // co-op: odměnu i trest provede snímek u všech stejně, tady se jen ukáže výsledek
+  if (c.wave) { quizSent = c.wave; if (COOP) coopSend({ k: 'wq', ok, w: c.wave }); else answerWaveQuiz('me', ok); }
+  else if (COOP) coopSend({ k: 'card', ok }); else answerScroll(ok);
+  $('tdCardNote').innerHTML = ok ? `<b class="td-good">Správně! +${fmt(gain)} zl</b>`
+    : `<b class="td-bad">${i < 0 ? 'Čas vypršel' : 'Špatně'}, správná odpověď je zvýrazněná. ${c.wave ? `Jen příští vlna: ${penText(COOP ? 1 / (G.quiz?.n || 1) : 1)}.` : COOP ? '' : `Další svitek za ${Math.ceil(G.cardCdUntil - G.time)} s.`}</b>`;
+  window.sfx?.(ok ? 'ok' : 'bad');
+  setTimeout(() => closeCard(c), ok ? 900 : 2600);
 }
-function closeCard() { cardOpen = null; $('tdCard').hidden = true; if (G) G.slowmo = false; }
+function closeCard(only) { if (only && only !== true && cardOpen !== only) return;   // mezitím se otevřela jiná otázka
+  cardOpen = null; $('tdCard').hidden = true; if (G) G.slowmo = false; }
 $('tdCardClose').onclick = () => closeCard();
 $('tdCard').addEventListener('click', e => { if (e.target.id === 'tdCard' && cardOpen?.done) closeCard(); });
+
+/* ── Otázka po vlně: naskočí sama, špatná nebo žádná odpověď ztíží příští vlnu ── */
+let quizSent = 0;   // vlna, na kterou už jsem odpověděl (v co-opu se to v G.quiz projeví až se snímkem)
+const pctTxt = x => Math.round(x * 100) + ' %';
+const penText = p => `o ${pctTxt(WQ.count_pct * p)} víc slizáků, o ${pctTxt(WQ.speed_pct * p)} rychlejší, králové o ${pctTxt(WQ.boss_hp_pct * p)} víc životů`;
+function waveQuizTick(real) {
+  const q = G.quiz, mine = !!q && !G.over && quizSent !== q.w && q.need.includes(COOP ? ME.uid : 'me'), shared = NET || COOP;
+  const c = cardOpen;
+  if (c?.wave) {
+    if (c.done) return;
+    c.left = !shared ? c.left - real : mine ? q.until - G.time - (COOP ? QUIZ_GRACE_S : 0) : 0;
+    if (c.left <= 0) { answerCard(-1); return; }
+    const t = `+${fmt(cardGain(c))} zl · ${Math.ceil(c.left)} s`;
+    if (c.head !== t) { c.head = t; $('tdCardReward').textContent = t; }
+    return;
+  }
+  if (!mine) return;
+  if (c) { if (c.done) return; CARDQ.unshift(c.card); closeCard(); }   // rozečtený svitek se vrátí do balíčku
+  showCard({ ...nextCard(), wave: q.w, left: WQ.limit_s },
+    `Špatná nebo žádná odpověď ztíží příští vlnu${COOP ? ' (podle toho, kolik z vás chybuje)' : ''}.${NET ? ' Bitva běží dál.' : ''}`);
+}
 
 /* ── Prohlížeč vylepšení: všechny úrovně všech tří cest s náhledem vzhledu ── */
 function openTree(type) {
@@ -764,9 +749,9 @@ function openTree(type) {
     <div class="td-tree-grid">${[0, 1, 2].map(p => `<div class="td-tree-col td-p${p}"><div class="td-tree-ph">Cesta ${p + 1}</div>${def.paths[p].map((u, i) => {
       const own = sel && sel.up[p] > i, cost = Math.round(u.cost * mul);
       return `<div class="td-tree-u${own ? ' own' : ''}"><canvas width="128" height="128" data-p="${p}" data-t="${i + 1}"></canvas>
-        <div><b>${i + 1}. ${esc(u.name)}${own ? ' ✓' : ''}</b><em>${fmt(cost)} zl${u.km ? ` + ${u.km} 💎` : ''}</em><small>${esc(u.desc)}</small></div></div>`;
+        <div><b>${i + 1}. ${esc(u.name)}${own ? ' ✓' : ''}</b><em>${fmt(cost)} zl</em><small>${esc(u.desc)}</small></div></div>`;
     }).join('')}</div>`).join('')}</div>
-    <p class="td-tip">Jedna cesta jde až na úroveň 5, druhá nejvýš na 2, třetí zůstane zavřená. Úroveň 5 každé cesty smí na mapě stát jen jednou. Úrovně 4 a 5 potřebují krystaly moudrosti 💎 ze svitků.</p>
+    <p class="td-tip">Jedna cesta jde až na úroveň 5, druhá nejvýš na 2, třetí zůstane zavřená. Úroveň 5 každé cesty smí na mapě stát jen jednou.</p>
   </div>`;
   ov.hidden = false;
   // náhled vzhledu věže na každé úrovni ve zvoleném stylu grafiky
@@ -781,8 +766,7 @@ function openTree(type) {
 
 /* ── Tipy při prvním setkání (jako v BTD): každý nejvýš 2× celkem, pak už nikdy ── */
 const TIPS = {
-  seal: '🔮 Král má <b>runovou pečeť</b>: dostává o 75 % menší poškození. Každý správný svitek ubere jednu pečeť, nebo klikni na krále a rozbij ji za 💎.',
-  duchsliz: '👻 <b>Průhlední slizáci</b>: vidí je jen některé věže (Kladeč pastí, Stínový zvěd, Moždíř, jiné až s vylepšením). Pomůže i 🔦 Světlice za 1 💎.',
+  duchsliz: '👻 <b>Průhlední slizáci</b>: vidí je jen některé věže (Kladeč pastí, Stínový zvěd, Moždíř, jiné až s vylepšením). Pomůže i 🔦 Světlice v obchodě.',
   armored: '🪖 <b>Železná helma</b>: ostré střely a magie ji neproniknou. Použij výbuchy, alchymistu, oheň nebo pravé poškození.',
   dorustajici: '🌱 <b>Dorůstající slizák</b> (zelený odznak ↻): když ho 3 s nic nezasáhne, doroste zpátky o vrstvu.',
   kamenny: '🪨 <b>Kamenný krunýř</b>: slizák má dvojnásobek životů.',
@@ -828,7 +812,6 @@ function scanTips() {
   if (!G || !running) return;
   for (const e of G.enemies) {
     if (e.dead || e.d < 0) continue;
-    if (e.seal && e.seal.s > 0) showTip('seal');
     if (e.camo) showTip('duchsliz');
     if (e.armored && !isBoss(e)) showTip('armored');
     if (e.regrow) showTip('dorustajici');
@@ -852,7 +835,7 @@ function gfxPreviews() {
   window.sfx = null;   // stavění ukázkových věží nemá cvakat
   try {
     newGame(TD.maps[0].id, TD.heroes[0].id);
-    G.gold = 1e6; G.km = 99;
+    G.gold = 1e6;
     const P = G.paths[0], at = f => posAt(P, P.len * f), side = (q, d) => ({ x: q.x + Math.cos(q.ang + Math.PI / 2) * d, y: q.y + Math.sin(q.ang + Math.PI / 2) * d });
     [['kralovsky_lucistnik', 0.14, 52, [3, 0, 0]], ['trpaslici_inzenyr', 0.2, -52, [3, 0, 0]], ['oblehaci_katapult', 0.27, 55, [0, 3, 0]], ['gryfi_jezdec', 0.33, -55, [0, 3, 0]], ['oblehaci_mozdir', 0.4, 55, [2, 0, 0]]].forEach(([id, f, d, up]) => {
       const p = side(at(f), d);

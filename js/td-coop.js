@@ -4,20 +4,20 @@
 // do live/td_{id}/world/f/{n} = { t: krok simulace, a: [akce], p: pauza, s: rychlost, c: [krok, kontrolní součet] }
 // a všichni (i hostitel) dojedou simulaci do kroku t a provedou akce v tom pořadí. Hráči posílají žádosti
 // o akce do live/td_{id}/players/{uid}/rq (každý zapisuje jen do svého, viz database.rules.json).
-// Ekonomika podle TD.econ.coop: každý má svoje zlaťáky, krystaly, hrdinu a svitky, odměny za slizáky a vlny
+// Ekonomika podle TD.econ.coop: každý má svoje zlaťáky, hrdinu a svitky, odměny za slizáky a vlny
 // se dělí, výnos věží (doly, příjmy) jde majiteli, zlato jde poslat spoluhráči, životy jsou společné.
 
 let COOP = null;
 const CO = TD.coop;
 const SPLIT = '*';   // kontext „všichni“ (simulace mimo akce hráče)
-const P_FIELDS = ['gold', 'km', 'hero', 'heroId', 'cardsOk', 'cardsBad', 'cardsThisWave', 'streak', 'cardCdUntil', 'nextCardKmBonus', 'cardQuotaBonus', 'debt'];
+const P_FIELDS = ['gold', 'hero', 'heroId', 'cardsOk', 'cardsBad', 'cardsThisWave', 'cardCdUntil', 'nextCardDouble', 'cardQuotaBonus', 'debt'];
 const FRAME_MS = 100;
 const fkey = n => 'f' + String(n).padStart(8, '0');
 
-/* ── Peněženka, krystaly, hrdina a svitky po hráčích ───────────── */
-function coopWallets(order, heroOf, gold, km) {
+/* ── Peněženka, hrdina a svitky po hráčích ───────────── */
+function coopWallets(order, heroOf, gold) {
   const c = G.coop = { order, cur: ME.uid, inAct: false, tick: 0, p: {} };
-  order.forEach(u => { c.p[u] = { gold, km, hero: null, heroId: heroOf[u], cardsOk: 0, cardsBad: 0, cardsThisWave: 0, streak: 0, cardCdUntil: 0, nextCardKmBonus: 0, cardQuotaBonus: 0, debt: 0 }; });
+  order.forEach(u => { c.p[u] = { gold, hero: null, heroId: heroOf[u], cardsOk: 0, cardsBad: 0, cardsThisWave: 0, cardCdUntil: 0, nextCardDouble: false, cardQuotaBonus: 0, debt: 0, miss: 0 }; });
   const who = () => (c.cur === SPLIT || !c.p[c.cur] ? c.order[0] : c.cur);
   P_FIELDS.forEach(f => Object.defineProperty(G, f, { configurable: true, enumerable: true, get: () => c.p[who()][f], set: v => { c.p[who()][f] = v; } }));
 }
@@ -89,7 +89,7 @@ waveRewards = function (w) {
   for (const u of G.coop.order) withCtx(u, () => {
     const h = G.hero;
     if (h) {
-      _co.addHeroXp(40 + 15 * w);
+      _co.addHeroXp(heroWaveXp(w));
       if (h.id === 'kronikar_oskar') {
         const L = h.level, g = L >= 18 ? 300 : L >= 12 ? 150 : L >= 6 ? 80 : L >= 2 ? 40 : 0;
         if (g) addGold(g);
@@ -100,6 +100,14 @@ waveRewards = function (w) {
   });
   G.stats.wavesDone = w;
 };
+// Otázka po vlně: odpovídá každý sám, trest je podle toho, jaká část hráčů chybovala. Kdo dvakrát po sobě
+// neodpověděl a nic neudělal (odešel), se vynechá, dokud zase něco neudělá — ostatní by na něj jen čekali.
+const QUIZ_GRACE_S = 2;   // rezerva na cestu odpovědi k hostiteli
+const _coQuiz = { quizPlayers, quizMissed, openWaveQuiz };
+quizPlayers = function () { return G.coop ? G.coop.order.filter(u => G.coop.p[u].miss < 2) : _coQuiz.quizPlayers(); };
+quizMissed = function (u) { if (!G.coop) return _coQuiz.quizMissed(u); G.coop.p[u].miss++; G.coop.p[u].cardsBad++; };
+openWaveQuiz = function (w, limit = WQ.limit_s) { return _coQuiz.openWaveQuiz(w, limit + (G.coop ? QUIZ_GRACE_S : 0)); };
+const quizBonus = w => (G.coop && w % CO.wave_quiz_bonus_every_n_waves === 0 ? CO.wave_quiz_bonus_gold : 0);
 startWave = function () {   // víc hráčů = víc slizáků (enemy_count_multiplier)
   const before = G.wave;
   _co.startWave();
@@ -114,7 +122,7 @@ startWave = function () {   // víc hráčů = víc slizáků (enemy_count_multi
 function coopChecksum() {
   let h = Math.round(G.lives * 10) + G.enemies.length * 31 + G.towers.length * 977 + G.wave * 7919;
   for (const e of G.enemies) h = (h * 31 + Math.round(e.hp * 10) + Math.round(e.d) * 7 + e.id) % 2147483647;
-  for (const u of G.coop.order) h = (h * 31 + Math.round(G.coop.p[u].gold) + G.coop.p[u].km * 13) % 2147483647;
+  for (const u of G.coop.order) h = (h * 31 + Math.round(G.coop.p[u].gold)) % 2147483647;
   return h;
 }
 
@@ -183,7 +191,8 @@ function startCoop(d) {
   newGame(d.map, heroOf[ME.uid], 'medium');
   G.rng = tdRng(d.seed || 1);
   G.lives = CO.shared_lives; G.bossHpMul = sc.boss_hp_multiplier;
-  coopWallets(order, heroOf, sc.starting_gold_per_player, G.km);
+  coopWallets(order, heroOf, sc.starting_gold_per_player);
+  G.askWave = true;
   const root = rtdb().ref('live/td_' + GID);
   COOP = { d, host: d.hostUid === ME.uid, order, root, frames: new Map(), nextN: 1, pending: [], seq: 0, emitN: 0, lastT: 0,
     simT: 0, playT: 0, lastEmit: 0, lastFrameAt: Date.now(), speed: 1, paused: false, cs: new Map(), csBad: false, startAt: d.startAt, done: false, mineRq: new Set(), seenRq: new Set() };
@@ -197,7 +206,7 @@ function startCoop(d) {
   coopNetChip();
   G.onLose = () => coopFinish(false);
   G.onWin = () => { $('tdWinDesc').textContent = `Společně jste ubránili všech ${winWave()} vln. Hra jede dál jako volná hra — slizáci budou čím dál silnější.`; $('tdWin').hidden = false; window.sfx?.('win'); };
-  G.onWaveEnd = w => { if (w % CO.team_quiz_every_n_waves === 0) setTimeout(() => coopTeamQuiz(), 800); else if (w === 1) toast('🤝 Odměny za slizáky a vlny se dělí. Zlato můžeš poslat spoluhráči v záložce Tým.'); };
+  G.onWaveEnd = w => { if (w === 1) toast('🤝 Odměny za slizáky a vlny se dělí. Zlato můžeš poslat spoluhráči v záložce Tým.'); };
   view.tab = 'def';
   beginPlay();
   toast(`🤝 Hrajete spolu na jedné mapě (${n} hráči). Každý má svoje zlaťáky a hrdinu — ▶ Start spustí první vlnu.`);
@@ -214,14 +223,14 @@ function coopFrame(real, budget = 240) {
   const now = serverNow();
   let goal;
   if (C.host) {
-    if (now >= C.startAt && !C.paused) C.simT += real * C.speed;
+    if (now >= C.startAt && !C.paused) C.simT += real * (G.quiz ? 1 : C.speed);   // otázka po vlně běží vždy normální rychlostí
     goal = Math.floor(C.simT / STEP);
   } else {
     let k = C.nextN, maxT = G.coop.tick;
     while (C.frames.has(k)) { maxT = Math.max(maxT, C.frames.get(k).t); k++; }
     if (!C.paused) {
       const lag = maxT - BUF_T - C.playT, rate = 1 + Math.max(-0.1, Math.min(0.25, lag / 200));
-      C.playT += real * C.speed / STEP * rate;
+      C.playT += real * (G.quiz ? 1 : C.speed) / STEP * rate;
     }
     if (maxT - C.playT > 90) C.playT = maxT - BUF_T;   // hodně pozadu (záložka byla na pozadí) → dohnat
     C.playT = Math.max(G.coop.tick, Math.min(maxT, C.playT));
@@ -255,7 +264,8 @@ function coopFrame(real, budget = 240) {
   if (now < C.startAt) msg = `🤝 Hra začíná za <b>${Math.ceil((C.startAt - now) / 1000)}</b> s`;
   else if (C.paused) msg = '⏸ Hostitel hru pozastavil';
   else if (!C.host && Date.now() - C.lastFrameAt > 6000) msg = '⏳ Čekám na hostitele…';
-  if (msg) { ban.hidden = false; const h = TDI.html(msg); if (ban._h !== h) { ban._h = h; ban.innerHTML = h; } }
+  else if (G.quiz && !G.quiz.need.includes(ME.uid) && !cardOpen) msg = '📜 Čeká se, až na otázku odpoví i ostatní';
+  if (msg) { ban.hidden = false; const h = TDI.html(msg); if (ban._h !== h) { ban._h = h; ban.innerHTML = h; } } else ban.hidden = true;
 }
 function coopPlayFrame(f) {
   const C = COOP;
@@ -311,6 +321,7 @@ function coopIntercept(a, d, sel) {
 function coopApply(x) {
   const u = x.u, C = COOP, me = u === ME.uid;
   if (!G.coop.p[u]) return;
+  G.coop.p[u].miss = 0;
   if (me && C.mineRq.has(x.id)) { C.mineRq.delete(x.id); C.root.child(`players/${ME.uid}/rq/${x.id}`).remove().catch(() => {}); }
   const say = (m, bad) => { if (me) { toast(m); if (bad) window.sfx?.('bad'); } };
   G.coop.inAct = true;
@@ -328,8 +339,12 @@ function coopApply(x) {
         }
         case 'act': coopAct(x.a, x.d || {}, coopResolve(x.r, u), u, say); break;
         case 'hab': if (useHeroAbility(x.i) === false) say('Teď není na co to použít.'); break;
-        case 'card': coopCardEffect(!!x.ok); break;
-        case 'tq': if (x.ok) { G.gold += CO.team_quiz_reward_per_player.gold; G.km += CO.team_quiz_reward_per_player.knowledge_points; } break;
+        case 'card': answerScroll(!!x.ok); break;
+        case 'wq': {
+          if (G.quiz?.w !== x.w || answerWaveQuiz(u, !!x.ok) === null) { say('Odpověď nedorazila včas, počítá se jako nezodpovězená.', true); break; }
+          if (x.ok) addGold(quizBonus(x.w));
+          break;
+        }
         case 'go': if (!G.waveActive && !G.over) startWave(); break;
         case 'give': {
           const n = Math.floor(x.n), to = G.coop.p[x.to];
@@ -357,63 +372,26 @@ function coopAct(a, d, sel, u, say) {
     case 'ability': if (tw && useTowerAbility(tw) === false) say('Teď není na co to použít.'); break;
     case 'up': if (tw) { const why = buyUpgrade(tw, +d.p); if (why) say(why, true); } break;
     case 'sell': if (tw) { sellTower(tw); if (u === ME.uid && view.sel === tw) view.sel = null; } break;
-    case 'flare': if (G.km >= 1) { G.km--; G.revealUntil = G.time + ECON.flashcards.emergency_flare_reveal_duration_s; } break;
-    case 'sellkm': if (G.km >= 1) { G.km--; addGold(ECON.currencies.km_to_gold_conversion_rate); } break;
-    case 'heroxp': if (G.km >= 1) { G.km--; addHeroXp(ECON.flashcards.direct_hero_xp_per_1_km); } break;
+    case 'flare': if (!useFlare()) say('Málo zlaťáků', true); break;
     case 'follow': if (tw) tw.follow = !tw.follow; break;
     case 'fly': if (tw?.gryf) tw.gryf.mode = d.m; break;
     case 'aim': if (tw) { tw.aim = { x: d.x, y: d.y }; tw.follow = false; } break;
     case 'patrol': if (tw?.gryf) { tw.gryf.pt = { x: d.x, y: d.y }; tw.gryf.mode = 'patrol'; } break;
-    case 'seal': if (sel?.boss) { const km = sel.boss.def.seal?.km || 3; if (G.km >= km) { G.km -= km; sel.boss.seal.s = 0; addFx({ kind: 'sealbreak', x: sel.boss.x, y: sel.boss.y, r: sel.boss.def.r, dur: 0.6 }); } else say(`Potřebuješ ${km} 💎`, true); } break;
     case 'clear': if (sel?.obst && !sel.obst.removed) { if (spend(sel.obst.remove_cost_gold)) { sel.obst.removed = true; if (u === ME.uid) view.sel = null; } else say('Málo zlaťáků', true); } break;
   }
 }
 
-/* ── Svitky: odpověď se vyhodnotí u hráče, odměna se provede ve snímku ── */
-function coopCardEffect(ok) {
-  const F = ECON.flashcards, h = G.hero;
-  if (!ok) { G.cardsBad++; G.streak = 0; G.cardCdUntil = G.time + (h?.id === 'kronikar_oskar' && h.level >= 13 ? F.wrong_answer_cooldown_s / 2 : F.wrong_answer_cooldown_s); return; }
-  G.cardsOk++; G.cardsThisWave++; G.streak++;
-  const gold = cardGold();
-  let km = F.reward_knowledge_points + (h?.id === 'kronikar_oskar' && h.level >= 20 ? 1 : 0) + (G.nextCardKmBonus || 0);
-  G.nextCardKmBonus = 0;
-  if (h?.id === 'kronikar_oskar' && h.level >= 15 && G.cardsOk % 5 === 0) km++;
-  if (G.streak % F.streak_required_count === 0) { km += F.streak_bonus_knowledge_points; G.streakUntil = G.time + (h?.id === 'kronikar_oskar' ? 15 : F.streak_buff_duration_s); }
-  addGold(gold); G.km += km;
-  addHeroXp(F.hero_xp_per_correct_answer);
-  breakSeals(1);
-  if (h?.id === 'lovec_bedrich') { h.critShots = h.level >= 7 ? 5 : 3; const a = h.abilities[0]; if (a) a.until -= 6; }
-  if (h?.id === 'kronikar_oskar' && h.level >= 7) { for (const e of enemiesNear(h.x, h.y, h.st.range)) if (!e.def.boss) e.d = Math.max(0, e.d - 40); addFx({ kind: 'ring', x: h.x, y: h.y, r: h.st.range, dur: 0.4, col: '#fde68a' }); }
-  G.cardCdUntil = G.time + (G.waveActive ? F.correct_cooldown_during_wave_s : F.correct_cooldown_between_waves_s);
-}
-// Týmový kvíz každých 5 vln: každý dostane jeden svitek navíc (10 s), za správnou odpověď +150 zl a +2 💎
-function coopTeamQuiz() {
-  if (!COOP || G.over || cardOpen) return;
-  const q = nextCard();
-  cardOpen = { ...q, slowUntil: 0, done: false, team: true };
-  $('tdCardQ').innerHTML = mcQuestionHtml(q.card);
-  $('tdCardOpts').innerHTML = q.opts.map((t, i) => `<button type="button" class="td-ans" data-i="${i}"><em>${i + 1}</em><span>${mcOptionHtml(q.card, t)}</span></button>`).join('');
-  $('tdCardReward').textContent = `+${CO.team_quiz_reward_per_player.gold} zl · +${CO.team_quiz_reward_per_player.knowledge_points} 💎`;
-  $('tdCardNote').textContent = `🤝 Týmový kvíz — odpovídá každý sám, máš ${CO.team_quiz_time_limit_s} s.`;
-  $('tdCard').hidden = false;
-  $('tdCardOpts').querySelectorAll('.td-ans').forEach(b => b.onclick = () => answerCard(+b.dataset.i));
-  if (typeof enhanceCode === 'function') enhanceCode($('tdCard'));
-  const me = cardOpen;
-  setTimeout(() => { if (cardOpen === me && !me.done) answerCard(-1); }, CO.team_quiz_time_limit_s * 1000);
-  window.sfx?.('flip');
-}
-
 /* ── Panel Tým ─────────────────────────────────────────────────── */
-function coopTeamSig() { return COOP ? COOP.order.map(u => Math.floor(G.coop.p[u].gold / 10) + ':' + G.coop.p[u].km + ':' + (G.coop.p[u].hero?.level || 0)).join('|') : ''; }
+function coopTeamSig() { return COOP ? COOP.order.map(u => Math.floor(G.coop.p[u].gold / 10) + ':' + (G.coop.p[u].hero?.level || 0)).join('|') : ''; }
 function coopTeamPanel() {
   const rows = COOP.order.map(u => {
     const p = G.coop.p[u], h = p.hero, hd = HDEF[p.heroId], towers = G.towers.filter(t => t.owner === u).length, me = u === ME.uid;
     const gifts = me ? '' : `<div class="td-km-acts">${[100, 500, 1000].map(n => `<button type="button" class="btn btn-secondary btn-sm" data-act="give" data-to="${u}" data-n="${n}" ${G.gold < n ? 'disabled' : ''}>Poslat ${n} zl</button>`).join('')}</div>`;
     return `<div class="td-coop-p${me ? ' me' : ''}"><div class="td-coop-h"><span class="td-shop-ico" style="--hc:${hd?.col || '#888'}">${hd ? heroIco(hd) : '🛡️'}</span>
       <div><b>${esc(coopName(u))}${me ? ' (ty)' : ''}${u === COOP.d.hostUid ? ' 👑' : ''}</b><small>${esc(hd?.name || '')}${h ? ` · úroveň ${h.level}` : ' · zatím nepostavený'}</small></div></div>
-      <div class="td-stats"><span>Zlaťáky<b>${fmt(p.gold)}</b></span><span>Krystaly<b>${p.km} 💎</b></span><span>Věže<b>${towers}</b></span></div>${gifts}</div>`;
+      <div class="td-stats"><span>Zlaťáky<b>${fmt(p.gold)}</b></span><span>Věže<b>${towers}</b></span></div>${gifts}</div>`;
   }).join('');
-  return `<div class="td-coop"><p class="td-coop-note">Životy jsou společné (<b>${Math.ceil(G.lives)}</b>). Za slizáky a vlny dostává každý ${Math.round(coopSplit().pop_and_wave_reward_split_per_player * 100)} % odměny, doly a příjmy věží jdou majiteli. Každých ${CO.team_quiz_every_n_waves} vln týmový kvíz.</p>${rows}</div>`;
+  return `<div class="td-coop"><p class="td-coop-note">Životy jsou společné (<b>${Math.ceil(G.lives)}</b>). Za slizáky a vlny dostává každý ${Math.round(coopSplit().pop_and_wave_reward_split_per_player * 100)} % odměny, doly a příjmy věží jdou majiteli. Na otázku po vlně odpovídá každý: čím víc z vás chybuje, tím těžší bude příští vlna. Po každé ${CO.wave_quiz_bonus_every_n_waves}. vlně je za správnou odpověď ${CO.wave_quiz_bonus_gold} zl navíc.</p>${rows}</div>`;
 }
 
 /* ── Konec ─────────────────────────────────────────────────────── */

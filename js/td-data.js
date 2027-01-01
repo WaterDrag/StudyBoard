@@ -28,7 +28,6 @@ window.TD = {
       "tier": 1,
       "name": "Kované hroty",
       "cost": 120,
-      "km": 0,
       "fx": {
        "pierce_add": 1
       },
@@ -39,7 +38,6 @@ window.TD = {
       "tier": 2,
       "name": "Zpětné háčky",
       "cost": 210,
-      "km": 0,
       "fx": {
        "pierce_add": 2,
        "damage_add": 1
@@ -51,7 +49,6 @@ window.TD = {
       "tier": 3,
       "name": "Trojitá salva",
       "cost": 650,
-      "km": 0,
       "fx": {
        "projectiles_set": 3,
        "spread_deg": 18
@@ -62,8 +59,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Velitel lučištníků",
-      "cost": 2100,
-      "km": 2,
+      "cost": 2600,
       "fx": {
        "projectiles_set": 5,
        "damage_add": 1,
@@ -75,8 +71,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pán větrného luku",
-      "cost": 7300,
-      "km": 5,
+      "cost": 9300,
       "fx": {
        "projectiles_set": 7,
        "damage_add": 6,
@@ -92,7 +87,6 @@ window.TD = {
       "tier": 1,
       "name": "Pružná tětiva",
       "cost": 140,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.8
       },
@@ -103,7 +97,6 @@ window.TD = {
       "tier": 2,
       "name": "Hbité prsty",
       "cost": 260,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.75
       },
@@ -114,7 +107,6 @@ window.TD = {
       "tier": 3,
       "name": "Sokolí oko",
       "cost": 820,
-      "km": 0,
       "fx": {
        "crit_chance": 0.2,
        "crit_multiplier": 4,
@@ -126,8 +118,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Blesková salva",
-      "cost": 2400,
-      "km": 2,
+      "cost": 2900,
       "fx": {
        "attack_interval_mult": 0.7,
        "ability": {
@@ -143,8 +134,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Mistr tisíce šípů",
-      "cost": 8000,
-      "km": 5,
+      "cost": 10000,
       "fx": {
        "attack_interval_set": 0.08,
        "crit_chance": 0.35,
@@ -165,7 +155,6 @@ window.TD = {
       "tier": 1,
       "name": "Dlouhý luk",
       "cost": 100,
-      "km": 0,
       "fx": {
        "range_add_px": 35
       },
@@ -176,7 +165,6 @@ window.TD = {
       "tier": 2,
       "name": "Sovy v očích",
       "cost": 220,
-      "km": 0,
       "fx": {
        "can_see_camo": true,
        "range_add_px": 25,
@@ -189,7 +177,6 @@ window.TD = {
       "tier": 3,
       "name": "Těžká kuše",
       "cost": 900,
-      "km": 0,
       "fx": {
        "damage_add": 3,
        "pierce_add": 4,
@@ -201,8 +188,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Ostrostřelec s arbalestem",
-      "cost": 2650,
-      "km": 2,
+      "cost": 3150,
       "fx": {
        "damage_add": 6,
        "pierce_add": 5,
@@ -215,8 +201,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Lovec slizových králů",
-      "cost": 8800,
-      "km": 5,
+      "cost": 10800,
       "fx": {
        "range_add_px": 100,
        "damage_add": 25,
@@ -256,7 +241,6 @@ window.TD = {
       "tier": 1,
       "name": "Namazaná soukolí",
       "cost": 160,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.78
       },
@@ -267,7 +251,6 @@ window.TD = {
       "tier": 2,
       "name": "Rozžhavené hřeby",
       "cost": 320,
-      "km": 0,
       "fx": {
        "damage_type_set": "energy",
        "damage_add": 1
@@ -279,7 +262,6 @@ window.TD = {
       "tier": 3,
       "name": "Chrlič plamenů",
       "cost": 950,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.7,
        "burn_dps": 3,
@@ -291,8 +273,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Ohnivý prstenec",
-      "cost": 2900,
-      "km": 2,
+      "cost": 3400,
       "fx": {
        "continuous_aura": true,
        "attack_interval_set": 0.25,
@@ -306,8 +287,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Sopečná výheň",
-      "cost": 9300,
-      "km": 5,
+      "cost": 11300,
       "fx": {
        "damage_set": 12,
        "pierce_set": 100,
@@ -325,7 +305,6 @@ window.TD = {
       "tier": 1,
       "name": "Silnější pružiny",
       "cost": 130,
-      "km": 0,
       "fx": {
        "range_add_px": 25
       },
@@ -336,7 +315,6 @@ window.TD = {
       "tier": 2,
       "name": "Těžké čepy",
       "cost": 270,
-      "km": 0,
       "fx": {
        "pierce_add": 4,
        "range_add_px": 15
@@ -348,7 +326,6 @@ window.TD = {
       "tier": 3,
       "name": "Vrhač čepelí",
       "cost": 880,
-      "km": 0,
       "fx": {
        "projectiles_set": 12,
        "damage_add": 1,
@@ -360,8 +337,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Smršť čepelí",
-      "cost": 2450,
-      "km": 2,
+      "cost": 2950,
       "fx": {
        "damage_add": 2,
        "ability": {
@@ -376,8 +352,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Královský mlýnek",
-      "cost": 7800,
-      "km": 5,
+      "cost": 9800,
       "fx": {
        "damage_add": 5,
        "pierce_add": 10,
@@ -397,7 +372,6 @@ window.TD = {
       "tier": 1,
       "name": "Více střílen",
       "cost": 150,
-      "km": 0,
       "fx": {
        "projectiles_add": 4
       },
@@ -408,7 +382,6 @@ window.TD = {
       "tier": 2,
       "name": "Ježkova hradba",
       "cost": 300,
-      "km": 0,
       "fx": {
        "projectiles_add": 4,
        "damage_add": 1
@@ -420,7 +393,6 @@ window.TD = {
       "tier": 3,
       "name": "Drtič obrů",
       "cost": 1100,
-      "km": 0,
       "fx": {
        "bonus_moab_damage": 2,
        "attack_interval_mult": 0.8
@@ -431,8 +403,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Hodinový stroj",
-      "cost": 2700,
-      "km": 2,
+      "cost": 3200,
       "fx": {
        "projectiles_set": 24,
        "attack_interval_mult": 0.6,
@@ -444,8 +415,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pevnost tisíce hrotů",
-      "cost": 8400,
-      "km": 5,
+      "cost": 10400,
       "fx": {
        "projectiles_set": 32,
        "range_add_px": 45,
@@ -486,7 +456,6 @@ window.TD = {
       "tier": 1,
       "name": "Křehký led",
       "cost": 180,
-      "km": 0,
       "fx": {
        "allow_sharp_on_frozen": true,
        "freeze_duration_add_s": 0.3
@@ -498,7 +467,6 @@ window.TD = {
       "tier": 2,
       "name": "Mrazivé prozření",
       "cost": 310,
-      "km": 0,
       "fx": {
        "can_see_camo": true,
        "strip_camo_on_hit": true,
@@ -511,7 +479,6 @@ window.TD = {
       "tier": 3,
       "name": "Runa křehkosti",
       "cost": 1350,
-      "km": 0,
       "fx": {
        "debuff_incoming_damage_add": 1,
        "strip_lead": true
@@ -522,8 +489,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Pán jinovatky",
-      "cost": 3250,
-      "km": 2,
+      "cost": 3750,
       "fx": {
        "debuff_incoming_damage_add": 3,
        "affect_moab": true,
@@ -535,8 +501,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Král věčné zimy",
-      "cost": 10500,
-      "km": 5,
+      "cost": 12500,
       "fx": {
        "debuff_incoming_damage_add": 6,
        "range_add_px": 50,
@@ -552,7 +517,6 @@ window.TD = {
       "tier": 1,
       "name": "Chladný van",
       "cost": 150,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.8,
        "pierce_add": 10
@@ -564,7 +528,6 @@ window.TD = {
       "tier": 2,
       "name": "Severák",
       "cost": 340,
-      "km": 0,
       "fx": {
        "slow_after_thaw_pct": 0.3,
        "slow_duration_s": 3
@@ -576,7 +539,6 @@ window.TD = {
       "tier": 3,
       "name": "Polární aura",
       "cost": 1200,
-      "km": 0,
       "fx": {
        "passive_aura_slow_pct": 0.4,
        "range_add_px": 30,
@@ -588,8 +550,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Sněhová vánice",
-      "cost": 2800,
-      "km": 2,
+      "cost": 3300,
       "fx": {
        "range_add_px": 25,
        "ability": {
@@ -604,8 +565,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Posel doby ledové",
-      "cost": 8300,
-      "km": 5,
+      "cost": 10300,
       "fx": {
        "passive_aura_slow_pct": 0.6,
        "ability_upgrade": {
@@ -623,7 +583,6 @@ window.TD = {
       "tier": 1,
       "name": "Ledové koule",
       "cost": 200,
-      "km": 0,
       "fx": {
        "attack_mode_set": "projectile",
        "range_add_px": 75,
@@ -637,7 +596,6 @@ window.TD = {
       "tier": 2,
       "name": "Druhý mráz",
       "cost": 350,
-      "km": 0,
       "fx": {
        "can_refreeze": true,
        "damage_add": 1,
@@ -650,7 +608,6 @@ window.TD = {
       "tier": 3,
       "name": "Krupobití rampouchů",
       "cost": 1400,
-      "km": 0,
       "fx": {
        "damage_add": 3,
        "shatter_spikes_on_hit": 6,
@@ -662,8 +619,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Kopí severu",
-      "cost": 3050,
-      "km": 2,
+      "cost": 3550,
       "fx": {
        "range_add_px": 60,
        "can_freeze_moab": true,
@@ -675,8 +631,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Titán ledovce",
-      "cost": 9800,
-      "km": 5,
+      "cost": 11800,
       "fx": {
        "damage_add": 20,
        "moab_damage_bonus": 45,
@@ -715,7 +670,6 @@ window.TD = {
       "tier": 1,
       "name": "Těžké střely",
       "cost": 300,
-      "km": 0,
       "fx": {
        "damage_add": 2,
        "damage_type_set": "normal"
@@ -727,7 +681,6 @@ window.TD = {
       "tier": 2,
       "name": "Stříbrné kule",
       "cost": 550,
-      "km": 0,
       "fx": {
        "damage_add": 3
       },
@@ -738,7 +691,6 @@ window.TD = {
       "tier": 3,
       "name": "Průrazná arkebuza",
       "cost": 1800,
-      "km": 0,
       "fx": {
        "damage_add": 13,
        "bonus_ceramic_damage": 10
@@ -749,8 +701,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Ochromující zásah",
-      "cost": 4100,
-      "km": 2,
+      "cost": 4600,
       "fx": {
        "damage_add": 20,
        "stun_moab_duration_s": 1.5
@@ -761,8 +712,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Popravčí králů",
-      "cost": 11000,
-      "km": 5,
+      "cost": 13000,
       "fx": {
        "damage_add": 100,
        "stun_moab_duration_s": 3,
@@ -777,7 +727,6 @@ window.TD = {
       "tier": 1,
       "name": "Noční kukátko",
       "cost": 250,
-      "km": 0,
       "fx": {
        "can_see_camo": true,
        "camo_damage_bonus": 2
@@ -789,7 +738,6 @@ window.TD = {
       "tier": 2,
       "name": "Tříštivé střely",
       "cost": 450,
-      "km": 0,
       "fx": {
        "shrapnel_count": 5,
        "shrapnel_damage": 1,
@@ -802,7 +750,6 @@ window.TD = {
       "tier": 3,
       "name": "Odrážedlo",
       "cost": 1650,
-      "km": 0,
       "fx": {
        "bounce_targets": 3,
        "pierce_add": 2
@@ -813,8 +760,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Královská zásilka",
-      "cost": 3550,
-      "km": 2,
+      "cost": 4050,
       "fx": {
        "bounce_targets": 5,
        "damage_add": 2,
@@ -831,8 +777,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Velmistr královské stráže",
-      "cost": 9000,
-      "km": 5,
+      "cost": 11000,
       "fx": {
        "damage_add": 6,
        "attack_interval_mult": 0.6,
@@ -854,7 +799,6 @@ window.TD = {
       "tier": 1,
       "name": "Rychlé nabíjení",
       "cost": 260,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.72
       },
@@ -865,7 +809,6 @@ window.TD = {
       "tier": 2,
       "name": "Dvojhlavňová puška",
       "cost": 420,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.7
       },
@@ -876,7 +819,6 @@ window.TD = {
       "tier": 3,
       "name": "Opakovací buben",
       "cost": 1500,
-      "km": 0,
       "fx": {
        "attack_interval_set": 0.28
       },
@@ -886,8 +828,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Hradní varhany",
-      "cost": 3300,
-      "km": 2,
+      "cost": 3800,
       "fx": {
        "attack_interval_set": 0.14,
        "bonus_moab_damage": 2
@@ -898,8 +839,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Strážce horizontu",
-      "cost": 8600,
-      "km": 5,
+      "cost": 10600,
       "fx": {
        "attack_interval_set": 0.07,
        "damage_add": 2,
@@ -939,7 +879,6 @@ window.TD = {
       "tier": 1,
       "name": "Větší soudky",
       "cost": 220,
-      "km": 0,
       "fx": {
        "explosion_radius_add_px": 15,
        "pierce_add": 8
@@ -951,7 +890,6 @@ window.TD = {
       "tier": 2,
       "name": "Těžký prach",
       "cost": 400,
-      "km": 0,
       "fx": {
        "damage_add": 1,
        "pierce_add": 10
@@ -963,7 +901,6 @@ window.TD = {
       "tier": 3,
       "name": "Hromový moždíř",
       "cost": 1250,
-      "km": 0,
       "fx": {
        "damage_add": 2,
        "pierce_add": 24,
@@ -975,8 +912,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Otřes země",
-      "cost": 3000,
-      "km": 2,
+      "cost": 3500,
       "fx": {
        "stun_duration_s": 1.3,
        "damage_add": 2
@@ -987,8 +923,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Hněv titánů",
-      "cost": 9500,
-      "km": 5,
+      "cost": 11500,
       "fx": {
        "damage_add": 12,
        "stun_duration_s": 2.5,
@@ -1005,7 +940,6 @@ window.TD = {
       "tier": 1,
       "name": "Rychlý rumpál",
       "cost": 180,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.78
       },
@@ -1016,7 +950,6 @@ window.TD = {
       "tier": 2,
       "name": "Ohnivé šipky",
       "cost": 350,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.8,
        "range_add_px": 35,
@@ -1029,7 +962,6 @@ window.TD = {
       "tier": 3,
       "name": "Drtič králů",
       "cost": 1150,
-      "km": 0,
       "fx": {
        "bonus_moab_damage": 15,
        "range_add_px": 25
@@ -1040,33 +972,31 @@ window.TD = {
      {
       "tier": 4,
       "name": "Lovec obrů",
-      "cost": 2800,
-      "km": 2,
+      "cost": 3300,
       "fx": {
        "bonus_moab_damage": 30,
        "ability": {
         "name": "Dračí harpuna",
         "cooldown_s": 30,
-        "effect": "Vypálí obří výbušnou harpunu na nejsilnějšího slizového krále na mapě, udělí mu 750 poškození a rozbije 1 Runovou pečeť."
+        "effect": "Vypálí obří výbušnou harpunu na nejsilnějšího slizového krále na mapě, udělí mu 750 poškození a na 6 s zvýší poškození, které dostává, o 25 %."
        }
       },
-      "desc": "Dává 31 poškození do králů každým výstřelem. Aktivní schopnost ubere králi 750 životů a rozbije 1 pečeť štítu.",
+      "desc": "Dává 31 poškození do králů každým výstřelem. Aktivní schopnost ubere králi 750 životů a na 6 s zvýší poškození, které dostává, o 25 %.",
       "visual": "Ocelová balista se dvěma lučišti a zlatou harpunou připravenou k výstřelu."
      },
      {
       "tier": 5,
       "name": "Zhouba slizových králů",
-      "cost": 9300,
-      "km": 5,
+      "cost": 11300,
       "fx": {
        "bonus_moab_damage": 95,
        "ability_upgrade": {
         "name": "Kopi osudu",
         "cooldown_s": 12,
-        "effect": "Každých 12 sekund vypálí megastřelu za 3 500 poškození do krále a okamžitě zruší celou jeho Runovou pečeť!"
+        "effect": "Každých 12 sekund vypálí megastřelu za 3 500 poškození do krále a na 8 s zvýší poškození, které dostává, o 25 %."
        }
       },
-      "desc": "Každý běžný výstřel dá králi 96 poškození a schopnost s 12s přebíjením dává 3 500 poškození + maže štít krále.",
+      "desc": "Každý běžný výstřel dá králi 96 poškození a schopnost s 12s přebíjením dává 3 500 poškození a na 8 s zvýší poškození, které král dostává, o 25 %.",
       "visual": "Monumentální obléhací věž v černo-rudém pancíři s planoucím oštěpem."
      }
     ],
@@ -1075,7 +1005,6 @@ window.TD = {
       "tier": 1,
       "name": "Dlouhé rameno",
       "cost": 150,
-      "km": 0,
       "fx": {
        "range_add_px": 40
       },
@@ -1086,7 +1015,6 @@ window.TD = {
       "tier": 2,
       "name": "Kamenné střepiny",
       "cost": 300,
-      "km": 0,
       "fx": {
        "sub_fragments": 8,
        "fragment_damage": 1,
@@ -1099,7 +1027,6 @@ window.TD = {
       "tier": 3,
       "name": "Hroznová střela",
       "cost": 980,
-      "km": 0,
       "fx": {
        "cluster_bombs": 6,
        "cluster_damage": 1,
@@ -1111,8 +1038,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Řetězový výbuch",
-      "cost": 2450,
-      "km": 2,
+      "cost": 2950,
       "fx": {
        "recursive_every_2nd_shot": true,
        "cluster_damage_add": 1
@@ -1123,8 +1049,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Kobercové bombardování",
-      "cost": 8800,
-      "km": 5,
+      "cost": 10800,
       "fx": {
        "recursive_every_shot": true,
        "damage_add": 4,
@@ -1163,7 +1088,6 @@ window.TD = {
       "tier": 1,
       "name": "Strážní koš",
       "cost": 140,
-      "km": 0,
       "fx": {
        "range_add_px": 45
       },
@@ -1174,7 +1098,6 @@ window.TD = {
       "tier": 2,
       "name": "Holubí pošta",
       "cost": 500,
-      "km": 0,
       "fx": {
        "global_shared_vision": true
       },
@@ -1185,7 +1108,6 @@ window.TD = {
       "tier": 3,
       "name": "Maják pravdy",
       "cost": 900,
-      "km": 0,
       "fx": {
        "toggle_submerge_mode": true,
        "decamo_pulse_interval_s": 1,
@@ -1197,8 +1119,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Sluneční svatyně na vodě",
-      "cost": 2400,
-      "km": 2,
+      "cost": 2900,
       "fx": {
        "submerge_damage_aura_dps": 8,
        "submerge_pierce": 60,
@@ -1210,8 +1131,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Archa vědění",
-      "cost": 9000,
-      "km": 5,
+      "cost": 11000,
       "fx": {
        "submerge_damage_aura_dps": 40,
        "global_cooldown_reduction_pct": 0.3,
@@ -1226,7 +1146,6 @@ window.TD = {
       "tier": 1,
       "name": "Ocelové harpuny",
       "cost": 160,
-      "km": 0,
       "fx": {
        "pierce_add": 3
       },
@@ -1237,7 +1156,6 @@ window.TD = {
       "tier": 2,
       "name": "Řecký oheň",
       "cost": 350,
-      "km": 0,
       "fx": {
        "damage_type_set": "normal",
        "damage_add": 1
@@ -1249,7 +1167,6 @@ window.TD = {
       "tier": 3,
       "name": "Lodní bombardér",
       "cost": 1350,
-      "km": 0,
       "fx": {
        "explosion_radius_px": 50,
        "damage_add": 3,
@@ -1261,14 +1178,13 @@ window.TD = {
      {
       "tier": 4,
       "name": "Královská salva z moří",
-      "cost": 3500,
-      "km": 2,
+      "cost": 4000,
       "fx": {
        "bonus_moab_damage": 12,
        "ability": {
         "name": "Drakobijecká střela",
         "cooldown_s": 45,
-        "effect": "Vypálí obří výbušnou střelu na nejsilnějšího slizáka: 1 500 poškození do cíle + 300 plošně kolem něj (zničí 2 Runové pečetě krále)."
+        "effect": "Vypálí obří výbušnou střelu na nejsilnějšího slizáka: 1 500 poškození do cíle + 300 plošně kolem něj a na 6 s zvýší poškození, které cíl dostává, o 25 %."
        }
       },
       "desc": "Silnější děla. Aktivní schopnost udělí 1 500 poškození jedinou ranou.",
@@ -1277,14 +1193,13 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pán sedmi moří",
-      "cost": 10800,
-      "km": 5,
+      "cost": 12800,
       "fx": {
        "passive_auto_missile_on_moab_spawn_damage": 400,
        "ability_upgrade": {
         "name": "Zkáza leviatana",
         "cooldown_s": 35,
-        "effect": "Udělí 4 500 pravého poškození nejsilnějšímu cíli a okamžitě mu zruší celou Runovou pečeť."
+        "effect": "Udělí 4 500 pravého poškození nejsilnějšímu cíli a na 8 s zvýší poškození, které dostává, o 40 %."
        }
       },
       "desc": "Pokaždé, když na mapu vstoupí jakýkoliv slizový král nebo obr, loď na něj automaticky zdarma vypálí salvu za 400 poškození!",
@@ -1296,7 +1211,6 @@ window.TD = {
       "tier": 1,
       "name": "Dvojitá vesla",
       "cost": 180,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.75
       },
@@ -1307,7 +1221,6 @@ window.TD = {
       "tier": 2,
       "name": "Štěpné šipky",
       "cost": 480,
-      "km": 0,
       "fx": {
        "split_on_hit_projectiles": 3,
        "split_pierce": 2
@@ -1319,7 +1232,6 @@ window.TD = {
       "tier": 3,
       "name": "Trojitá paluba",
       "cost": 1150,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.65
       },
@@ -1329,8 +1241,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Průrazné oštěpy",
-      "cost": 2650,
-      "km": 2,
+      "cost": 3150,
       "fx": {
        "damage_add": 1,
        "bonus_moab_damage": 3,
@@ -1342,8 +1253,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Velkoadmirál flotily",
-      "cost": 9800,
-      "km": 5,
+      "cost": 11800,
       "fx": {
        "attack_interval_mult": 0.5,
        "buff_all_subs_damage_mult": 2,
@@ -1381,7 +1291,6 @@ window.TD = {
       "tier": 1,
       "name": "Naváděné střely",
       "cost": 160,
-      "km": 0,
       "fx": {
        "homing_projectiles": true,
        "ignore_obstacles": true
@@ -1393,7 +1302,6 @@ window.TD = {
       "tier": 2,
       "name": "Silnější zaklínadlo",
       "cost": 350,
-      "km": 0,
       "fx": {
        "damage_add": 1,
        "pierce_add": 2
@@ -1405,7 +1313,6 @@ window.TD = {
       "tier": 3,
       "name": "Arkánní hrot",
       "cost": 1500,
-      "km": 0,
       "fx": {
        "damage_add": 4,
        "bonus_moab_damage": 6,
@@ -1418,8 +1325,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Mistr tajemných věd",
-      "cost": 3300,
-      "km": 2,
+      "cost": 3800,
       "fx": {
        "damage_add": 5,
        "bonus_moab_damage": 10,
@@ -1432,8 +1338,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Arcimág království",
-      "cost": 10500,
-      "km": 5,
+      "cost": 12500,
       "fx": {
        "damage_add": 10,
        "pierce_add": 10,
@@ -1450,7 +1355,6 @@ window.TD = {
       "tier": 1,
       "name": "Ohnivá koule",
       "cost": 280,
-      "km": 0,
       "fx": {
        "secondary_attack_fireball_interval_s": 2.6,
        "fireball_damage": 3,
@@ -1464,7 +1368,6 @@ window.TD = {
       "tier": 2,
       "name": "Ohnivá stěna",
       "cost": 450,
-      "km": 0,
       "fx": {
        "spawn_fire_wall_on_track_interval_s": 4.5,
        "fire_wall_duration_s": 4,
@@ -1478,7 +1381,6 @@ window.TD = {
       "tier": 3,
       "name": "Dračí dech",
       "cost": 1600,
-      "km": 0,
       "fx": {
        "continuous_flame_stream": true,
        "flame_interval_s": 0.12,
@@ -1492,8 +1394,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Povolání fénixe",
-      "cost": 3050,
-      "km": 2,
+      "cost": 3550,
       "fx": {
        "flame_damage_add": 1,
        "ability": {
@@ -1509,8 +1410,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pán ohnivého fénixe",
-      "cost": 10300,
-      "km": 5,
+      "cost": 12300,
       "fx": {
        "permanent_phoenix": true,
        "ability_upgrade": {
@@ -1529,7 +1429,6 @@ window.TD = {
       "tier": 1,
       "name": "Jasnozřivost",
       "cost": 170,
-      "km": 0,
       "fx": {
        "range_add_px": 35,
        "projectile_speed_mult": 1.4
@@ -1541,7 +1440,6 @@ window.TD = {
       "tier": 2,
       "name": "Pravdivé vidění",
       "cost": 250,
-      "km": 0,
       "fx": {
        "can_see_camo": true,
        "range_add_px": 20
@@ -1553,7 +1451,6 @@ window.TD = {
       "tier": 3,
       "name": "Světlo odhalení",
       "cost": 1200,
-      "km": 0,
       "fx": {
        "decamo_pulse_interval_s": 1.8,
        "decamo_radius_px": 220
@@ -1564,8 +1461,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Nekromant",
-      "cost": 2700,
-      "km": 2,
+      "cost": 3200,
       "fx": {
        "graveyard_max_souls": 50,
        "spawn_zombie_packets": true,
@@ -1579,8 +1475,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Král nemrtvých",
-      "cost": 9500,
-      "km": 5,
+      "cost": 11500,
       "fx": {
        "graveyard_max_souls": 200,
        "spawn_zombie_moabs": true,
@@ -1623,7 +1518,6 @@ window.TD = {
       "tier": 1,
       "name": "Velké baňky",
       "cost": 200,
-      "km": 0,
       "fx": {
        "splash_radius_add_px": 15,
        "pierce_add": 8
@@ -1635,7 +1529,6 @@ window.TD = {
       "tier": 2,
       "name": "Odvar průraznosti",
       "cost": 350,
-      "km": 0,
       "fx": {
        "buff_nearest_tower_interval_s": 4,
        "buff_grants_lead_popping": true,
@@ -1649,7 +1542,6 @@ window.TD = {
       "tier": 3,
       "name": "Elixír zuřivosti",
       "cost": 1350,
-      "km": 0,
       "fx": {
        "buff_damage_add": 1,
        "buff_pierce_add": 2,
@@ -1664,8 +1556,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Královský životabudič",
-      "cost": 2450,
-      "km": 2,
+      "cost": 2950,
       "fx": {
        "buff_damage_add": 2,
        "buff_pierce_add": 3,
@@ -1681,8 +1572,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Kámen mudrců",
-      "cost": 11000,
-      "km": 5,
+      "cost": 13000,
       "fx": {
        "buff_is_permanent": true,
        "buff_damage_add": 3,
@@ -1698,7 +1588,6 @@ window.TD = {
       "tier": 1,
       "name": "Žíravý roztok",
       "cost": 220,
-      "km": 0,
       "fx": {
        "acid_dot_dps_add": 2,
        "acid_duration_add_s": 1.5
@@ -1710,7 +1599,6 @@ window.TD = {
       "tier": 2,
       "name": "Rozpouštědlo kamene",
       "cost": 450,
-      "km": 0,
       "fx": {
        "strip_fortified_from_non_moab": true,
        "bonus_fortified_damage": 3
@@ -1722,7 +1610,6 @@ window.TD = {
       "tier": 3,
       "name": "Výbušná směs",
       "cost": 1650,
-      "km": 0,
       "fx": {
        "coat_moab_in_explosive": true,
        "moab_explosion_pct_of_max_hp": 0.1,
@@ -1734,8 +1621,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Lektvar běsnění",
-      "cost": 3250,
-      "km": 2,
+      "cost": 3750,
       "fx": {
        "damage_add": 3,
        "ability": {
@@ -1751,8 +1637,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Probuzení smečky",
-      "cost": 9300,
-      "km": 5,
+      "cost": 11300,
       "fx": {
        "ability_upgrade": {
         "name": "Armáda běsů",
@@ -1770,7 +1655,6 @@ window.TD = {
       "tier": 1,
       "name": "Rychlé míchání",
       "cost": 180,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.78
       },
@@ -1781,7 +1665,6 @@ window.TD = {
       "tier": 2,
       "name": "Kyselinové louže",
       "cost": 320,
-      "km": 0,
       "fx": {
        "leave_acid_pool_on_track": true,
        "pool_duration_s": 4,
@@ -1794,7 +1677,6 @@ window.TD = {
       "tier": 3,
       "name": "Železo ve zlato",
       "cost": 1200,
-      "km": 0,
       "fx": {
        "instant_kill_lead": true,
        "cash_per_lead": 50
@@ -1805,8 +1687,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Zlatá transmutace",
-      "cost": 2650,
-      "km": 2,
+      "cost": 3150,
       "fx": {
        "gold_potion_interval_s": 3,
        "gold_coated_cash_multiplier": 2.5
@@ -1817,8 +1698,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Mistr zmenšování",
-      "cost": 9800,
-      "km": 5,
+      "cost": 11800,
       "fx": {
        "shrink_potion_interval_s": 6,
        "shrink_turns_moab_into_typo": true
@@ -1856,7 +1736,6 @@ window.TD = {
       "tier": 1,
       "name": "Vysoký prapor",
       "cost": 250,
-      "km": 0,
       "fx": {
        "range_add_px": 30
       },
@@ -1867,7 +1746,6 @@ window.TD = {
       "tier": 2,
       "name": "Válečné bubny",
       "cost": 800,
-      "km": 0,
       "fx": {
        "aura_attack_speed_bonus_pct": 0.18
       },
@@ -1878,7 +1756,6 @@ window.TD = {
       "tier": 3,
       "name": "Cvičiště základních vojsk",
       "cost": 1200,
-      "km": 0,
       "fx": {
        "basic_towers_pierce_add": 2,
        "basic_towers_range_pct": 0.1,
@@ -1890,8 +1767,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Pevnost mistrů",
-      "cost": 2400,
-      "km": 2,
+      "cost": 2900,
       "fx": {
        "free_tier1_upgrades_for_basic_towers": true,
        "aura_cooldown_reduction_pct": 0.2
@@ -1902,8 +1778,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Citadela království",
-      "cost": 9000,
-      "km": 5,
+      "cost": 11000,
       "fx": {
        "free_tier2_upgrades_for_basic_towers": true,
        "basic_towers_damage_add": 3,
@@ -1920,7 +1795,6 @@ window.TD = {
       "tier": 1,
       "name": "Ostražitá hlídka",
       "cost": 300,
-      "km": 0,
       "fx": {
        "block_regrow_in_radius": true
       },
@@ -1931,7 +1805,6 @@ window.TD = {
       "tier": 2,
       "name": "Světlomet",
       "cost": 1100,
-      "km": 0,
       "fx": {
        "can_see_camo": true,
        "grant_camo_vision_to_all_in_radius": true
@@ -1943,7 +1816,6 @@ window.TD = {
       "tier": 3,
       "name": "Královská zbrojnice",
       "cost": 3500,
-      "km": 0,
       "fx": {
        "grant_true_damage_type_to_all_in_radius": true
       },
@@ -1953,8 +1825,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Volání do zbraně",
-      "cost": 3850,
-      "km": 2,
+      "cost": 4350,
       "fx": {
        "ability": {
         "name": "Bojový roh",
@@ -1969,8 +1840,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Domobrana celé říše",
-      "cost": 10500,
-      "km": 5,
+      "cost": 12500,
       "fx": {
        "ability_upgrade": {
         "name": "Královský rozkaz",
@@ -1988,7 +1858,6 @@ window.TD = {
       "tier": 1,
       "name": "Smlouvání s cechy",
       "cost": 400,
-      "km": 0,
       "fx": {
        "discount_upgrades_t1_to_t3_pct": 0.1
       },
@@ -1999,7 +1868,6 @@ window.TD = {
       "tier": 2,
       "name": "Královské výsady",
       "cost": 500,
-      "km": 0,
       "fx": {
        "discount_upgrades_t1_to_t3_pct": 0.15
       },
@@ -2010,7 +1878,6 @@ window.TD = {
       "tier": 3,
       "name": "Městská pokladnice",
       "cost": 1600,
-      "km": 0,
       "fx": {
        "bonus_cash_per_pop_in_radius_pct": 0.5
       },
@@ -2020,8 +1887,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Knihovna moudrosti",
-      "cost": 3050,
-      "km": 2,
+      "cost": 3550,
       "fx": {
        "bonus_cash_from_farms_in_radius_pct": 0.2,
        "flashcard_cash_bonus_pct": 0.25
@@ -2032,8 +1898,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Velká akademie",
-      "cost": 7500,
-      "km": 5,
+      "cost": 9500,
       "fx": {
        "absorb_nearby_farms_for_mega_income": true,
        "base_income_per_wave": 1500
@@ -2073,7 +1938,6 @@ window.TD = {
       "tier": 1,
       "name": "Hlubší šachty",
       "cost": 400,
-      "km": 0,
       "fx": {
        "carts_add": 2
       },
@@ -2084,7 +1948,6 @@ window.TD = {
       "tier": 2,
       "name": "Bohatá žíla",
       "cost": 550,
-      "km": 0,
       "fx": {
        "carts_add": 2
       },
@@ -2095,7 +1958,6 @@ window.TD = {
       "tier": 3,
       "name": "Trpasličí kamenolom",
       "cost": 1800,
-      "km": 0,
       "fx": {
        "carts_set": 16
       },
@@ -2105,8 +1967,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Královská mincovna",
-      "cost": 3850,
-      "km": 2,
+      "cost": 4350,
       "fx": {
        "carts_set": 5,
        "cart_value_set": 230
@@ -2117,8 +1978,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pokladnice dračí hory",
-      "cost": 10400,
-      "km": 5,
+      "cost": 12400,
       "fx": {
        "cart_value_set": 700,
        "buff_all_other_farms_income_pct": 0.25
@@ -2132,7 +1992,6 @@ window.TD = {
       "tier": 1,
       "name": "Dlouhodobý úrok",
       "cost": 300,
-      "km": 0,
       "fx": {
        "cart_value_pct_add": 0.1
       },
@@ -2143,7 +2002,6 @@ window.TD = {
       "tier": 2,
       "name": "Cechovní úschovna",
       "cost": 600,
-      "km": 0,
       "fx": {
        "cart_value_pct_add": 0.25,
        "flashcard_bonus_gold_add": 15
@@ -2155,7 +2013,6 @@ window.TD = {
       "tier": 3,
       "name": "Královská banka",
       "cost": 2200,
-      "km": 0,
       "fx": {
        "bank_mode": true,
        "cart_mult_set": 1.8,
@@ -2168,8 +2025,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Půjčka koruny",
-      "cost": 4100,
-      "km": 2,
+      "cost": 4600,
       "fx": {
        "bank_mode": true,
        "cart_mult_set": 2.5,
@@ -2187,8 +2043,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Císařská klenotnice",
-      "cost": 11700,
-      "km": 5,
+      "cost": 13700,
       "fx": {
        "bank_capacity": 20000,
        "ability_upgrade": {
@@ -2207,7 +2062,6 @@ window.TD = {
       "tier": 1,
       "name": "Samojízdný vozík",
       "cost": 200,
-      "km": 0,
       "fx": {
        "cart_value_pct_add": 0.1,
        "sell_value_bonus_pct": 0.05
@@ -2219,7 +2073,6 @@ window.TD = {
       "tier": 2,
       "name": "Cenné drahokamy",
       "cost": 400,
-      "km": 0,
       "fx": {
        "cart_value_pct_add": 0.2,
        "sell_value_bonus_pct": 0.1
@@ -2231,7 +2084,6 @@ window.TD = {
       "tier": 3,
       "name": "Kupecké tržiště",
       "cost": 1650,
-      "km": 0,
       "fx": {
        "cart_mult_set": 2.5,
        "lives_generated_per_wave": 2
@@ -2242,8 +2094,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Velký bazar",
-      "cost": 3550,
-      "km": 2,
+      "cost": 4050,
       "fx": {
        "cart_mult_set": 5,
        "lives_generated_per_wave": 5,
@@ -2255,8 +2106,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Srdce obchodních cest",
-      "cost": 11100,
-      "km": 5,
+      "cost": 13100,
       "fx": {
        "cart_mult_set": 15,
        "lives_generated_per_wave": 15,
@@ -2304,7 +2154,6 @@ window.TD = {
       "tier": 1,
       "name": "Větší svazky",
       "cost": 150,
-      "km": 0,
       "fx": {
        "pierce_add": 4
       },
@@ -2315,7 +2164,6 @@ window.TD = {
       "tier": 2,
       "name": "Rozžhavené ostny",
       "cost": 280,
-      "km": 0,
       "fx": {
        "damage_type_set": "normal",
        "burn_dps": 1,
@@ -2328,7 +2176,6 @@ window.TD = {
       "tier": 3,
       "name": "Medvědí čelisti",
       "cost": 850,
-      "km": 0,
       "fx": {
        "damage_add": 2,
        "bonus_ceramic_damage": 4,
@@ -2341,8 +2188,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Trpasličí minové pole",
-      "cost": 2400,
-      "km": 2,
+      "cost": 2900,
       "fx": {
        "damage_add": 3,
        "explode_on_trap_deplete": true,
@@ -2356,8 +2202,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pevnost věčných min",
-      "cost": 8300,
-      "km": 5,
+      "cost": 10300,
       "fx": {
        "damage_add": 6,
        "pierce_add": 6,
@@ -2375,7 +2220,6 @@ window.TD = {
       "tier": 1,
       "name": "Dvojitý katapult",
       "cost": 180,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.72
       },
@@ -2386,7 +2230,6 @@ window.TD = {
       "tier": 2,
       "name": "Široký rozptyl",
       "cost": 320,
-      "km": 0,
       "fx": {
        "range_add_px": 45,
        "max_traps_on_track_add": 10
@@ -2398,7 +2241,6 @@ window.TD = {
       "tier": 3,
       "name": "Trhač králů",
       "cost": 1150,
-      "km": 0,
       "fx": {
        "bonus_boss_damage": 9,
        "bonus_moab_damage": 9,
@@ -2411,8 +2253,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Kobercový výsev",
-      "cost": 2800,
-      "km": 2,
+      "cost": 3300,
       "fx": {
        "attack_interval_mult": 0.65,
        "ability": {
@@ -2430,8 +2271,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Bouře oceli",
-      "cost": 8800,
-      "km": 5,
+      "cost": 10800,
       "fx": {
        "attack_interval_mult": 0.5,
        "bonus_boss_damage": 31,
@@ -2447,7 +2287,6 @@ window.TD = {
       "tier": 1,
       "name": "Kalená ocel",
       "cost": 140,
-      "km": 0,
       "fx": {
        "trap_lifetime_add_s": 50,
        "persist_between_waves": true
@@ -2459,7 +2298,6 @@ window.TD = {
       "tier": 2,
       "name": "Chytré zaměření",
       "cost": 240,
-      "km": 0,
       "fx": {
        "allow_target_priority": true,
        "start_of_wave_burst_mult": 3,
@@ -2472,7 +2310,6 @@ window.TD = {
       "tier": 3,
       "name": "Diamantové hroty",
       "cost": 950,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 2.2,
        "pierce_add": 45,
@@ -2485,8 +2322,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Runová barikáda",
-      "cost": 2650,
-      "km": 2,
+      "cost": 3150,
       "fx": {
        "damage_add": 3,
        "pierce_add": 50,
@@ -2499,8 +2335,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Neprostupná brána království",
-      "cost": 7900,
-      "km": 5,
+      "cost": 9900,
       "fx": {
        "damage_add": 8,
        "pierce_add": 200,
@@ -2546,7 +2381,6 @@ window.TD = {
       "tier": 1,
       "name": "Dubové trny",
       "cost": 160,
-      "km": 0,
       "fx": {
        "pierce_add": 1,
        "damage_type_set": "normal"
@@ -2558,7 +2392,6 @@ window.TD = {
       "tier": 2,
       "name": "Srdce hromu",
       "cost": 330,
-      "km": 0,
       "fx": {
        "secondary_zap_interval_s": 2,
        "zap_damage": 2,
@@ -2572,7 +2405,6 @@ window.TD = {
       "tier": 3,
       "name": "Druid vichřice",
       "cost": 920,
-      "km": 0,
       "fx": {
        "secondary_tornado_interval_s": 2.8,
        "tornado_pierce": 18,
@@ -2585,8 +2417,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Posel bouře",
-      "cost": 2650,
-      "km": 2,
+      "cost": 3150,
       "fx": {
        "secondary_ball_lightning_interval_s": 4.2,
        "ball_lightning_dps": 8,
@@ -2600,8 +2431,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Hněv nebeské bouře",
-      "cost": 9300,
-      "km": 5,
+      "cost": 11300,
       "fx": {
        "tornado_affects_moab": true,
        "tornado_moab_knockback_px": 55,
@@ -2618,7 +2448,6 @@ window.TD = {
       "tier": 1,
       "name": "Trnitý houštin",
       "cost": 210,
-      "km": 0,
       "fx": {
        "projectiles_add": 3,
        "spread_deg": 38
@@ -2630,7 +2459,6 @@ window.TD = {
       "tier": 2,
       "name": "Dubové srdce",
       "cost": 310,
-      "km": 0,
       "fx": {
        "strip_regrow": true,
        "bonus_regrow_damage": 2
@@ -2642,7 +2470,6 @@ window.TD = {
       "tier": 3,
       "name": "Šlahouny pralesa",
       "cost": 1050,
-      "km": 0,
       "fx": {
        "global_vine_grab_interval_s": 2.4,
        "vine_grab_damage_per_s": 8,
@@ -2656,8 +2483,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Dar úrody",
-      "cost": 2450,
-      "km": 2,
+      "cost": 2950,
       "fx": {
        "range_add_px": 25,
        "ability": {
@@ -2677,8 +2503,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Duch prastarého hvozdu",
-      "cost": 9800,
-      "km": 5,
+      "cost": 11800,
       "fx": {
        "full_track_thorns_dps": 12,
        "full_track_thorns_bonus_moab_dps": 18,
@@ -2695,7 +2520,6 @@ window.TD = {
       "tier": 1,
       "name": "Zálesákův dosah",
       "cost": 130,
-      "km": 0,
       "fx": {
        "range_add_px": 30,
        "attack_interval_mult": 0.9
@@ -2707,7 +2531,6 @@ window.TD = {
       "tier": 2,
       "name": "Srdce pomsty",
       "cost": 270,
-      "km": 0,
       "fx": {
        "speed_boost_per_leak_pct": 5,
        "max_leak_speed_boost_pct": 80,
@@ -2720,7 +2543,6 @@ window.TD = {
       "tier": 3,
       "name": "Medvědí zuřivost",
       "cost": 880,
-      "km": 0,
       "fx": {
        "consecutive_hit_speed_stack_pct": 5,
        "max_consecutive_speed_bonus_pct": 75,
@@ -2732,8 +2554,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Volání smečky",
-      "cost": 2250,
-      "km": 2,
+      "cost": 2750,
       "fx": {
        "aura_other_druids_attack_speed_pct": 12,
        "max_pack_stacks": 5,
@@ -2746,8 +2567,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Vtělení prastaré šelmy",
-      "cost": 8400,
-      "km": 5,
+      "cost": 10400,
       "fx": {
        "damage_add": 4,
        "attack_interval_mult": 0.55,
@@ -2793,7 +2613,6 @@ window.TD = {
       "tier": 1,
       "name": "Stínová disciplína",
       "cost": 170,
-      "km": 0,
       "fx": {
        "range_add_px": 20,
        "attack_interval_mult": 0.82
@@ -2805,7 +2624,6 @@ window.TD = {
       "tier": 2,
       "name": "Břitké hrany",
       "cost": 260,
-      "km": 0,
       "fx": {
        "pierce_add": 2,
        "camo_damage_bonus": 1
@@ -2817,7 +2635,6 @@ window.TD = {
       "tier": 3,
       "name": "Dvojitý hod",
       "cost": 720,
-      "km": 0,
       "fx": {
        "projectiles_set": 2,
        "spread_deg": 10
@@ -2828,8 +2645,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Mistr pěti čepelí",
-      "cost": 2150,
-      "km": 2,
+      "cost": 2650,
       "fx": {
        "projectiles_set": 5,
        "damage_add": 1,
@@ -2842,8 +2658,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Velmistr stínů",
-      "cost": 8100,
-      "km": 5,
+      "cost": 10100,
       "fx": {
        "projectiles_set": 8,
        "damage_add": 3,
@@ -2859,7 +2674,6 @@ window.TD = {
       "tier": 1,
       "name": "Omamný prach",
       "cost": 160,
-      "km": 0,
       "fx": {
        "knockback_chance": 0.25,
        "knockback_px": 28,
@@ -2873,7 +2687,6 @@ window.TD = {
       "tier": 2,
       "name": "Kouřová clona",
       "cost": 290,
-      "km": 0,
       "fx": {
        "strip_camo_on_hit": true,
        "decamo_radius_px": 35
@@ -2885,7 +2698,6 @@ window.TD = {
       "tier": 3,
       "name": "Škola stínů",
       "cost": 820,
-      "km": 0,
       "fx": {
        "aura_other_ninjas_attack_speed_pct": 8,
        "aura_other_ninjas_range_pct": 5,
@@ -2897,8 +2709,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Velká sabotáž",
-      "cost": 2450,
-      "km": 2,
+      "cost": 2950,
       "fx": {
        "ability": {
         "name": "Velká sabotáž",
@@ -2916,8 +2727,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pán noční sabotáže",
-      "cost": 8500,
-      "km": 5,
+      "cost": 10500,
       "fx": {
        "ability_duration_s": 22,
        "ability_spawn_moab_hp_reduction_pct": 25,
@@ -2933,7 +2743,6 @@ window.TD = {
       "tier": 1,
       "name": "Naváděný hod",
       "cost": 150,
-      "km": 0,
       "fx": {
        "homing_projectiles": true,
        "projectile_speed_mult": 1.2
@@ -2945,7 +2754,6 @@ window.TD = {
       "tier": 2,
       "name": "Železné ježky",
       "cost": 230,
-      "km": 0,
       "fx": {
        "secondary_caltrops_interval_s": 2.6,
        "caltrops_damage": 1,
@@ -2958,7 +2766,6 @@ window.TD = {
       "tier": 3,
       "name": "Oslepující bomba",
       "cost": 960,
-      "km": 0,
       "fx": {
        "every_nth_shot_flash_bomb": 4,
        "flash_bomb_damage": 4,
@@ -2972,8 +2779,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Přísavné nálože",
-      "cost": 2700,
-      "km": 2,
+      "cost": 3200,
       "fx": {
        "secondary_sticky_bomb_interval_s": 3.8,
        "sticky_bomb_fuse_s": 2,
@@ -2987,8 +2793,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Mistr demolice",
-      "cost": 9100,
-      "km": 5,
+      "cost": 11100,
       "fx": {
        "sticky_bomb_global_range": true,
        "sticky_bomb_boss_damage_set": 650,
@@ -3037,7 +2842,6 @@ window.TD = {
       "tier": 1,
       "name": "Rychlá křídla",
       "cost": 180,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.78,
        "flight_speed_mult": 1.2
@@ -3049,7 +2853,6 @@ window.TD = {
       "tier": 2,
       "name": "Hustá salva",
       "cost": 290,
-      "km": 0,
       "fx": {
        "projectiles_add": 4,
        "pierce_add": 1
@@ -3061,7 +2864,6 @@ window.TD = {
       "tier": 3,
       "name": "Lovec monster",
       "cost": 1100,
-      "km": 0,
       "fx": {
        "secondary_moab_missile_interval_s": 2.4,
        "moab_missile_count": 2,
@@ -3075,8 +2877,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Nebeská eskadra",
-      "cost": 3050,
-      "km": 2,
+      "cost": 3550,
       "fx": {
        "attack_interval_mult": 0.55,
        "projectiles_add": 4,
@@ -3089,8 +2890,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pán nebeské pevnosti",
-      "cost": 10300,
-      "km": 5,
+      "cost": 12300,
       "fx": {
        "projectiles_set": 24,
        "damage_add": 4,
@@ -3108,7 +2908,6 @@ window.TD = {
       "tier": 1,
       "name": "Zápalné pumy",
       "cost": 190,
-      "km": 0,
       "fx": {
        "drop_bomb_on_track_interval_s": 1.6,
        "track_bomb_damage": 3,
@@ -3123,7 +2922,6 @@ window.TD = {
       "tier": 2,
       "name": "Bystrý zrak gryfa",
       "cost": 260,
-      "km": 0,
       "fx": {
        "can_see_camo": true,
        "camo_damage_bonus": 1
@@ -3135,7 +2933,6 @@ window.TD = {
       "tier": 3,
       "name": "Kobercový nálet",
       "cost": 980,
-      "km": 0,
       "fx": {
        "track_bomb_cluster_count": 4,
        "track_bomb_damage_add": 4,
@@ -3147,8 +2944,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Soudný den z nebes",
-      "cost": 2900,
-      "km": 2,
+      "cost": 3400,
       "fx": {
        "track_bomb_damage_add": 8,
        "ability": {
@@ -3167,8 +2963,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Posel apokalypsy",
-      "cost": 9900,
-      "km": 5,
+      "cost": 11900,
       "fx": {
        "track_bomb_damage_set": 40,
        "ability_global_damage_set": 850,
@@ -3184,7 +2979,6 @@ window.TD = {
       "tier": 1,
       "name": "Ostré pařáty",
       "cost": 150,
-      "km": 0,
       "fx": {
        "pierce_add": 3,
        "projectile_speed_mult": 1.25
@@ -3196,7 +2990,6 @@ window.TD = {
       "tier": 2,
       "name": "Cvičený let",
       "cost": 280,
-      "km": 0,
       "fx": {
        "flight_modes_unlocked": [
         "circle",
@@ -3212,7 +3005,6 @@ window.TD = {
       "tier": 3,
       "name": "Naváděné šipky",
       "cost": 1050,
-      "km": 0,
       "fx": {
        "attack_mode_set": "targeted_homing_stream",
        "projectiles_set": 3,
@@ -3225,8 +3017,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Přízrak oblohy",
-      "cost": 3000,
-      "km": 2,
+      "cost": 3500,
       "fx": {
        "secondary_explosive_shell_every_n_shots": 2,
        "shell_damage": 8,
@@ -3240,8 +3031,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Létající citadela",
-      "cost": 10500,
-      "km": 5,
+      "cost": 12500,
       "fx": {
        "independent_turrets_count": 2,
        "attack_interval_mult": 0.5,
@@ -3290,7 +3080,6 @@ window.TD = {
       "tier": 1,
       "name": "Větší ráže",
       "cost": 190,
-      "km": 0,
       "fx": {
        "explosion_radius_add_px": 15,
        "pierce_add": 15
@@ -3302,7 +3091,6 @@ window.TD = {
       "tier": 2,
       "name": "Drtivý dopad",
       "cost": 310,
-      "km": 0,
       "fx": {
        "damage_add": 2
       },
@@ -3313,7 +3101,6 @@ window.TD = {
       "tier": 3,
       "name": "Otřesná vlna",
       "cost": 920,
-      "km": 0,
       "fx": {
        "stun_duration_s": 1.1,
        "shockwave_outer_radius_px": 95,
@@ -3326,8 +3113,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Drsňák",
-      "cost": 2700,
-      "km": 2,
+      "cost": 3200,
       "fx": {
        "damage_add": 7,
        "explosion_radius_add_px": 25,
@@ -3342,8 +3128,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Kladivo nebes",
-      "cost": 9300,
-      "km": 5,
+      "cost": 11300,
       "fx": {
        "damage_add": 24,
        "explosion_radius_add_px": 45,
@@ -3361,7 +3146,6 @@ window.TD = {
       "tier": 1,
       "name": "Rychlé nabíjení",
       "cost": 170,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.75
       },
@@ -3372,7 +3156,6 @@ window.TD = {
       "tier": 2,
       "name": "Těžké granáty",
       "cost": 320,
-      "km": 0,
       "fx": {
        "damage_type_set": "normal",
        "bonus_moab_damage": 3,
@@ -3385,7 +3168,6 @@ window.TD = {
       "tier": 3,
       "name": "Dvojhlavňový moždíř",
       "cost": 1050,
-      "km": 0,
       "fx": {
        "attack_interval_mult": 0.55,
        "scatter_radius_px": 8
@@ -3396,8 +3178,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Dělostřelecká baterie",
-      "cost": 2900,
-      "km": 2,
+      "cost": 3400,
       "fx": {
        "attack_interval_mult": 0.5,
        "bonus_stunned_damage": 6,
@@ -3417,8 +3198,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pán hromové palby",
-      "cost": 9600,
-      "km": 5,
+      "cost": 11600,
       "fx": {
        "damage_add": 6,
        "bonus_moab_damage": 15,
@@ -3435,7 +3215,6 @@ window.TD = {
       "tier": 1,
       "name": "Přesná muška",
       "cost": 140,
-      "km": 0,
       "fx": {
        "scatter_radius_px": 0,
        "allow_auto_follow_target": true
@@ -3447,7 +3226,6 @@ window.TD = {
       "tier": 2,
       "name": "Řecký oheň",
       "cost": 270,
-      "km": 0,
       "fx": {
        "burn_dps": 3,
        "burn_duration_s": 3.5
@@ -3459,7 +3237,6 @@ window.TD = {
       "tier": 3,
       "name": "Světlice odhalení",
       "cost": 1150,
-      "km": 0,
       "fx": {
        "strip_camo_on_hit": true,
        "decamo_radius_px": 85,
@@ -3471,9 +3248,8 @@ window.TD = {
      },
      {
       "tier": 4,
-      "name": "Rozbíječ pečetí",
-      "cost": 2650,
-      "km": 2,
+      "name": "Runový moždíř",
+      "cost": 3150,
       "fx": {
        "strip_fortified_from_non_moab": true,
        "strip_regrow": true,
@@ -3486,8 +3262,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Popelavý soud",
-      "cost": 8900,
-      "km": 5,
+      "cost": 10900,
       "fx": {
        "burn_dps_set": 45,
        "burn_bonus_boss_dps": 35,
@@ -3533,7 +3308,6 @@ window.TD = {
       "tier": 1,
       "name": "Automatické střílny",
       "cost": 200,
-      "km": 0,
       "fx": {
        "spawn_sentry_interval_s": 9,
        "sentry_duration_s": 25,
@@ -3550,7 +3324,6 @@ window.TD = {
       "tier": 2,
       "name": "Rychlá montáž",
       "cost": 260,
-      "km": 0,
       "fx": {
        "spawn_sentry_interval_s": 5.5,
        "max_active_sentries": 4
@@ -3562,7 +3335,6 @@ window.TD = {
       "tier": 3,
       "name": "Těžké hřeby",
       "cost": 780,
-      "km": 0,
       "fx": {
        "pierce_add": 4,
        "sentry_pierce_add": 2,
@@ -3576,8 +3348,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Mistr konstruktér",
-      "cost": 2500,
-      "km": 2,
+      "cost": 3000,
       "fx": {
        "sentry_types_set": [
         "crushing_mace",
@@ -3594,8 +3365,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Pán parních automatů",
-      "cost": 8800,
-      "km": 5,
+      "cost": 10800,
       "fx": {
        "sentry_damage_set": 6,
        "sentry_attack_interval_s": 0.28,
@@ -3612,7 +3382,6 @@ window.TD = {
       "tier": 1,
       "name": "Delší dosah",
       "cost": 130,
-      "km": 0,
       "fx": {
        "range_add_px": 35,
        "sentry_range_add_px": 25
@@ -3624,7 +3393,6 @@ window.TD = {
       "tier": 2,
       "name": "Demontáž zbroje",
       "cost": 310,
-      "km": 0,
       "fx": {
        "bonus_moab_damage": 2,
        "bonus_fortified_damage": 2,
@@ -3637,7 +3405,6 @@ window.TD = {
       "tier": 3,
       "name": "Čisticí pěna",
       "cost": 820,
-      "km": 0,
       "fx": {
        "spawn_foam_on_track_interval_s": 2,
        "foam_duration_s": 8,
@@ -3653,8 +3420,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Přetaktování",
-      "cost": 3050,
-      "km": 2,
+      "cost": 3550,
       "fx": {
        "foam_pierce_add": 15,
        "ability": {
@@ -3674,8 +3440,7 @@ window.TD = {
      {
       "tier": 5,
       "name": "Ultrataktování",
-      "cost": 10800,
-      "km": 5,
+      "cost": 12800,
       "fx": {
        "ability_permanent_stack_speed_pct": 6,
        "ability_max_permanent_stacks": 10,
@@ -3690,7 +3455,6 @@ window.TD = {
       "tier": 1,
       "name": "Velké hřeby",
       "cost": 160,
-      "km": 0,
       "fx": {
        "pierce_add": 5,
        "damage_add": 1
@@ -3702,7 +3466,6 @@ window.TD = {
       "tier": 2,
       "name": "Přišpendlení",
       "cost": 240,
-      "km": 0,
       "fx": {
        "pin_stun_duration_s": 0.85
       },
@@ -3713,7 +3476,6 @@ window.TD = {
       "tier": 3,
       "name": "Dvojitý hřebíkomet",
       "cost": 690,
-      "km": 0,
       "fx": {
        "projectiles_set": 2,
        "attack_interval_mult": 0.55,
@@ -3725,8 +3487,7 @@ window.TD = {
      {
       "tier": 4,
       "name": "Klecová past",
-      "cost": 2400,
-      "km": 2,
+      "cost": 2900,
       "fx": {
        "deploy_bloon_trap_interval_s": 10,
        "trap_capacity_rbe": 120,
@@ -3738,15 +3499,14 @@ window.TD = {
      {
       "tier": 5,
       "name": "Požírač králů",
-      "cost": 9500,
-      "km": 5,
+      "cost": 11500,
       "fx": {
        "deploy_bloon_trap_interval_s": 4.5,
        "trap_capacity_rbe": 1500,
        "trap_can_capture_boss_below_hp_pct": 0.35,
        "trap_cash_bonus_mult": 2.5
       },
-      "desc": "Obří runová klec (kapacita 1500 životů, obnova 4,5 s, zisk 2,5× zlata) dokáže okamžitě spolknout i slizového krále pod 35 % životů (pokud má rozbitou pečeť).",
+      "desc": "Obří runová klec (kapacita 1500 životů, obnova 4,5 s, zisk 2,5× zlata) dokáže okamžitě spolknout i slizového krále pod 35 % životů.",
       "visual": "Monumentální zlatá trpasličí slévárna s jeřábem spouštějícím na cestu obří diamantovou klec."
      }
     ]
@@ -3822,7 +3582,7 @@ window.TD = {
     {
      "level": 10,
      "xp": 5140,
-     "text": "Odemkne Schopnost 2: Střela drakobijce (vypálí obří runové kopí, které udělí 500 poškození nejsilnějšímu cíli a okamžitě rozbije 2 Runové pečetě štítu krále. Cooldown 60 s)."
+     "text": "Odemkne Schopnost 2: Střela drakobijce (vypálí obří runové kopí, které udělí 500 poškození nejsilnějšímu cíli a na 6 s zvýší poškození, které dostává, o 30 %. Cooldown 60 s)."
     },
     {
      "level": 11,
@@ -3872,7 +3632,7 @@ window.TD = {
     {
      "level": 20,
      "xp": 17000,
-     "text": "Železná past trvá 7 sekund (+80 % přijímaného poškození). Střela drakobijce uděluje 2 500 poškození a rozbije 3 Runové pečetě!"
+     "text": "Železná past trvá 7 sekund (+80 % přijímaného poškození). Střela drakobijce uděluje 2 500 poškození a na 8 s zvýší přijímané poškození o 50 %."
     }
    ],
    "col": "#b91c1c",
@@ -3894,8 +3654,8 @@ window.TD = {
     "radius_px": 18
    },
    "passive": {
-    "name": "Nabití krystaly",
-    "description": "Každý aktuálně držený Krystal moudrosti (KM) v inventáři hráče zvyšuje Radčin průraz o +1 a poloměr jejích výbuchů o +5 % (maximálně do bonusu za 10 KM)."
+    "name": "Nabitá hůl",
+    "description": "Za každé 4 správné odpovědi získá Radka 1 náboj (nejvýš 10). Každý náboj dává blesku +1 průraz a o 5 % delší skok."
    },
    "levels": [
     {
@@ -3961,7 +3721,7 @@ window.TD = {
     {
      "level": 13,
      "xp": 8150,
-     "text": "Pasivní bonus z Krystalů moudrosti nyní přidává za každý držený KM také +2 % k rychlosti útoku (až +20 %)."
+     "text": "Každý náboj v holi přidává také +2 % k rychlosti útoku (až +20 %)."
     },
     {
      "level": 14,
@@ -3996,7 +3756,7 @@ window.TD = {
     {
      "level": 20,
      "xp": 17000,
-     "text": "Očistná runa dává 60 poškození po celé mapě. Bouře živlů uděluje 100 poškození za sekundu po dobu 12 sekund a strhne 2 Runové pečetě z králů!"
+     "text": "Očistná runa dává 60 poškození po celé mapě. Bouře živlů uděluje 100 poškození za sekundu po dobu 12 sekund a slizoví králové po tu dobu dostávají o 30 % vyšší poškození."
     }
    ],
    "col": "#6d28d9",
@@ -4019,7 +3779,7 @@ window.TD = {
    },
    "passive": {
     "name": "Královské stipendium",
-    "description": "Každá správně zodpovězená kartička dává o +30 % více zlaťáků a prodlužuje trvání Královského požehnání (Streak bonusu) z 10 na 15 sekund."
+    "description": "Každá správně zodpovězená kartička dává o +30 % více zlaťáků."
    },
    "levels": [
     {
@@ -4095,7 +3855,7 @@ window.TD = {
     {
      "level": 15,
      "xp": 10430,
-     "text": "Za každých 5 správně zodpovězených kartiček dá Oskar +1 Krystal moudrosti navíc."
+     "text": "Za každou 5. správnou odpověď dá Oskar 300 zlaťáků navíc."
     },
     {
      "level": 16,
@@ -4105,7 +3865,7 @@ window.TD = {
     {
      "level": 17,
      "xp": 12910,
-     "text": "Studium kronik nyní zlevňuje příští upgrade o 25 % a příští správná kartička dá +1 KM navíc."
+     "text": "Studium kronik nyní zlevňuje příští upgrade o 25 % a příští správná odpověď vynese dvojnásobek zlaťáků."
     },
     {
      "level": 18,
@@ -4120,7 +3880,7 @@ window.TD = {
     {
      "level": 20,
      "xp": 17000,
-     "text": "Královské požehnání trvá 16 sekund, zvyšuje rychlost útoku všech věží o 60 % a každá správná kartička dává dvojnásobek (+100 %) zlaťáků i +2 KM místo 1!"
+     "text": "Královské požehnání trvá 16 sekund, zvyšuje rychlost útoku všech věží o 60 % a každá správná odpověď dává dvojnásobek (+100 %) zlaťáků."
     }
    ],
    "col": "#0f766e",
@@ -4139,7 +3899,6 @@ window.TD = {
    "traits": [],
    "look": "Malá modrá průsvitná kapička slizu.",
    "boss": false,
-   "seal": null,
    "col": "#60a5fa",
    "r": 8
   },
@@ -4160,7 +3919,6 @@ window.TD = {
    "traits": [],
    "look": "Jasně zelený slizák s drobnými lístky uvnitř rosolu.",
    "boss": false,
-   "seal": null,
    "col": "#4ade80",
    "r": 10
   },
@@ -4181,7 +3939,6 @@ window.TD = {
    "traits": [],
    "look": "Žlutooranžový pružný slizák s větším jádrem.",
    "boss": false,
-   "seal": null,
    "col": "#f59e0b",
    "r": 11
   },
@@ -4204,7 +3961,6 @@ window.TD = {
    ],
    "look": "Růžovo-žlutý protáhlý slizák, za kterým zůstávají jiskry.",
    "boss": false,
-   "seal": null,
    "col": "#f472b6",
    "r": 10
   },
@@ -4227,7 +3983,6 @@ window.TD = {
    ],
    "look": "Hutný černý dehtový sliz pohlcující otřesy.",
    "boss": false,
-   "seal": null,
    "col": "#27272a",
    "r": 9
   },
@@ -4250,7 +4005,6 @@ window.TD = {
    ],
    "look": "Sněhově bílý slizák obklopený lehkým mrazivým oparem.",
    "boss": false,
-   "seal": null,
    "col": "#f1f5f9",
    "r": 9
   },
@@ -4274,7 +4028,6 @@ window.TD = {
    ],
    "look": "Fialový slizák se zářícím antimagickým znakem na povrchu.",
    "boss": false,
-   "seal": null,
    "col": "#a855f7",
    "r": 11
   },
@@ -4297,7 +4050,6 @@ window.TD = {
    ],
    "look": "Šedý slizák naražený v těžké železné rytířské helmě.",
    "boss": false,
-   "seal": null,
    "col": "#94a3b8",
    "r": 12
   },
@@ -4323,7 +4075,6 @@ window.TD = {
    "traits": [],
    "look": "Barevně měňavý slizák spojující oheň a led.",
    "boss": false,
-   "seal": null,
    "col": "rainbow",
    "r": 12
   },
@@ -4344,14 +4095,13 @@ window.TD = {
    "traits": [],
    "look": "Tuhý slizák pokrytý popraskanou zlatou krustou (vydrží 10 zásahů před rozpadem).",
    "boss": false,
-   "seal": null,
    "col": "#eab308",
    "r": 14
   },
   "slizovy_obr": {
    "id": "slizovy_obr",
    "name": "Slizový obr",
-   "hp": 200,
+   "hp": 260,
    "speed": 40,
    "kids": [
     {
@@ -4367,19 +4117,13 @@ window.TD = {
    ],
    "look": "Obrovský modrozelený slizák s dřevěným kyjem uvnitř těla a železnou korunou.",
    "boss": true,
-   "seal": {
-    "n": 2,
-    "red": 0.75,
-    "km": 3,
-    "decay": 0.02
-   },
    "col": "#14b8a6",
    "r": 30
   },
   "rudy_arcisliz": {
    "id": "rudy_arcisliz",
    "name": "Rudý arcisliz",
-   "hp": 700,
+   "hp": 910,
    "speed": 30,
    "kids": [
     {
@@ -4395,19 +4139,13 @@ window.TD = {
    ],
    "look": "Masivní krvavě rudý slizový kolos se zlatou korunou a planoucím jádrem.",
    "boss": true,
-   "seal": {
-    "n": 3,
-    "red": 0.75,
-    "km": 3,
-    "decay": 0.02
-   },
    "col": "#dc2626",
    "r": 38
   },
   "stinosliz_prizrak": {
    "id": "stinosliz_prizrak",
    "name": "Stínosliz Přízrak",
-   "hp": 400,
+   "hp": 520,
    "speed": 60,
    "kids": [
     {
@@ -4429,19 +4167,13 @@ window.TD = {
    ],
    "look": "Rychlý temný přízračný král v černé zbroji, který kombinuje průhlednost Duchslizu, železnou helmu a odolnost vůči výbuchům.",
    "boss": true,
-   "seal": {
-    "n": 2,
-    "red": 0.75,
-    "km": 3,
-    "decay": 0.02
-   },
    "col": "#1e1b4b",
    "r": 32
   },
   "prastary_kral_slizu": {
    "id": "prastary_kral_slizu",
    "name": "Prastarý král slizů",
-   "hp": 4000,
+   "hp": 5200,
    "speed": 22,
    "kids": [
     {
@@ -4463,12 +4195,6 @@ window.TD = {
    ],
    "look": "Gigantický fialovo-zlatý vládce všech slizáků s krystalovým trůnem uvnitř svého rosolovitého těla.",
    "boss": true,
-   "seal": {
-    "n": 4,
-    "red": 0.75,
-    "km": 4,
-    "decay": 0.02
-   },
    "col": "#7e22ce",
    "r": 50
   },
@@ -4491,7 +4217,6 @@ window.TD = {
    ],
    "look": "Světle tyrkysový průsvitný slizák s drobnými bílými křidélky po stranách, který se vznáší v duhové mýdlové bublině s výrazným stínem pod sebou.",
    "boss": false,
-   "seal": null,
    "col": "#5eead4",
    "r": 11,
    "tp": {
@@ -4520,7 +4245,6 @@ window.TD = {
    ],
    "look": "Karmínově červený slizák se zamračeným obočím, vyceněnými bílými tesáky a pulzujícími žlutými žilkami, ze kterého při zásahu stoupá pára.",
    "boss": false,
-   "seal": null,
    "col": "#dc2626",
    "r": 11,
    "tp": {
@@ -4550,7 +4274,6 @@ window.TD = {
    ],
    "look": "Limetkově zelený dvoulaločný slizák připomínající dělící se buňku se čtyřma malýma očima a dvěma pulzujícími oranžovými jádry uvnitř.",
    "boss": false,
-   "seal": null,
    "col": "#84cc16",
    "r": 12,
    "tp": {
@@ -4581,7 +4304,6 @@ window.TD = {
    ],
    "look": "Mohutný modrošedý slizák držící před sebou široký dubový pavézový štít pobitý zlatými nýty, kolem kterého září modrý ochranný kruh.",
    "boss": false,
-   "seal": null,
    "col": "#64748b",
    "r": 14,
    "tp": {
@@ -4611,7 +4333,6 @@ window.TD = {
    ],
    "look": "Smaragdově zelený slizák s dřevěnou kmenovou maskou s barevnými pírky a malou vyřezávanou holí se zeleným drahokamem uvnitř těla.",
    "boss": false,
-   "seal": null,
    "col": "#059669",
    "r": 13,
    "tp": {
@@ -4643,7 +4364,6 @@ window.TD = {
    ],
    "look": "Zemitě hnědý slizák s hornickou přilbou se svítilnou na čele a dvěma kovovými vrtáky po stranách těla, za kterým zůstává vyrytá brázda.",
    "boss": false,
-   "seal": null,
    "col": "#92400e",
    "r": 12,
    "tp": {
@@ -4681,7 +4401,6 @@ window.TD = {
    ],
    "look": "Kovově stříbrný slizák s velkým červeno-modrým podkovovitým magnetem trčícím z hlavy, kolem kterého rotují modré magnetické siločáry.",
    "boss": false,
-   "seal": null,
    "col": "#cbd5e1",
    "r": 14,
    "tp": {
@@ -4713,7 +4432,6 @@ window.TD = {
    ],
    "look": "Ledově azurový průsvitný slizák s korunou z ostrých špičatých rampouchů na zádech, který za sebou zanechává namrzlou bílou stopu.",
    "boss": false,
-   "seal": null,
    "col": "#7dd3fc",
    "r": 13,
    "tp": {
@@ -4728,7 +4446,7 @@ window.TD = {
   "kralovna_roje": {
    "id": "kralovna_roje",
    "name": "Královna roje",
-   "hp": 320,
+   "hp": 420,
    "speed": 35,
    "kids": [
     {
@@ -4750,12 +4468,6 @@ window.TD = {
    ],
    "look": "Obrovský jantarově zlatý a smaragdový slizák s královskou čelenkou s tykadly, medovými plástvemi uvnitř rosolu a průsvitnými hmyzími křídly.",
    "boss": true,
-   "seal": {
-    "n": 3,
-    "red": 0.75,
-    "km": 3,
-    "decay": 0.02
-   },
    "col": "#f59e0b",
    "r": 36,
    "tp": {
@@ -4770,7 +4482,7 @@ window.TD = {
   "krystalovy_behemot": {
    "id": "krystalovy_behemot",
    "name": "Krystalový behemot",
-   "hp": 1200,
+   "hp": 1560,
    "speed": 25,
    "kids": [
     {
@@ -4794,12 +4506,6 @@ window.TD = {
    ],
    "look": "Kolosální indigově modrý slizák posetý obřími zářícími fialovými a tyrkysovými krystaly s platinovou korunou a geodou v hrudi.",
    "boss": true,
-   "seal": {
-    "n": 4,
-    "red": 0.75,
-    "km": 4,
-    "decay": 0.015
-   },
    "col": "#4338ca",
    "r": 44,
    "tp": {
@@ -5345,7 +5051,7 @@ window.TD = {
   {
    "n": 20,
    "gold": 195,
-   "why": "První Boss (Slizový obr) s Runovou pečetí (75% redukce poškození) doprovázený Štítonoši a Šamany. Zodpověz kartičky pro prolomení pečeti!",
+   "why": "První Boss (Slizový obr) doprovázený Štítonoši a Šamany. Připrav si věže, které dávají velké poškození do jednoho cíle.",
    "groups": [
     {
      "id": "slizovy_obr",
@@ -5504,7 +5210,7 @@ window.TD = {
   {
    "n": 25,
    "gold": 220,
-   "why": "Nový Boss: Královna roje (3 Runové pečeti)! Neustále rodí Dělivé slizy a zrychluje celý roj kolem sebe. Ideální chvíle pro první věž úrovně 5.",
+   "why": "Nový Boss: Královna roje! Neustále rodí Dělivé slizy a zrychluje celý roj kolem sebe. Ideální chvíle pro první věž úrovně 5.",
    "groups": [
     {
      "id": "kralovna_roje",
@@ -5674,7 +5380,7 @@ window.TD = {
   {
    "n": 30,
    "gold": 245,
-   "why": "Velký Boss: Rudý arcisliz (700 HP) doprovázený Královnou roje a Magnetickými slizáky! Nutné prolomit Runové pečeti svitky a soustředit palbu.",
+   "why": "Velký Boss: Rudý arcisliz (910 HP) doprovázený Královnou roje a Magnetickými slizáky! Nutné soustředit palbu.",
    "groups": [
     {
      "id": "rudy_arcisliz",
@@ -5749,7 +5455,7 @@ window.TD = {
   {
    "n": 32,
    "gold": 255,
-   "why": "Nový Boss: Krystalový behemot (1200 HP, obrněný, imunní vůči magii, krystalový štít omračující věže)! Nutná těžká fyzická/výbušná či pravá (normal) obrana.",
+   "why": "Nový Boss: Krystalový behemot (1560 HP, obrněný, imunní vůči magii, krystalový štít omračující věže)! Nutná těžká fyzická/výbušná či pravá (normal) obrana.",
    "groups": [
     {
      "id": "krystalovy_behemot",
@@ -6043,7 +5749,7 @@ window.TD = {
   {
    "n": 40,
    "gold": 500,
-   "why": "Finální bitva o království! Prastarý král slizů (4000 HP) doprovázený Krystalovým behemotem, Královnou roje, Stínoslizy a královskou gardou Štítonošů a Šamanů!",
+   "why": "Finální bitva o království! Prastarý král slizů (5200 HP) doprovázený Krystalovým behemotem, Královnou roje, Stínoslizy a královskou gardou Štítonošů a Šamanů!",
    "groups": [
     {
      "id": "prastary_kral_slizu",
@@ -6288,19 +5994,11 @@ window.TD = {
     "id": "gold",
     "name": "Zlaťáky",
     "symbol": "zl"
-   },
-   "secondary": {
-    "id": "knowledge_points",
-    "name": "Krystaly moudrosti",
-    "symbol": "KM"
-   },
-   "km_to_gold_conversion_rate": 100,
-   "gold_to_km_conversion_allowed": false
+   }
   },
   "singleplayer": {
    "starting_gold": 650,
    "starting_lives": 150,
-   "starting_knowledge_points": 0,
    "inter_wave_pause_s": 15,
    "early_wave_start_bonus_gold_per_s": 2,
    "end_of_wave_base_gold": 95,
@@ -6328,8 +6026,7 @@ window.TD = {
     }
    ],
    "sell_refund_between_waves_pct": 0.8,
-   "sell_refund_during_wave_pct": 0.7,
-   "sell_refund_knowledge_points_pct": 1
+   "sell_refund_during_wave_pct": 0.7
   },
   "flashcards": {
    "max_per_wave": 3,
@@ -6339,18 +6036,21 @@ window.TD = {
    "wrong_answer_consumes_wave_quota": false,
    "singleplayer_slow_motion_factor": 0.25,
    "singleplayer_slow_motion_max_s": 8,
-   "reward_knowledge_points": 1,
    "reward_base_gold": 35,
    "reward_per_wave_gold": 5,
-   "streak_required_count": 3,
-   "streak_bonus_knowledge_points": 1,
-   "streak_buff_duration_s": 10,
-   "streak_buff_attack_speed_pct": 0.1,
-   "emergency_flare_cost_km": 1,
    "emergency_flare_reveal_duration_s": 15,
-   "hero_xp_per_correct_answer": 120,
-   "direct_hero_xp_per_1_km": 350,
-   "versus_bucket_size": 5
+   "versus_bucket_size": 5,
+   "emergency_flare_cost_gold": 200
+  },
+  "hero_xp": {
+   "base": 220,
+   "per_wave": 15
+  },
+  "wave_quiz": {
+   "limit_s": 20,
+   "count_pct": 0.2,
+   "speed_pct": 0.1,
+   "boss_hp_pct": 0.2
   }
  },
  "versus": {
@@ -6385,8 +6085,8 @@ window.TD = {
   },
   "teams_2v2": {
    "shared_team_lives": 200,
-   "gold_and_km_transfer_tax_pct": 0.1,
-   "sent_enemies_split_per_opponent_pct": 0.5
+   "sent_enemies_split_per_opponent_pct": 0.5,
+   "gold_transfer_tax_pct": 0.1
   },
   "disconnect_handling": {
    "grace_period_s": 30,
@@ -6538,26 +6238,24 @@ window.TD = {
    {
     "id": "zkamenet_slizaky",
     "name": "Zkamenět slizáky",
-    "knowledge_points_cost": 2,
-    "effect": "Příští poslaná skupina slizáků na soupeře získá vlastnost Kamenný sliz (2× životy) zdarma."
+    "effect": "Příští poslaná skupina slizáků na soupeře získá vlastnost Kamenný sliz (2× životy).",
+    "cost_gold": 150,
+    "cost_gold_per_wave": 15,
+    "cooldown_s": 30
    },
    {
     "id": "kletba_zapomneni",
     "name": "Kletba zapomnění",
-    "knowledge_points_cost": 3,
-    "effect": "Uvrhne kletbu na soupeřovu nejsilnější věž (útočí o 50 % pomaleji po dobu 10 s, nebo dokud soupeř správně nerozluští 1 svitek)."
+    "effect": "Uvrhne kletbu na soupeřovu nejsilnější věž (útočí o 50 % pomaleji po dobu 10 s, nebo dokud soupeř správně nerozluští 1 svitek).",
+    "cost_gold": 250,
+    "cost_gold_per_wave": 25,
+    "cooldown_s": 30
    }
   ]
  },
  "coop": {
   "shared_lives": 150,
   "transfer_tax_pct": 0,
-  "team_quiz_every_n_waves": 5,
-  "team_quiz_time_limit_s": 10,
-  "team_quiz_reward_per_player": {
-   "gold": 150,
-   "knowledge_points": 2
-  },
   "scaling_by_player_count": {
    "2_players": {
     "starting_gold_per_player": 450,
@@ -6577,6 +6275,8 @@ window.TD = {
     "boss_hp_multiplier": 2.2,
     "pop_and_wave_reward_split_per_player": 0.25
    }
-  }
+  },
+  "wave_quiz_bonus_every_n_waves": 5,
+  "wave_quiz_bonus_gold": 150
  }
 };

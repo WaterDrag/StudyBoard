@@ -334,7 +334,7 @@ function cageTake(tr, e) {   // klec spolkne slizáka i s vrstvami a promění h
   let need = Math.max(1, Math.ceil(e.hp + rbeOf(e.t) - e.def.hp));
   if (isBoss(e)) {
     const cut = fx.trap_can_capture_boss_below_hp_pct;
-    if (!cut || e.hp / e.maxHp > cut || (e.seal && e.seal.s > 0)) return;
+    if (!cut || e.hp / e.maxHp > cut) return;
     need = 0;   // král pod hranicí životů jde do klece celý
   } else if (need > tr.hp) return;
   e.dead = true; e.shrunk = true; G.stats.pops++;

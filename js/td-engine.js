@@ -8,6 +8,7 @@ const TDEF = Object.fromEntries(TD.towers.map(t => [t.id, t]));
 const HDEF = Object.fromEntries(TD.heroes.map(h => [h.id, h]));
 const EDEF = TD.enemies;
 const ECON = TD.econ;
+const WQ = ECON.wave_quiz;   // otázka po vlně a trest za špatnou odpověď
 let G = null;
 let _uid = 0;
 
@@ -93,7 +94,7 @@ function leakOf(e) { return Math.max(1, Math.round(rbeOf(e.t) + (e.fort ? e.def.
 function spawnEnemy(t, pathIdx, d, mods = [], opt = {}) {
   const def = EDEF[t]; if (!def) return null;
   const fort = mods.includes('kamenny');
-  const hpMul = (opt.hpMul || 1) * (def.boss ? G.bossHpMul || 1 : 1);
+  const hpMul = (opt.hpMul || 1) * (def.boss ? (G.bossHpMul || 1) * (1 + WQ.boss_hp_pct * (opt.bounty ? 0 : G.pen)) : 1);   // poslaní králové ve versus trest za otázku nemají
   const e = {
     id: ++_uid, t, def, path: pathIdx, d,
     hp: def.hp * (fort ? 2 : 1) * hpMul, maxHp: def.hp * (fort ? 2 : 1) * hpMul,
@@ -110,11 +111,10 @@ function spawnEnemy(t, pathIdx, d, mods = [], opt = {}) {
   if (mods.includes('runovy_stit')) e.bubble = 1;
   if (def.traits.includes('flying')) e.flying = true;
   if (opt.boostUntil) { e.boostUntil = opt.boostUntil; e.boostPct = opt.boostPct; }
-  if (def.seal && !opt.noSeal) e.seal = { s: 1, n: def.seal.n };
   if (def.boss && G.sabotage?.bossCut && G.sabotage.until > G.time) { e.hp *= 1 - G.sabotage.bossCut; e.maxHp *= 1 - G.sabotage.bossCut; }
   const q = posAt(G.paths[pathIdx], d); e.x = q.x; e.y = q.y;
   G.enemies.push(e);
-  if (def.boss && !opt.noSeal) onBossSpawn(e);
+  if (def.boss && !opt.kid) onBossSpawn(e);
   return e;
 }
 const isBoss = e => e.def.boss;
@@ -175,7 +175,6 @@ function hitEnemy(e, dmg, type, o = {}) {
   if (e.shieldUntil > G.time) d *= 1 - (e.shieldPct || 0.5);                                   // Štítonoš poblíž
   if (e.prismUntil > G.time) d *= 1 - (tp?.shell_damage_reduction_pct || 0.8);                 // krystalový krunýř behemota
   if (type === 'sharp' && tp?.sharp_damage_reduction_pct) d *= 1 - tp.sharp_damage_reduction_pct;   // Magnetický sliz
-  if (e.seal && e.seal.s > 0) d *= 1 - e.def.seal.red;
   e.hp -= d; e.lastHit = G.time;
   if (tp && e.hp > 0) {
     if (tp.speed_boost_per_hit_pct) { e.rage = Math.min(pctOf(tp.max_speed_boost_pct || 125), (e.rageUntil > G.time ? e.rage : 0) + pctOf(tp.speed_boost_per_hit_pct)); e.rageUntil = G.time + (tp.enrage_duration_s || 3); }
@@ -225,7 +224,7 @@ function killEnemy(e, overflow, type, o) {
       // Dělivý sliz: roj se rozprskne dopředu i dozadu po cestě a chvíli zrychlí
       const off = swarm ? ((kids.length % 2 ? 1 : -1) * Math.ceil(kids.length / 2) * tpk.spawn_spread_px / 2) : -kids.length * 7;
       const kid = spawnEnemy(k.id, e.path, Math.max(-20, e.d + off), mods,
-        { hist: e.regrow || mods.includes('dorustajici') ? [...e.hist, e.t] : [], origin: e.origin, noSeal: true, spdMul: e.spdMul, hpMul: e.hpMulKids || 1, haste: e.haste,
+        { hist: e.regrow || mods.includes('dorustajici') ? [...e.hist, e.t] : [], origin: e.origin, kid: true, spdMul: e.spdMul, hpMul: e.hpMulKids || 1, haste: e.haste,
           boostUntil: swarm ? G.time + (tpk.children_speed_boost_duration_s || 1.2) : 0, boostPct: pctOf(tpk.children_speed_boost_pct || 30) });
       if (!kid) continue;
       kid.revealed = e.revealed; kid.armored = kid.armored && !e.stripLeadKids;
@@ -243,11 +242,11 @@ function onBossSpawn(e) {
     G.later.push({ at: G.time + 0.6, fn: () => { if (!e.dead) { addFx({ kind: 'missile', x: t.x, y: t.y, tx: e.x, ty: e.y, dur: 0.4 }); hitEnemy(e, t.fx.passive_auto_missile_on_moab_spawn_damage, 'true', { src: t }); } } });
   }
 }
-function breakSeals(n, only) {
-  for (const e of G.enemies) if (e.seal && e.seal.s > 0 && (!only || only === e)) {
-    e.seal.s = Math.max(0, e.seal.s - n / e.seal.n);
-    addFx({ kind: 'sealbreak', x: e.x, y: e.y, r: e.def.r, dur: 0.6 });
-  }
+// Oslabení: cíl dostává pct poškození navíc po dobu dur (silnější oslabení slabší nepřepíše)
+function weaken(e, pct, dur) {
+  if (e.dead || (e.vulnMulUntil > G.time && e.vulnMul > 1 + pct)) return;
+  e.vulnMul = 1 + pct; e.vulnMulUntil = Math.max(e.vulnMulUntil, G.time + dur);
+  addFx({ kind: 'sealbreak', x: e.x, y: e.y, r: e.def.r, dur: 0.6 });
 }
 
 /* ── Prostorová mřížka pro rychlé hledání slizáků ─────────────── */
@@ -394,17 +393,16 @@ function freeUpgrade(t, tier) {
 }
 function upgradeCost(t, p) {
   const u = TDEF[t.type].paths[p][t.up[p]]; if (!u) return null;
-  if (freeUpgrade(t, u.tier)) return { gold: 0, km: u.km, u };
+  if (freeUpgrade(t, u.tier)) return { gold: 0, u };
   let g = u.cost * G.costMul * (1 - discountAt(t.x, t.y, u.tier));
   if (G.nextUpgradeDiscount && G.nextUpgradeDiscount.until > G.time && DM.hypot(G.nextUpgradeDiscount.x - t.x, G.nextUpgradeDiscount.y - t.y) <= G.nextUpgradeDiscount.r) g *= 1 - G.nextUpgradeDiscount.pct;
-  return { gold: Math.round(g), km: u.km, u };
+  return { gold: Math.round(g), u };
 }
 function buyUpgrade(t, p) {
   const ok = canUpgradePath(t, p); if (!ok.ok) return ok.why;
   const c = upgradeCost(t, p); if (!c) return 'Hotovo';
-  if (G.km < c.km) return `Potřebuješ ${c.km} 💎`;
   if (G.gold + 1e-6 < c.gold) return 'Málo zlaťáků';
-  G.gold -= c.gold; G.km -= c.km; t.spent += c.gold; t.kmSpent += c.km;
+  G.gold -= c.gold; t.spent += c.gold;
   if (G.nextUpgradeDiscount && G.nextUpgradeDiscount.until > G.time && DM.hypot(G.nextUpgradeDiscount.x - t.x, G.nextUpgradeDiscount.y - t.y) <= G.nextUpgradeDiscount.r) G.nextUpgradeDiscount = null;
   t.up[p]++;
   recalcTower(t);
@@ -440,7 +438,7 @@ function placeTower(type, x, y) {
   const cost = towerCost(type, x, y);
   if (!spend(cost)) return 'Málo zlaťáků';
   const def = TDEF[type];
-  const t = { id: ++_uid, type, x, y, r: def.base.radius_px || 20, up: [0, 0, 0], spent: cost, kmSpent: 0, cd: 0, cdUntil: 0, target: 'first',
+  const t = { id: ++_uid, type, x, y, r: def.base.radius_px || 20, up: [0, 0, 0], spent: cost, cd: 0, cdUntil: 0, target: 'first',
     shots: 0, dmgDone: 0, ang: -Math.PI / 2, timers: {}, placedWave: G.wave };
   G.towers.push(t);
   recalcTower(t);
@@ -453,7 +451,7 @@ function sellValue(t) {
   return Math.round(t.spent * Math.min(0.95, pct));
 }
 function sellTower(t) {
-  G.gold += sellValue(t); G.km += t.kmSpent;
+  G.gold += sellValue(t);
   G.towers = G.towers.filter(x => x !== t);
   G.necros = G.towers.filter(x => x.fx.graveyard_max_souls);
   G.auraDirty = true;
@@ -515,7 +513,6 @@ function refreshAuras() {
 // Okamžité násobiče (buffy se časem mění, proto se počítají za běhu)
 function speedMul(t) {
   let m = 1 + (t.aura?.spd || 0) + (t.hero ? heroSpeedBonus(t) : 0);
-  if (G.streakUntil > G.time) m += ECON.flashcards.streak_buff_attack_speed_pct;
   if (G.hornAll > G.time) m += 1;
   if (t.hornUntil > G.time) m += 0.5;
   if (G.blessUntil > G.time) m += G.blessSpd;
@@ -868,7 +865,7 @@ function updateTower(t, dt) {
     if (!e) return;
     addFx({ kind: 'shrink', x: e.x, y: e.y, r: e.def.r, dur: 0.6 });
     e.dead = true;
-    spawnEnemy('kapicka_slizu', e.path, e.d, [], { noSeal: true });
+    spawnEnemy('kapicka_slizu', e.path, e.d, [], { kid: true });
   });
   if (t.beastUntil > G.time) {   // Proměna v běsa: paprsek s obrovským poškozením
     every('beast', 0.08, () => { const e = pickTarget(t, effRange(t) + 40); if (e) { aimAt(t, e); addFx({ kind: 'beam', x: t.x, y: t.y, tx: e.x, ty: e.y, dur: 0.09, col: '#e879f9' }); hitEnemy(e, t.beastDmg || 8, 'true', hitOpts(t)); } });
@@ -1029,8 +1026,8 @@ function updateHero(dt) {
     return;
   }
   // Radka: řetězový blesk
-  const kmBonus = Math.min(10, G.km);
-  const prc = h.st.pierce + kmBonus;
+  const charges = heroCharges();
+  const prc = h.st.pierce + charges;
   const used = new Set();
   for (let c = 0; c < h.st.chains; c++) {
     let cur = c === 0 ? e : pickTarget(h, h.st.range, { skip: used }); if (!cur) break;
@@ -1041,12 +1038,13 @@ function updateHero(dt) {
       hitEnemy(cur, h.st.damage, h.st.type, o);
       if (h.level >= 4 && !cur.dead) cur.burn = { dps: 1, until: G.time + 2, src: h };
       px = cur.x; py = cur.y;
-      const nx = enemiesNear(px, py, 90 * (1 + kmBonus * 0.05)).filter(x => !used.has(x) && visibleTo(x, h));
+      const nx = enemiesNear(px, py, 90 * (1 + charges * 0.05)).filter(x => !used.has(x) && visibleTo(x, h));
       cur = nx.sort((a, b) => DM.hypot(a.x - px, a.y - py) - DM.hypot(b.x - px, b.y - py))[0];
     }
   }
 }
-function heroSpeedBonus(h) { return h.id === 'carodejka_radka' && h.level >= 13 ? Math.min(10, G.km) * 0.02 : 0; }
+const heroCharges = () => Math.min(10, Math.floor(G.cardsOk / 4));   // Radčina Nabitá hůl: náboj za každé 4 správné odpovědi
+function heroSpeedBonus(h) { return h.id === 'carodejka_radka' && h.level >= 13 ? heroCharges() * 0.02 : 0; }
 
 /* ── Schopnosti věží a hrdinů ──────────────────────────────────── */
 function abilityCdMul(t) { return (1 - (t.aura?.cdRed || 0)) * (1 - (G.glob?.cdRed || 0)) * (t.type === 'ricni_galera' && G.towers.some(o => o.fx.buff_water_towers_cooldown_pct) ? 0.85 : 1); }
@@ -1084,14 +1082,14 @@ const ABILITY = {
     const e = strongestEnemy(true) || strongestEnemy(); if (!e) return false;
     addFx({ kind: 'missile', x: t.x, y: t.y, tx: e.x, ty: e.y, dur: 0.35 });
     hitEnemy(e, T >= 5 ? 3500 : 750, 'true', hitOpts(t));
-    breakSeals(T >= 5 ? 99 : 1, e);
+    weaken(e, 0.25, T >= 5 ? 8 : 6);
   },
   'ricni_galera:2'(t, T) {
     const e = strongestEnemy(); if (!e) return false;
     addFx({ kind: 'missile', x: t.x, y: t.y, tx: e.x, ty: e.y, dur: 0.35 });
     hitEnemy(e, T >= 5 ? 4500 : 1500, 'true', hitOpts(t));
     if (T < 5) explode(e.x, e.y, 80, 300, 'true', 40, t, { kind: 'boomFire' });
-    breakSeals(T >= 5 ? 99 : 2, e);
+    if (T >= 5) weaken(e, 0.4, 8); else weaken(e, 0.25, 6);
   },
   'arkanni_carodej:2'(t, T) {
     if (T >= 5) { G.meteorRain = { until: G.time + 15, src: t, acc: 0 }; return; }
@@ -1125,7 +1123,7 @@ const HERO_ABILITY = {
     const e = strongestEnemy(); if (!e) return false;
     addFx({ kind: 'missile', x: h.x, y: h.y, tx: e.x, ty: e.y, dur: 0.3 });
     hitEnemy(e, h.level >= 20 ? 2500 : h.level >= 17 ? 1200 : 500, 'true', { src: h });
-    breakSeals(h.level >= 20 ? 3 : 2, e);
+    if (h.level >= 20) weaken(e, 0.5, 8); else weaken(e, 0.3, 6);
   },
   radka1(h) {
     const map = h.level >= 20, dmg = h.level >= 20 ? 60 : h.level >= 9 ? 30 : 15;
@@ -1136,12 +1134,12 @@ const HERO_ABILITY = {
   radka2(h) {
     const dur = h.level >= 20 ? 12 : h.level >= 17 ? 10 : 8, dps = h.level >= 20 ? 100 : h.level >= 17 ? 55 : 30;
     G.zones.push({ kind: 'storm', x: h.x, y: h.y, r: h.st.range, dps, slow: 0.4, until: G.time + dur, type: 'true', src: h });
-    if (h.level >= 20) breakSeals(2);
+    if (h.level >= 20) for (const e of G.enemies) if (isBoss(e)) weaken(e, 0.3, dur);
   },
   oskar1(h) {
     G.cardCdUntil = 0; G.cardQuotaBonus++;
     G.nextUpgradeDiscount = { pct: h.level >= 17 ? 0.25 : h.level >= 9 ? 0.2 : 0.15, x: h.x, y: h.y, r: h.st.range, until: G.time + 120 };
-    if (h.level >= 17) G.nextCardKmBonus = 1;
+    if (h.level >= 17) G.nextCardDouble = true;
     addFx({ kind: 'levelup', x: h.x, y: h.y, dur: 0.8 });
   },
   oskar2(h) {
@@ -1165,18 +1163,19 @@ function waveDef(n) {
   return { def: TD.waves[30 + ((k - 1) % 10)], hpMul: 1 + 0.3 * k, cnt: 1 + 0.08 * k, spd: Math.min(1.6, 1 + 0.02 * k) };
 }
 function startWave() {
-  if (G.waveActive || G.over) return;
+  if (G.waveActive || G.over || G.quiz) return;   // otázka po vlně musí být uzavřená
   if (G.wave > 0 && G.pauseUntil > G.time) {   // dřívější start = bonus
     const left = Math.min(15, G.pauseUntil - G.time), bonus = Math.min(30, Math.floor(left * ECON.singleplayer.early_wave_start_bonus_gold_per_s));
     if (bonus > 0) { addGold(bonus); floatText(TW / 2, 40, '+' + bonus + ' zl za rychlý start', '#facc15'); }
   }
   G.wave++;
   const w = waveDef(G.wave), C = G.cfg || {};
+  takePenalty();
   G.waveActive = true; G.waveT = 0; G.schedule = []; G.schedIdx = 0;
   const cnt = w.cnt * (C.count || 1), gap = C.count ? Math.max(0.5, Math.min(3, cnt)) : Math.min(2, w.cnt);   // víc slizáků = hustší rozestupy, vlna se moc neprodlouží
   w.def.groups.forEach((g, gi) => {
-    const n = Math.max(1, Math.round(g.n * cnt));
-    for (let i = 0; i < n; i++) G.schedule.push({ at: g.at + i * g.every / gap, id: g.id, mods: g.mods, path: (i + gi) % G.paths.length, hpMul: w.hpMul * (C.hp || 1), spd: w.spd * (C.speed || 1) });
+    const k = penCount(g.id, G.pen), n = Math.max(1, Math.round(g.n * cnt * k));
+    for (let i = 0; i < n; i++) G.schedule.push({ at: g.at + i * g.every / gap / k, id: g.id, mods: g.mods, path: (i + gi) % G.paths.length, hpMul: w.hpMul * (C.hp || 1), spd: w.spd * (C.speed || 1) * (1 + WQ.speed_pct * G.pen) });
   });
   G.schedule.sort((a, b) => a.at - b.at);
   G.waveLen = Math.max(8, (G.schedule[G.schedule.length - 1]?.at || 0) + 6);
@@ -1217,8 +1216,9 @@ function endWave() {
   waveRewards(w);
   G.pauseUntil = G.time + ECON.singleplayer.inter_wave_pause_s;
   G.onWaveEnd?.(w);
-  if (w === winWave() && !G.wonShown) { G.wonShown = true; G.onWin?.(); }
+  if (w === winWave() && !G.wonShown) { G.wonShown = true; G.onWin?.(); } else openWaveQuiz(w);
 }
+const heroWaveXp = w => ECON.hero_xp.base + ECON.hero_xp.per_wave * w;
 function waveRewards(w) {
   if (typeof xWaveEnd === 'function') xWaveEnd();
   // banky, životy z tržišť, příjmy z hlásky a galér, Oskar
@@ -1232,7 +1232,7 @@ function waveRewards(w) {
   }
   const h = G.hero;
   if (h) {
-    addHeroXp(40 + 15 * w);
+    addHeroXp(heroWaveXp(w));
     if (h.id === 'kronikar_oskar') {
       const L = h.level, g = L >= 18 ? 300 : L >= 12 ? 150 : L >= 6 ? 80 : L >= 2 ? 40 : 0;
       if (g) addGold(g);
@@ -1242,6 +1242,68 @@ function waveRewards(w) {
   G.cardsThisWave = 0; G.cardQuotaBonus = 0;
   G.stats.wavesDone = w;
 }
+
+/* ── Otázky: svitky během hry a otázka po vlně ─────────────────── */
+// Správná odpověď dá zlaťáky. Špatná nebo žádná odpověď na otázku po vlně ztíží příští vlnu (WQ):
+// víc slizáků, jsou rychlejší a králové mají víc životů. Trest platí jen pro tu jednu vlnu.
+function cardReward() {
+  let gold = ECON.flashcards.reward_base_gold + ECON.flashcards.reward_per_wave_gold * Math.max(1, G.wave);
+  const h = G.hero, oskar = h?.id === 'kronikar_oskar';
+  if (oskar) gold *= 1 + (h.level >= 20 ? 1 : h.level >= 8 ? 0.5 : 0.3);
+  if (G.towers.some(t => t.fx.flashcard_cash_bonus_pct)) gold *= 1.25;
+  gold += G.towers.filter(t => t.fx.flashcard_bonus_gold_add).length * 15;
+  if (G.nextCardDouble) gold *= 2;
+  if (oskar && h.level >= 15 && (G.cardsOk + 1) % 5 === 0) gold += 300;
+  return Math.round(gold);
+}
+function cardAnswered(ok) {   // společné pro svitek i otázku po vlně; vrací získané zlaťáky
+  if (!ok) { G.cardsBad++; return 0; }
+  const gold = cardReward(), h = G.hero;
+  G.cardsOk++; G.nextCardDouble = false;
+  addGold(gold);
+  if (G.vs?.curse) G.vs.curse = null;
+  if (h?.id === 'lovec_bedrich') { h.critShots = h.level >= 7 ? 5 : 3; const a = h.abilities[0]; if (a) a.until -= 6; }
+  if (h?.id === 'kronikar_oskar' && h.level >= 7) { for (const e of enemiesNear(h.x, h.y, h.st.range)) if (!isBoss(e)) e.d = Math.max(0, e.d - 40); addFx({ kind: 'ring', x: h.x, y: h.y, r: h.st.range, dur: 0.4, col: '#fde68a' }); }
+  return gold;
+}
+function answerScroll(ok) {
+  const F = ECON.flashcards, h = G.hero;
+  if (ok) G.cardsThisWave++;
+  G.cardCdUntil = G.time + (ok ? (G.waveActive ? F.correct_cooldown_during_wave_s : F.correct_cooldown_between_waves_s)
+    : h?.id === 'kronikar_oskar' && h.level >= 13 ? F.wrong_answer_cooldown_s / 2 : F.wrong_answer_cooldown_s);
+  return cardAnswered(ok);
+}
+// Kdo má na otázku odpovědět a co se stane, když to nestihne (co-op přepisuje)
+function quizPlayers() { return ['me']; }
+function quizMissed() { G.cardsBad++; }
+function openWaveQuiz(w, limit = WQ.limit_s) {
+  const need = G.askWave ? quizPlayers() : [];
+  if (!need.length) return;
+  G.quiz = { w, until: G.time + limit, need, n: need.length, bad: 0 };
+  if (!G.vs) G.pauseUntil = G.quiz.until + ECON.singleplayer.inter_wave_pause_s;
+}
+function answerWaveQuiz(uid, ok) {
+  const q = G.quiz; if (!q || !q.need.includes(uid)) return null;
+  q.need = q.need.filter(u => u !== uid); if (!ok) q.bad++;
+  const gold = cardAnswered(ok);
+  if (!q.need.length) closeWaveQuiz();
+  return gold;
+}
+function closeWaveQuiz() {
+  const q = G.quiz; if (!q) return;
+  q.need.forEach(u => quizMissed(u));
+  G.penNext = (q.bad + q.need.length) / q.n;   // v co-opu podle toho, kolik hráčů chybovalo
+  G.quiz = null;
+  if (!G.vs) G.pauseUntil = G.time + ECON.singleplayer.inter_wave_pause_s;
+}
+// Světlice: na chvíli odhalí všechny průhledné Duchslizy
+function useFlare() {
+  if (!spend(ECON.flashcards.emergency_flare_cost_gold)) return false;
+  G.revealUntil = Math.max(G.revealUntil, G.time + ECON.flashcards.emergency_flare_reveal_duration_s);
+  return true;
+}
+function takePenalty() { G.pen = G.penNext; G.penNext = 0; }
+const penCount = (id, pen) => (EDEF[id].boss ? 1 : 1 + WQ.count_pct * pen);
 
 /* ── Versus: každý brání svou mapu, vlny běží všem podle společných hodin,
    místo odměn za vlnu je příjem (eco) a za poslané slizáky se eco zvedá ── */
@@ -1253,20 +1315,23 @@ function vsWaveLen(n) {
   return Math.max(16, end + 6);
 }
 function vsStartWave() {
-  if (G.wave > 0) { payMines(1); waveRewards(G.wave); G.onWaveEnd?.(G.wave); }
+  const prev = G.wave;
+  if (prev > 0) { payMines(1); waveRewards(prev); G.onWaveEnd?.(prev); }
+  closeWaveQuiz(); takePenalty();
   G.wave++;
   const w = waveDef(G.wave), sd = VS.sudden_death_wave;
   const hpMul = w.hpMul * (G.wave > sd ? 1 + VS.sudden_death_enemy_stat_increase_per_wave_pct * (G.wave - sd) : 1);
   const rest = G.schedule.slice(G.schedIdx);
   w.def.groups.forEach((g, gi) => {
-    const n = Math.round(g.n * w.cnt);
-    for (let i = 0; i < n; i++) rest.push({ at: G.time + g.at + i * g.every / Math.min(2, w.cnt), id: g.id, mods: g.mods, path: (i + gi) % G.paths.length, hpMul, spd: w.spd });
+    const k = penCount(g.id, G.pen), n = Math.round(g.n * w.cnt * k);
+    for (let i = 0; i < n; i++) rest.push({ at: G.time + g.at + i * g.every / Math.min(2, w.cnt) / k, id: g.id, mods: g.mods, path: (i + gi) % G.paths.length, hpMul, spd: w.spd * (1 + WQ.speed_pct * G.pen) });
   });
   rest.sort((a, b) => a.at - b.at);
   G.schedule = rest; G.schedIdx = 0;
   G.waveActive = true; G.waveT = 0; G.waveLen = vsWaveLen(G.wave); G.mineTick = 0;
   G.towers.forEach(t => { t.paid = 0; });
   G.vs.nextWaveAt = G.time + G.waveLen;
+  if (prev > 0) openWaveQuiz(prev, Math.min(WQ.limit_s, G.waveLen - 1));   // vlny jdou podle hodin, otázka běží během té další a platí pro tu po ní
   if (G.wave === sd + 1) G.onSuddenDeath?.();
   window.sfx?.('start');
 }
@@ -1316,7 +1381,7 @@ function slimeTraits() {
       if (e.broodAt == null) e.broodAt = G.time + tp.spawn_interval_s;
       if (G.time >= e.broodAt) {
         e.broodAt = G.time + tp.spawn_interval_s;
-        for (let i = 0; i < (tp.spawn_count || 2); i++) spawnEnemy(tp.spawn_type || 'delivy_sliz', e.path, Math.max(0, e.d - 14 - i * 12), [], { noSeal: true });
+        for (let i = 0; i < (tp.spawn_count || 2); i++) spawnEnemy(tp.spawn_type || 'delivy_sliz', e.path, Math.max(0, e.d - 14 - i * 12), [], { kid: true });
         addFx({ kind: 'splat', x: e.x, y: e.y, r: e.def.r * 0.7, col: e.def.col, dur: 0.4 });
       }
       for (const a of enemiesNear(e.x, e.y, tp.speed_aura_radius_px || 110)) if (a !== e) { a.queenUntil = G.time + 0.15; a.queenPct = pctOf(tp.ally_speed_boost_pct || 25); }
@@ -1337,6 +1402,7 @@ function slimeTraits() {
 function step(dt) {
   if (G.over) return;
   G.time += dt;
+  if (G.quiz && G.time >= G.quiz.until) closeWaveQuiz();
   if (G.auraDirty || Math.floor(G.time * 4) !== Math.floor((G.time - dt) * 4)) refreshAuras();
   // odložené akce
   if (G.later.length) { const now = G.later.filter(l => l.at <= G.time); G.later = G.later.filter(l => l.at > G.time); now.forEach(l => l.fn()); }
@@ -1368,8 +1434,6 @@ function step(dt) {
     if (e.burn && e.burn.until > G.time) { e.burnAcc = (e.burnAcc || 0) + dt; if (e.burnAcc >= 0.5) { hitEnemy(e, e.burn.dps * e.burnAcc, 'energy', { src: e.burn.src }); e.burnAcc = 0; } }
     if (e.acid && e.acid.until > G.time && !e.dead) { e.acidAcc = (e.acidAcc || 0) + dt; if (e.acidAcc >= 0.5) { hitEnemy(e, e.acid.dps * e.acidAcc, 'normal', { src: e.acid.src }); e.acidAcc = 0; } }
     if (e.dead) continue;
-    // štít bosse slábne sám od sebe
-    if (e.seal && e.seal.s > 0) e.seal.s = Math.max(0, e.seal.s - e.def.seal.decay * dt);
     // dorůstání: 3 s bez zásahu, pak každé 2 s o vrstvu zpět (u tužších slizáků 25 % životů)
     if (e.regrow && G.time - e.lastHit > 3 && G.time - (e.regAt || 0) >= 2 && !G.towers.some(h => h.fx.block_regrow_in_radius && DM.hypot(h.x - e.x, h.y - e.y) <= h.st.range)) {
       if (e.hist.length) regrowLayer(e);
@@ -1420,19 +1484,20 @@ function step(dt) {
 /* ── Nová hra ──────────────────────────────────────────────────── */
 // Obtížnost jako v BTD: ceny a počet životů
 const DIFF = { easy: { name: 'Lehká', cost: 0.85, lives: 200 }, medium: { name: 'Střední', cost: 1, lives: 150 }, hard: { name: 'Těžká', cost: 1.08, lives: 100 } };
-// cfg = vlastní obtížnost { lives, gold, cost, income, count, hp, speed, km, waves } (jen sólo)
+// cfg = vlastní obtížnost { lives, gold, cost, income, count, hp, speed, waves } (jen sólo)
 function newGame(mapId, heroId, diff = 'medium', vs = null, cfg = null) {
   if (vs) { diff = 'medium'; cfg = null; }
   _uid = 0;   // id věží a slizáků musí v co-opu sedět u všech
   const D = cfg ? { lives: cfg.lives, cost: cfg.cost } : DIFF[diff] || DIFF.medium;
   const map = JSON.parse(JSON.stringify(TD.maps.find(m => m.id === mapId) || TD.maps[0]));
   G = {
-    map, paths: map.paths.map(buildPath), time: 0, gold: ECON.singleplayer.starting_gold, lives: D.lives, diff, costMul: D.cost, km: ECON.singleplayer.starting_knowledge_points,
+    map, paths: map.paths.map(buildPath), time: 0, gold: ECON.singleplayer.starting_gold, lives: D.lives, diff, costMul: D.cost,
     wave: 0, waveActive: false, schedule: [], schedIdx: 0, waveT: 0, waveLen: 1, pauseUntil: 0, autoNext: true,
     enemies: [], towers: [], projs: [], zones: [], allies: [], fx: [], floats: [], later: [], necros: [],
     traps: [], sentries: [], movers: [], sabotage: null,
-    hero: null, heroId, revealUntil: 0, streakUntil: 0, blessUntil: 0, hornAll: 0, archerRush: 0,
-    cardsThisWave: 0, cardQuotaBonus: 0, cardCdUntil: 0, streak: 0, cardsOk: 0, cardsBad: 0, debt: 0,
+    hero: null, heroId, revealUntil: 0, blessUntil: 0, hornAll: 0, archerRush: 0,
+    cardsThisWave: 0, cardQuotaBonus: 0, cardCdUntil: 0, nextCardDouble: false, cardsOk: 0, cardsBad: 0, debt: 0,
+    askWave: false, quiz: null, pen: 0, penNext: 0,   // otázka po vlně; trest pro běžící a příští vlnu (0–1)
     stats: { pops: 0, leaks: 0, popGold: 0, wavesDone: 0, earned: 0 }, glob: {}, auraDirty: true, over: false, cfg,
   };
   if (cfg) G.gold = cfg.gold;

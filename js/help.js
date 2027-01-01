@@ -128,7 +128,7 @@
       ${item('Milionář', 'Sám. 15 otázek, každá těžší, jistoty na 5. a 10. otázce a tři nápovědy.')}
       ${item('Blackjack', 'Sám i s přáteli, stůl má pět míst. Výhry dostáváš rovnou, ale minimální sázka se mění každou ruku. Když na ni nemáš, správná odpověď ti dorovná účet na minimum (i z dluhu) a špatná tě stojí jen minimum. Dvě karty stejné hodnoty jde rozdělit. Peníze jsou ve společné peněžence pro hry o peníze.')}
       ${item('Dobyvatel', 'Sám i s přáteli, 2 až 6 hráčů a boti. Zabíráš území a dobýváš sousedy otázkami.')}
-      ${item('Obrana království', 'Sám i s přáteli. Tower defense se 40 vlnami. Co-op na jedné mapě nebo souboj 2 až 4 hráčů či 2 na 2. Za správné odpovědi dostáváš zlaťáky a krystaly.')}
+      ${item('Obrana království', 'Sám i s přáteli. Tower defense se 40 vlnami. Co-op na jedné mapě nebo souboj 2 až 4 hráčů či 2 na 2. Za správné odpovědi dostáváš zlaťáky, otázka po vlně rozhodne, jestli bude příští vlna těžší.')}
       ${item('Zombie Survival', 'Sám nebo až ve 4. Bráníš základnu, staviš a staráš se o zahradu. Mezi vlnami je kvíz a špatné odpovědi posílí další vlnu. Podrobný návod otevřeš ve hře klávesou H.')}`],
 
     ['share', 'Sdílení', `

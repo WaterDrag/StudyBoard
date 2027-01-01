@@ -356,7 +356,7 @@ const TR = (() => {
     stateMarks(g, e, t);
     if (e.regrow) regrowMark(g, e, t);
     traitMarks(g, e, t);
-    if (S.slimeBars && (e.def.boss || e.def.hp > 1)) S.slimeBars(g, e.x, e.y, e.def.r, e.hp / e.maxHp, !!e.def.boss, e.seal && e.seal.s > 0 ? { n: e.seal.n, left: Math.ceil(e.seal.s * e.seal.n - 1e-6) } : null, performance.now());
+    if (S.slimeBars && (e.def.boss || e.def.hp > 1)) S.slimeBars(g, e.x, e.y, e.def.r, e.hp / e.maxHp, !!e.def.boss, null, performance.now());
     if (e.immuneFlash && t - e.immuneFlash < 0.25) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(e.x, e.y, e.def.r + 5, -0.6, 0.6); g.stroke(); }
   }
   function drawEnemy(g, e, t) {
@@ -370,7 +370,7 @@ const TR = (() => {
       const s = { camo: e.camo, revealed: e.revealed || G.revealUntil > t, regrow: e.regrow, fort: e.fort, armored: e.armored,
         frozen: e.frozenUntil > t, stunned: e.stunUntil > t, burn: !!(e.burn && e.burn.until > t), acid: !!(e.acid && e.acid.until > t),
         gold: e.goldMul > 1, hit: t - e.lastHit < 0.06 && e.lastHit > 0 };
-      if (e.def.boss) { s.hpPct = Math.max(0, e.hp / e.maxHp); s.sealsTotal = e.seal ? e.seal.n : 0; s.sealsLeft = e.seal ? Math.ceil(e.seal.s * e.seal.n - 1e-6) : 0; }
+      if (e.def.boss) s.hpPct = Math.max(0, e.hp / e.maxHp);
       if (e.def.isNew) { newSlime(g, e, t, s); stateMarks(g, e, t); } else TDS.slime(g, e.t, e.x, e.y, e.def.r, e.ang || 0, performance.now(), s);
       if (e.regrow) regrowMark(g, e, t);
       traitMarks(g, e, t);
@@ -406,30 +406,18 @@ const TR = (() => {
     if (e.immuneFlash && t - e.immuneFlash < 0.25) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(e.x, e.y, r + 5, -0.6, 0.6); g.stroke(); }
     if (e.regrow) regrowMark(g, e, t);
     traitMarks(g, e, t);
-    // bossové: životy a pečeť
+    // bossové: životy
     if (e.def.boss || e.def.hp > 1) {
       const w = e.def.boss ? r * 2 : r * 1.8, y = e.y - r * (e.def.boss ? 1.75 : 1.4);
       g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 6);
       g.fillStyle = e.def.boss ? '#ef4444' : '#facc15'; g.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp / e.maxHp), 4);
-    }
-    if (e.seal && e.seal.s > 0) {
-      const n = e.seal.n, left = Math.ceil(e.seal.s * n - 1e-6);
-      g.save(); g.translate(e.x, e.y); g.rotate(t * 0.8);
-      g.strokeStyle = 'rgba(196,181,253,.85)'; g.lineWidth = 3;
-      for (let i = 0; i < n; i++) {
-        if (i >= left) continue;
-        const a0 = i * TAU / n + 0.12, a1 = (i + 1) * TAU / n - 0.12;
-        g.beginPath(); g.arc(0, 0, r + 8, a0, a1); g.stroke();
-        g.fillStyle = '#ede9fe'; star(g, Math.cos((a0 + a1) / 2) * (r + 8), Math.sin((a0 + a1) / 2) * (r + 8), 4);
-      }
-      g.restore();
     }
   }
   // Textura nového slizáka od Gemini (TDS.slimeDrawers[id](ctx, r, ts, s)): natočená po směru pohybu
   function newSlime(g, e, t, s) {
     g.save(); g.translate(e.x, e.y);
     if (e.camo && !s.revealed) g.globalAlpha = 0.42;
-    if (!e.def.boss) g.rotate(e.ang || 0);   // bossové se netočí (lišta životů a pečeť zůstanou vodorovně)
+    if (!e.def.boss) g.rotate(e.ang || 0);   // bossové se netočí (lišta životů zůstane vodorovně)
     const tp = e.def.tp || {};
     const st = { ...s, shield: e.shieldUntil > t, enraged: e.rageUntil > t, bubble: e.bubble > 0, flying: !!e.flying,
       shieldAura: !!tp.ally_damage_reduction_pct, healing: tp.pulse_interval_s ? (e.healAt || 0) - tp.pulse_interval_s > t - 0.6 : false,

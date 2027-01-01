@@ -6538,7 +6538,6 @@ body.pres-open { overflow: hidden; }
 .td-net { font-size: .76rem; white-space: nowrap; }
 .td-net[hidden] { display: none; }
 .td-net::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--net, #22c55e); }
-.td-km b { color: #c4b5fd; }
 .td-hud-sp { flex: 1; }
 .td-btn { font: inherit; font-weight: 600; font-size: 0.88rem; padding: 7px 13px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-3); color: var(--text); cursor: pointer; }
 .td-btn:hover:not(:disabled) { border-color: var(--accent); }
@@ -6635,6 +6634,9 @@ body.pres-open { overflow: hidden; }
 .td-levels b { display: inline-block; width: 18px; color: #facc15; }
 .td-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(2,6,23,.55); }
 .td-modal[hidden] { display: none; }
+/* Otázka po vlně v bitvě: u spodního okraje a bez ztmavení, aby bylo vidět na mapu a šlo stavět */
+.td-modal.td-dock { place-items: end start; background: none; pointer-events: none; }
+.td-dock .td-card { pointer-events: auto; max-height: 45vh; }
 .td-card { width: min(600px, 100%); max-height: 90vh; overflow-y: auto; border-radius: 18px; padding: 16px; background: linear-gradient(180deg, #2e1065, #1e1b4b); border: 2px solid #7c3aed; color: #fff; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 60px -20px #000; }
 .td-card-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
 .td-card-top span { color: #fde68a; font-weight: 600; font-size: 0.82rem; }

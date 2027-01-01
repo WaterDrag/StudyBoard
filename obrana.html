@@ -34,7 +34,7 @@
     <section id="tdSetup" class="td-setup">
       <div class="game-banner" data-banner="obrana"></div>
       <h1>Obrana království</h1>
-      <p class="mc-sub">Slizáci táhnou na hrad. Stav věže, vylepšuj je a odpovídej na svitky z tvých kartiček — za správné odpovědi získáš zlaťáky a krystaly moudrosti, bez kterých nekoupíš nejsilnější vylepšení ani neprolomíš pečeť bossů.</p>
+      <p class="mc-sub">Slizáci táhnou na hrad. Stav věže, vylepšuj je a odpovídej na svitky z tvých kartiček — za správné odpovědi získáš zlaťáky navíc. Po každé vlně přijde otázka: když ji nedáš, bude příští vlna těžší.</p>
       <p class="td-join" id="tdJoinInfo" hidden></p>
       <div class="td-step" id="tdModeStep"><h3>Režim</h3><div class="td-pick td-pick-sm" id="tdModes"></div></div>
       <div class="td-step" id="tdMapStep"><h3>Mapa</h3><div class="td-pick" id="tdMaps"></div></div>
@@ -67,7 +67,8 @@
         <span>🏰 Každý brání svou kopii mapy, vlny jdou všem naráz.</span>
         <span>⚔️ V záložce Útok posíláš slizáky soupeřům — každé poslání zvedne tvůj příjem (💰 každých 6 s).</span>
         <span>🛡️ Za ubráněné poslané slizáky dostaneš část jejich ceny zpět. Od vlny 31 je náhlá smrt.</span>
-        <span>💎 Krystaly ze svitků kupují sabotáže: kamenné slizáky a kletbu na soupeřovu věž.</span>
+        <span>🕯️ Za zlaťáky koupíš i sabotáže: kamenné slizáky a kletbu na soupeřovu věž.</span>
+        <span>📜 Po každé vlně dostaneš otázku. Špatná nebo žádná odpověď ztíží tvoji příští vlnu.</span>
       </div>
     </section>
 
@@ -76,7 +77,6 @@
       <div class="td-hud">
         <span class="td-stat" title="Životy hradu"><span class="td-ico">❤️</span><b id="hudLives">150</b></span>
         <span class="td-stat" title="Zlaťáky"><span class="td-ico">🪙</span><b id="hudGold">0</b></span>
-        <span class="td-stat td-km" title="Krystaly moudrosti — jen ze svitků (kartiček)"><span class="td-ico">💎</span><b id="hudKm">0</b></span>
         <span class="td-stat" title="Vlna"><span class="td-ico">🌊</span><b id="hudWave">0</b></span>
         <span class="td-stat td-eco-stat" id="hudEcoWrap" title="Příjem — vyplácí se každých 6 s" hidden><span class="td-ico">💰</span><b id="hudEco">0</b></span>
         <span class="td-stat td-net" id="hudNet" role="status" hidden></span>
@@ -117,7 +117,7 @@
   <!-- Svitek (kartička) -->
   <div class="td-modal" id="tdCard" hidden>
     <div class="td-card">
-      <div class="td-card-top"><b>📜 Svitek moudrosti</b><span id="tdCardReward"></span></div>
+      <div class="td-card-top"><b id="tdCardTitle">📜 Svitek moudrosti</b><span id="tdCardReward"></span></div>
       <div class="td-card-q" id="tdCardQ"></div>
       <div class="td-card-opts" id="tdCardOpts"></div>
       <div class="td-card-foot"><span id="tdCardNote"></span><button type="button" class="btn btn-ghost btn-sm" id="tdCardClose">Zavřít</button></div>

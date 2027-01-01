@@ -131,6 +131,7 @@ function startVersus(d) {
   // svitky: všichni ze stejných balíčků (kartičky hostitele), každý v náhodném pořadí; starší hry bez nich → každý ze svých
   if (d.cards?.length) { POOL = unpackCards(d.cards); POOL.all = POOL; CARDQ = shuffle(POOL); }
   newGame(d.map, me.hero, 'medium', { lives: teams ? VS_2V2.shared_team_lives : VS.starting_lives });
+  G.askWave = true;
   NET.start = NET.lastSet = G.lives;
   G.onLose = () => vsFinish(false);
   G.onWaveEnd = w => { if (w === 1) feed('💡 Posílej slizáky soupeřům v záložce ⚔️ Útok — každé poslání zvedne tvůj příjem.'); };
@@ -216,12 +217,11 @@ function onVsEvent(from, ev) {
     if (!t) return;
     G.vs.curse = { id: t.id, until: G.time + 10 };
     addFx({ kind: 'ring', x: t.x, y: t.y, r: 40, dur: 0.8, col: '#a855f7' });
-    feed(`🕯️ ${vsName(from)} proklel tvou věž ${TDEF[t.type].short} — 10 s střílí o polovinu pomaleji. Správný svitek kletbu zlomí.`, true);
+    feed(`🕯️ ${vsName(from)} proklel tvou věž ${TDEF[t.type].short} — 10 s střílí o polovinu pomaleji. Správná odpověď kletbu zlomí.`, true);
     window.sfx?.('bad');
   } else if (ev.k === 'gift') {
     if (ev.g) addGold(ev.g);
-    if (ev.km) G.km += ev.km;
-    feed(`🎁 ${vsName(from)} ti poslal ${ev.g ? fmt(ev.g) + ' zl' : ''}${ev.km ? ev.km + ' 💎' : ''}.`);
+    feed(`🎁 ${vsName(from)} ti poslal ${fmt(ev.g || 0)} zl.`);
     window.sfx?.('coin');
   }
 }
@@ -268,7 +268,7 @@ function vsPublish(force) {
   if (force || now - NET.lastS > 1000) {
     NET.lastS = now;
     NET.mine.child('s').set({
-      n: myName(), h: G.heroId, l: Math.max(0, Math.ceil(G.lives)), eco: Math.round(G.vs.eco), w: G.wave, g: Math.floor(G.gold), km: G.km,
+      n: myName(), h: G.heroId, l: Math.max(0, Math.ceil(G.lives)), eco: Math.round(G.vs.eco), w: G.wave, g: Math.floor(G.gold),
       ld: NET.myDelta, dead: !!G.over && NET.place !== 1, won: NET.place === 1, tw: G.towers.length, fs: NET.fs || 0, sent: NET.sentGold, pops: G.stats.pops,
       ts: firebase.database.ServerValue.TIMESTAMP,
     }).catch(() => {});
@@ -346,22 +346,27 @@ function attackPanel() {
   });
   h += '</div>';
   const [pet, cur] = VS.sabotages;
-  h += `<div class="td-sec">Sabotáže 💎</div><div class="td-km-acts">
-    <button type="button" class="btn btn-secondary btn-sm" data-act="petrify" ${G.km < pet.knowledge_points_cost || NET.petrify ? 'disabled' : ''} title="${esc(pet.effect)}">🪨 ${esc(pet.name)} (${pet.knowledge_points_cost} 💎)</button>
-    <button type="button" class="btn btn-secondary btn-sm" data-act="curse" ${G.km < cur.knowledge_points_cost ? 'disabled' : ''} title="${esc(cur.effect)}">🕯️ ${esc(cur.name)} (${cur.knowledge_points_cost} 💎)</button></div>`;
+  h += `<div class="td-sec">Sabotáže</div><div class="td-km-acts">
+    <button type="button" class="btn btn-secondary btn-sm" data-act="petrify" ${vsSabReady(pet) && !NET.petrify ? '' : 'disabled'} title="${esc(pet.effect)}">🪨 ${esc(pet.name)} (${vsSabLabel(pet)})</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-act="curse" ${vsSabReady(cur) ? '' : 'disabled'} title="${esc(cur.effect)}">🕯️ ${esc(cur.name)} (${vsSabLabel(cur)})</button></div>`;
   if (NET.mates.length) {
     const mate = NET.mates.find(vsAlive);
     h += `<div class="td-sec">Spoluhráč${mate ? ': ' + esc(vsName(mate)) : ''}</div>${mate ? `<div class="td-km-acts">
       <button type="button" class="btn btn-secondary btn-sm" data-act="gift" data-g="100" ${G.gold < 100 ? 'disabled' : ''}>🎁 100 zl</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-act="gift" data-g="500" ${G.gold < 500 ? 'disabled' : ''}>🎁 500 zl</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-act="gift" data-km="1" ${G.km < 1 ? 'disabled' : ''}>🎁 1 💎</button></div>
-      <p class="td-tip">Ze zlaťáků se strhne daň ${Math.round(VS_2V2.gold_and_km_transfer_tax_pct * 100)} %. Životy máte společné.</p>` : '<p class="td-tip">Spoluhráč už nehraje.</p>'}`;
+      <button type="button" class="btn btn-secondary btn-sm" data-act="gift" data-g="500" ${G.gold < 500 ? 'disabled' : ''}>🎁 500 zl</button></div>
+      <p class="td-tip">Ze zlaťáků se strhne daň ${Math.round(VS_2V2.gold_transfer_tax_pct * 100)} %. Životy máte společné.</p>` : '<p class="td-tip">Spoluhráč už nehraje.</p>'}`;
   }
   return h;
 }
+// Sabotáže: cena roste s vlnou, mezi použitími je odpočet
+const vsSabCost = s => s.cost_gold + s.cost_gold_per_wave * Math.max(1, G.wave);
+const vsSabLeft = s => Math.max(0, Math.ceil((NET.cd[s.id] || 0) - G.time));
+const vsSabReady = s => !vsSabLeft(s) && G.gold >= vsSabCost(s);
+const vsSabLabel = s => (vsSabLeft(s) ? `za ${vsSabLeft(s)} s` : fmt(vsSabCost(s)) + ' zl');
+function vsSabPay(s) { if (!vsSabReady(s) || !spend(vsSabCost(s))) return false; NET.cd[s.id] = G.time + s.cooldown_s; return true; }
 function attackSig() {
   return [G.vs.eco, NET.tgt, NET.manual, NET.petrify, G.wave, NET.mates.map(vsAlive).join(), NET.opps.map(u => vsAlive(u) + ':' + (NET.st[u]?.fs || 0)).join(),
-    ...VS.sends.map(sd => (NET.queue[sd.id] || 0) + ':' + +((NET.cd[sd.id] || 0) > G.time) + ':' + +(G.gold >= vsSendCost(sd))), +(G.gold >= 100), +(G.gold >= 500)].join('|');
+    ...VS.sends.map(sd => (NET.queue[sd.id] || 0) + ':' + +((NET.cd[sd.id] || 0) > G.time) + ':' + +(G.gold >= vsSendCost(sd))), +(G.gold >= 100), +(G.gold >= 500), ...VS.sabotages.map(s => vsSabLeft(s) + ':' + +vsSabReady(s))].join('|');
 }
 // Ukazatel příjmu a odpočty útoků se posouvají přímo (překreslování panelu by „žralo“ kliknutí)
 function vsLiveBars() {
@@ -378,20 +383,19 @@ function vsAct(a, d) {
   switch (a) {
     case 'send': vsQueueSend(d.id); return true;
     case 'tgt': NET.tgt = d.t; if (d.u) NET.manual = d.u; renderOpps(); return true;
-    case 'petrify': if (G.km >= pet.knowledge_points_cost && !NET.petrify) { G.km -= pet.knowledge_points_cost; NET.petrify = true; window.sfx?.('hint'); } return true;
+    case 'petrify': if (!NET.petrify && vsSabPay(pet)) { NET.petrify = true; window.sfx?.('hint'); } return true;
     case 'curse': {
       const to = vsTargets(false);
       if (!to.length) { toast('Teď není koho proklít.'); return true; }
-      if (G.km < cur.knowledge_points_cost) return true;
-      G.km -= cur.knowledge_points_cost;
+      if (!vsSabPay(cur)) return true;
       vsEmit({ k: 'curse', to: [to[0]] });
       feed(`🕯️ Proklel jsi věž hráče ${vsName(to[0])}.`); window.sfx?.('hint');
       return true;
     }
     case 'gift': {
       const mate = NET.mates.find(vsAlive); if (!mate) return true;
-      if (d.km) { if (G.km < 1) return true; G.km--; vsEmit({ k: 'gift', km: 1, to: [mate] }); }
-      else { const g = +d.g; if (!spend(g)) return true; vsEmit({ k: 'gift', g: Math.round(g * (1 - VS_2V2.gold_and_km_transfer_tax_pct)), to: [mate] }); }
+      const g = +d.g; if (!spend(g)) return true;
+      vsEmit({ k: 'gift', g: Math.round(g * (1 - VS_2V2.gold_transfer_tax_pct)), to: [mate] });
       window.sfx?.('coin'); return true;
     }
   }
