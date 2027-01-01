@@ -414,7 +414,7 @@ function updateHud() {
   const seen = new Map();
   G.towers.forEach(t => { if (!t.ability || !coopMine(t)) return; const k = t.ability.key; const prev = seen.get(k); if (!prev || t.cdUntil < prev.cdUntil) seen.set(k, t); });
   seen.forEach((t, k) => abil.push({ k, name: t.ability.name, ico: towerIco(TDEF[t.type]), until: t.cdUntil, cd: (t.ability.cooldown_s || 30) * abilityCdMul(t), use: () => COOP ? coopIntercept('ability', {}, t) : useTowerAbility(t) }));
-  const sig = abil.map(a => a.k).join('|');
+  const sig = abil.map(a => a.k + a.name).join('|');   // i jméno: jiný hrdina má stejné klíče
   const bar = $('tdAbil');
   if (sig !== hudSig) {
     hudSig = sig;

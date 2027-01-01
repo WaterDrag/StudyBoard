@@ -93,7 +93,7 @@
 
 /* ── Společné ──────────────────────────────────────────────────── */
 const H2_LEAP = { out: 0.35, stay: 0.75, back: 1.1 };   // skok: dopad, odraz zpět, návrat (s)
-const H2_RUN = 1100;                                     // rychlost běhu po cestě (px/s)
+const H2_RUN = 1800;                                     // rychlost běhu po cestě (px/s)
 const H2_HOLD = 4;                                       // jak dlouho obr drtí krále (s)
 function h2Auras() {
   for (const h of allHeroes()) {
