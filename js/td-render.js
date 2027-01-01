@@ -44,10 +44,11 @@ const TR = (() => {
   }
 
   /* ── Pozadí mapy ───────────────────────────────────────────── */
-  function background(map, paths) {
+  const shownObst = map => (map.obstacles || []).filter(o => !o.hidden);   // skryté jen brání stavění (pod hradem)
+  function rawBackground(map, paths) {
     const S = sup();
-    if (S?.background) return S.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: map.obstacles || [] });
-    if (useTDS()) return TDS.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: map.obstacles || [] });
+    if (S?.background) return S.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: shownObst(map) });
+    if (useTDS()) return TDS.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: shownObst(map) });
     if (bgCache.has(map.id)) return bgCache.get(map.id);
     const c = off(TW, TH), g = c.getContext('2d'), r = rng(map.id.length * 977 + 13);
     // tráva
@@ -102,7 +103,7 @@ const TR = (() => {
       }
     });
     // překážky
-    (map.obstacles || []).forEach(o => obstacle(g, o, r));
+    shownObst(map).forEach(o => obstacle(g, o, r));
     // jeskyně na začátku, hrad na konci
     const starts = new Map(), ends = new Map();
     paths.forEach(p => { const a = p.pts[0], b = p.pts[p.pts.length - 1]; starts.set(a.x + ',' + a.y, a); ends.set(b.x + ',' + b.y, b); });
@@ -110,6 +111,62 @@ const TR = (() => {
     ends.forEach(b => castle(g, b));
     bgCache.set(map.id, c);
     return c;
+  }
+  /* Prostředí mapy (map.theme): přebarví zeleň a cestu v hotovém pozadí, takže platí pro všechny tři styly.
+     Barva = [odstín 0–1, sytost, světlost] → nová; grass = trávník, wood = stromy a stíny, n = pomalý šum 0–1, road = cesta a hlína. */
+  const THEMES = {
+    autumn: { grass: (h, s, l, n, wood) => wood ? [0.025 + n * 0.065, 0.78, l * 1.12] : [0.115 + n * 0.03, 0.56, l * 0.72 + 0.2], road: (h, s, l) => [0.07, s * 0.6, l * 0.72] },
+    winter: { grass: (h, s, l, n, wood) => l < 0.2 ? [0.42, s * 0.5, l] : wood ? [0.47, 0.16, 0.32 + l * 0.8] : [0.58, 0.3, Math.min(0.97, 0.68 + l * 0.45)], road: (h, s, l) => [0.07, s * 0.35, l * 0.9] },
+    desert: { grass: (h, s, l, n, wood) => wood ? [0.2, s * 0.6, l * 1.05] : [0.115, 0.55, Math.min(0.86, l * 0.8 + 0.34)], road: (h, s, l) => [0.05, s * 0.75, l * 0.74] },
+    swamp: { grass: (h, s, l, n, wood) => wood ? [0.3, s * 0.6, l * 0.8] : [0.36 + n * 0.07, s * 0.62, l * 0.6 + 0.08], road: (h, s, l) => [0.1, s * 0.6, l * 0.78] },
+  };
+  function tint(c, theme, paths) {
+    const T = THEMES[theme]; if (!T) return c;
+    const W = c.width, H = c.height, o = off(W, H), g = o.getContext('2d'); g.drawImage(c, 0, 0);
+    const im = g.getImageData(0, 0, W, H), a = im.data, memo = new Map(), caves = (paths || []).map(p => (p.pts || p)[0]);
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+      const r = a[i], gr = a[i + 1], b = a[i + 2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
+      if (!a[i + 3] || mx - mn < 14) continue;   // šedá (kámen, obrysy) zůstává
+      const green = gr === mx && gr > b + 12, road = !green && r === mx && gr > b && gr - b > (r - b) * 0.3 && mx - mn < 130;
+      if (!green && !road) continue;
+      if (green && caves.some(p => Math.abs(x - p.x) < 60 && Math.abs(y - p.y) < 21)) continue;   // sliz u jeskyně
+      const n = (Math.sin(x * 0.021 + y * 0.013) + Math.sin(y * 0.027 - x * 0.009) + 2) / 4, q = (n * 7) | 0, key = ((r << 16 | gr << 8 | b) * 8) + q;
+      let v = memo.get(key);
+      if (v === undefined) {
+        const l = (mx + mn) / 510, d = (mx - mn) / 255, s = d / (1 - Math.abs(2 * l - 1) || 1), h = (green ? 2 + (b - r) / (mx - mn) : (gr - b) / (mx - mn)) / 6;
+        const wood = h > 0.3125; let [h2, s2, l2] = (green ? T.grass : T.road)(h, Math.min(1, s), l, q / 7, wood); if (green && !wood) l2 *= 0.5 + 0.5 * Math.min(1, l / 0.38);   // stíny v trávě zůstanou tmavší
+        const C = (1 - Math.abs(2 * l2 - 1)) * Math.min(1, s2), f = k => { const t = (k + h2 * 12) % 12; return Math.round(255 * (l2 - C / 2 * Math.max(-1, Math.min(t - 3, 9 - t, 1)))); };
+        v = f(0) << 16 | f(8) << 8 | f(4); memo.set(key, v);
+      }
+      a[i] = v >> 16; a[i + 1] = v >> 8 & 255; a[i + 2] = v & 255;
+    }
+    g.putImageData(im, 0, 0);
+    return o;
+  }
+  const themeCache = new Map();
+  function background(map, paths) {
+    const raw = rawBackground(map, paths); if (!map.theme) return raw;
+    const key = gfx() + map.id; let e = themeCache.get(key);
+    if (!e || e.raw !== raw) themeCache.set(key, e = { raw, c: tint(raw, map.theme, map.paths) });
+    return e.c;
+  }
+  // Místo po odstraněné překážce v barvách prostředí
+  function clearedThemed(g, o, draw) {
+    const key = gfx() + G.map.id + '|' + o.x + ',' + o.y; let e = themeCache.get(key);
+    if (!e) { const c = off(o.width + 24, o.height + 24), q = c.getContext('2d'); q.translate(12 - o.x, 12 - o.y); draw(q); themeCache.set(key, e = { c: tint(c, G.map.theme) }); }
+    g.drawImage(e.c, o.x - 12, o.y - 12);
+  }
+  // Padající sníh a listí
+  function weather(g, ts) {
+    const th = G.map.theme; if (th !== 'winter' && th !== 'autumn') return;
+    const n = th === 'winter' ? 60 : 16, t = ts / 1000;
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const sp = 22 + i * 7 % 26, y = (i * 137 + t * sp) % (TH + 20) - 10, x = (i * 211 + Math.sin(t * 0.7 + i) * 26 + t * 8) % (TW + 20) - 10;
+      if (th === 'winter') { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x, y, 1.3 + i % 3 * 0.7, 0, TAU); g.fill(); }
+      else { g.save(); g.translate(x, y); g.rotate(t * 1.3 + i); g.fillStyle = ['#d9601a', '#e8a31e', '#b8361c'][i % 3]; g.beginPath(); g.ellipse(0, 0, 5, 2.4, 0, 0, TAU); g.fill(); g.restore(); }
+    }
+    g.restore();
   }
   function posAtOn(p, d) {
     for (const s of p.segs) if (d <= s.from + s.l) { const k = (d - s.from) / s.l; return { x: s.a.x + (s.b.x - s.a.x) * k, y: s.a.y + (s.b.y - s.a.y) * k, ang: s.ang }; }
@@ -1188,14 +1245,27 @@ const TR = (() => {
     if (G.slowmo) { g.fillStyle = 'rgba(30,27,75,.18)'; g.fillRect(0, 0, TW, TH); }
   }
 
+  // Šipky po cestě, kudy půjde příští vlna (mapy se střídavými cestami)
+  function laneArrows(g, p, ts) {
+    g.save(); g.lineCap = g.lineJoin = 'round';
+    for (let d = 30 + (ts * 0.04) % 60; d < p.len - 60; d += 60) {
+      const q = posAt(p, d); g.save(); g.translate(q.x, q.y); g.rotate(q.ang);
+      g.beginPath(); g.moveTo(-5, -9); g.lineTo(5, 0); g.lineTo(-5, 9);
+      g.strokeStyle = 'rgba(60,30,0,.55)'; g.lineWidth = 8; g.stroke(); g.strokeStyle = '#fde047'; g.lineWidth = 4; g.stroke(); g.restore();
+    }
+    g.restore();
+  }
+
   /* ── Hlavní vykreslení ─────────────────────────────────────── */
   function render(g, view) {
     const time = G.time;
     g.drawImage(background(G.map, G.paths), 0, 0);
+    if (G.map.path_mode === 'alternate' && !G.waveActive && !G.over) laneArrows(g, G.paths[lanePath(0, G.wave + 1)], performance.now());
     // odstraněné překážky
     const nova = useTDS();
     const S = sup();
-    (G.map.obstacles || []).forEach(o => { if (o.removed) { if (S?.clearedObstacle) { S.clearedObstacle(g, o); return; } g.fillStyle = nova ? '#5ec447' : '#4a8a3d'; rrect(g, o.x, o.y, o.width, o.height, 20); g.fill(); } });
+    const clear = (g, o) => { if (S?.clearedObstacle) { S.clearedObstacle(g, o); return; } g.fillStyle = nova ? '#5ec447' : '#4a8a3d'; rrect(g, o.x - 5, o.y - 5, o.width + 10, o.height + 10, 20); g.fill(); };
+    (G.map.obstacles || []).forEach(o => { if (o.removed) G.map.theme ? clearedThemed(g, o, q => clear(q, o)) : clear(g, o); });
     if (S?.water) (G.map.water_zones || []).forEach(z => waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2) ? S.frozenWater(g, z) : S.water(g, z, performance.now()));
     else if (nova) (G.map.water_zones || []).forEach(z => waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2) ? TDS.frozenWater(g, z) : TDS.water(g, z, performance.now()));
     else
@@ -1243,7 +1313,8 @@ const TR = (() => {
       g.globalAlpha = 1;
       if (gh.bad) { g.fillStyle = '#fecaca'; g.font = 'bold 12px Geist, sans-serif'; g.fillText(gh.bad, gh.x, gh.y - def.base.radius_px - 10); }
     }
-    S?.ambient?.(g, performance.now());   // stíny mraků, motýli (Super)
+    S?.ambient?.(g, performance.now(), G.map.theme === 'winter');
+    weather(g, performance.now());   // stíny mraků, motýli (Super)
     overlay(g, time);
   }
 
@@ -1258,12 +1329,12 @@ const TR = (() => {
   // Prohlížeč může při nedostatku grafické paměti zahodit obsah canvasů (i předkreslených).
   // Pak se všechny předkreslené obrázky smažou a vykreslí znovu.
   function clearCaches() {
-    bgCache.clear(); spriteCache.clear(); supCache.clear(); window.TDSS?.clearCacheMap?.(); window.TDSS?.clearCacheSlimes?.(); window.TDSS?.clearCacheHeroes?.();
+    bgCache.clear(); themeCache.clear(); spriteCache.clear(); supCache.clear(); window.TDSS?.clearCacheMap?.(); window.TDSS?.clearCacheSlimes?.(); window.TDSS?.clearCacheHeroes?.();
     if (window.TDS) { TDS.clearCacheA?.(); TDS.clearCacheD?.(); TDS.cache = {}; TDS._iconCache = {}; }
   }
   function cachesLost() {
-    const mo = { id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: G.map.obstacles || [] };
-    const bg = sup()?.background ? sup().background(mo) : useTDS() ? TDS.background({ id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: G.map.obstacles || [] }) : bgCache.get(G.map.id);
+    const mo = { id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: shownObst(G.map) };
+    const bg = sup()?.background ? sup().background(mo) : useTDS() ? TDS.background({ id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: shownObst(G.map) }) : bgCache.get(G.map.id);
     try { return !!bg?.getContext('2d').isContextLost?.(); } catch (_) { return false; }
   }
   return { slizosav, glaive, render, mapPreview, slimeSprite, clearCaches, cachesLost, towerIcon, heroIcon, towerPreview, hasSup, supTowerIcon, gfx };

@@ -445,7 +445,7 @@
 
   /* ---------- Živé prostředí (každý snímek) ---------- */
   const CLOUDS = [[0, 140, 1.0], [430, 470, 0.8], [820, 300, 1.2]];
-  TDS.ambient = function (ctx, ts) {
+  TDS.ambient = function (ctx, ts, noButterflies) {
     const t = ts / 1000;
     ctx.save();
     ctx.fillStyle = '#0a2a10';
@@ -455,6 +455,7 @@
       for (const [dx, dy, rx, ry] of [[0, 0, 90, 46], [-70, 12, 60, 34], [72, 10, 66, 36], [20, -24, 58, 30], [-30, 26, 54, 26]]) { ellipsePath(ctx, x + dx * s, y + dy * s, rx * s, ry * s, 0); ctx.fill(); }
     }
     ctx.restore();
+    if (noButterflies) return;   // v zimě nelétají
     // motýli kolem okrajů mapy
     for (let i = 0; i < 3; i++) {
       const ph = t * (0.07 + i * 0.02) + i * 2.1, bx = W / 2 + Math.cos(ph) * (W * 0.46), by = H / 2 + Math.sin(ph * 1.3) * (H * 0.44);
