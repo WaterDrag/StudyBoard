@@ -236,10 +236,10 @@ function setupCanvas() {
   // ztráta grafického kontextu (málo paměti, přepnutí karty…) — po obnovení vše překreslit
   cv.addEventListener('contextlost', e => e.preventDefault());
   cv.addEventListener('contextrestored', () => { g2 = cv.getContext('2d'); TR.clearCaches(); _towerIcoReset(); });
-  cv.onpointermove = e => { view.pointer = worldPos(e); updateGhost(); };
+  cv.onpointermove = e => { view.pointer = worldPos(e); if (G) G.cursor = view.pointer; updateGhost(); };
   cv.onpointerleave = () => { view.pointer = null; if (view.ghost && !view.touchGhost) view.ghost = null; };
   cv.onpointerdown = e => {
-    const p = worldPos(e); view.pointer = p;
+    const p = worldPos(e); view.pointer = p; if (G) G.cursor = p;   // kam míří šípomet
     if (e.button === 2) { view.pick = null; cancelPlacing(); return; }
     if (view.pick) {   // volba místa pro věž (terč moždíře)
       const { t } = view.pick; view.pick = null;
@@ -563,11 +563,12 @@ function towerPanel(t) {
   let h = `<div class="td-sel-head"><span class="td-shop-ico" style="--hc:${def.col}">${towerIco(def)}</span><div><b>${esc(def.name)}</b><small>${esc(def.desc)}</small></div><button type="button" class="td-x" data-act="close" aria-label="Zavřít">✕</button></div>`;
   h += statRow(t);
   if (t.type === 'oblehaci_mozdir') h += `<div class="td-km-acts"><button type="button" class="btn btn-primary btn-sm" data-act="pick" data-k="aim">🎯 Zvolit cíl na mapě</button>${t.fx.allow_auto_follow_target ? `<button type="button" class="btn btn-secondary btn-sm" data-act="follow">${t.follow ? '📍 Pevný cíl' : '👁️ Sledovat slizáky'}</button>` : ''}</div>`;
+  if (t.type === 'trpaslici_sipomet' && !t.fx.auto_aim) h += `<div class="td-km-acts"><button type="button" class="btn btn-primary btn-sm" data-act="pick" data-k="aim">🎯 ${t.aim ? 'Změnit místo' : 'Zamknout na místo'}</button>${t.aim && !COOP ? '<button type="button" class="btn btn-secondary btn-sm" data-act="follow">🖱️ Mířit kurzorem</button>' : ''}</div>`;
   if (t.type === 'gryfi_jezdec') {
     const M = [['circle', '⭕ Kroužit'], ['eight', '♾️ Osmička'], ...(t.fx.centered_path ? [['center', '🎯 Střed mapy']] : [])], cur = t.gryf?.mode || 'circle';
     h += `<div class="td-targets">${M.map(([k, n]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="fly" data-m="${k}">${n}</button>`).join('')}</div>`;
   }
-  if (towerHasAttack(t) && !(t.type === 'kladec_pasti' && !t.fx.allow_target_priority) && t.type !== 'oblehaci_mozdir' && !(t.type === 'gryfi_jezdec' && t.st.mode !== 'targeted_homing_stream')) h += `<div class="td-targets">${TARGETS.map(([k, n]) => `<button type="button" class="${t.target === k ? 'on' : ''}" data-act="target" data-t="${k}">${n}</button>`).join('')}</div>`;
+  if (towerHasAttack(t) && !(t.type === 'kladec_pasti' && !t.fx.allow_target_priority) && t.type !== 'oblehaci_mozdir' && !(t.type === 'trpaslici_sipomet' && !t.fx.auto_aim) && !(t.type === 'gryfi_jezdec' && t.st.mode !== 'targeted_homing_stream')) h += `<div class="td-targets">${TARGETS.map(([k, n]) => `<button type="button" class="${t.target === k ? 'on' : ''}" data-act="target" data-t="${k}">${n}</button>`).join('')}</div>`;
   if (t.fx.toggle_submerge_mode) h += `<button type="button" class="btn btn-secondary btn-sm td-wide" data-act="mode">${t.mode === 'lighthouse' ? '⛵ Přepnout na střelbu' : '🗼 Přepnout na maják'}</button>`;
   if (t.fx.stance_toggle) h += `<button type="button" class="btn btn-secondary btn-sm td-wide" data-act="mode">${t.mode === 'lighthouse' ? '🏹 Přepnout na běžný postoj' : '🔭 Přepnout na daleký postoj'}</button>`;
   if (t.fx.scrap_cap) h += `<div class="td-bank">⚙️ Šrot <b>${fmt(t.scrap || 0)}</b> / ${fmt(t.fx.scrap_cap)}${t.fx.cube_damage ? ` <button type="button" class="btn btn-secondary btn-sm" data-act="mode">${t.mode === 'lighthouse' ? 'Schopnost: výkup' : 'Schopnost: kostka'}</button>` : ''}</div>`;
@@ -629,8 +630,8 @@ function act(a, d) {
     case 'up': { const why = buyUpgrade(sel, +d.p); if (why) { toast(why); window.sfx?.('bad'); } break; }
     case 'sell': sellTower(sel); view.sel = null; break;
     case 'flare': if (useFlare()) { window.sfx?.('hint'); toast('🔦 Světlice: 15 s vidí všechny věže průhledné slizáky.'); } break;
-    case 'pick': view.pick = { kind: d.k, t: sel }; toast(d.k === 'aim' ? 'Klikni na mapu, kam má moždíř střílet.' : 'Klikni, kolem kterého místa má gryf hlídkovat.'); break;
-    case 'follow': sel.follow = !sel.follow; break;
+    case 'pick': view.pick = { kind: d.k, t: sel }; toast('Klikni na mapu, kam má věž střílet.'); break;
+    case 'follow': if (sel.type === 'trpaslici_sipomet') sel.aim = null; else sel.follow = !sel.follow; break;
     case 'fly': if (sel.gryf) sel.gryf.mode = d.m; break;
     case 'movehero': view.placing = 'moveHero'; view.sel = null; toast('Klikni, kam hrdinu přesunout.'); break;
     case 'clear': { const o = sel.obst; if (spend(o.remove_cost_gold)) { o.removed = true; window.sfx?.('tower'); view.sel = null; } break; }

@@ -204,7 +204,7 @@ function killEnemy(e, overflow, type, o) {
   if (o.src?.aura?.cash) g *= 1 + o.src.aura.cash;
   if (G.blessUntil > G.time) g += 1;
   if (e.markUntil > G.time) g *= e.markGold;   // Vypsaná odměna střelce
-  x2Kill(e, o);
+  x2Kill(e, o); x3Kill(e);
   addGold(g, true);
   if (e.bounty) { addGold(e.bounty); G.stats.bounty = (G.stats.bounty || 0) + e.bounty; floatText(e.x, e.y - 14, '+' + Math.round(e.bounty), '#fde047'); }
   for (const t of G.necros) if (DM.hypot(t.x - e.x, t.y - e.y) < t.st.range) { t.souls = Math.min(t.fx.graveyard_max_souls || 50, (t.souls || 0) + 1); break; }
@@ -234,6 +234,7 @@ function killEnemy(e, overflow, type, o) {
       if (e.combo) kid.combo = { ...e.combo }, kid.comboSrc = e.comboSrc, kid.comboKnock = e.comboKnock;   // značky komba přejdou na vrstvy
       if (e.deepFreeze && (frozen(e) || e.deepAt === G.time) && !isBoss(kid) && freeze(kid, e.deepDur || Math.max(0.5, e.frozenUntil - G.time), null)) kid.deepFreeze = e.deepFreeze - 1;
       kid.revealed = e.revealed; kid.armored = kid.armored && !e.stripLeadKids;
+      x3Kid(e, kid);
       kid.lastHit = G.time; kid.goldMul = e.goldMul > 1 ? e.goldMul : 1;
       kids.push(kid);
     }
@@ -592,6 +593,7 @@ function updateProjs(dt) {
     }
     if (p.drag) { const k = Math.max(0.4, 1 - p.drag * dt); p.spd *= k; p.vx *= k; p.vy *= k; if (p.spd < 120) p.drag = 0; }
     p.x += p.vx * dt; p.y += p.vy * dt; p.trav += p.spd * dt;
+    if (p.curve) x3Curve(p, dt);
     if (p.wall) x2Wall(p);   // ostnaté koule se odráží od překážek a okrajů
     if (p.lob) {   // výbušné střely letí na místo a tam vybuchnou
       if (p.trav >= p.dist || (!p.arc && enemiesNear(p.x, p.y, p.r).length)) { p.dead = true; p.onBurst?.(p); }

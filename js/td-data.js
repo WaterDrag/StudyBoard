@@ -4249,6 +4249,662 @@ window.TD = {
      }
     ]
    ]
+  },
+  {
+   "id": "vrhac_bumerangu",
+   "name": "Vrhač bumerangů",
+   "cat": "basic",
+   "col": "#b45309",
+   "ico": "🪃",
+   "short": "Vrhač",
+   "isNew": true,
+   "desc": "Hází bumerangy obloukem k cíli a zpátky, takže cestou zasáhnou víc slizáků. Umí i sekery skákající ze slizáka na slizáka.",
+   "base": {
+    "cost": 310,
+    "range_px": 150,
+    "damage": 1,
+    "attack_interval_s": 1.15,
+    "pierce": 4,
+    "projectiles": 1,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 18
+   },
+   "attack": {
+    "projectile_speed": 430
+   },
+   "projectile_look": "Dřevěný bumerang s barevnými pruhy.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Broušené hrany",
+      "cost": 170,
+      "fx": {
+       "pierce_add": 4
+      },
+      "desc": "Bumerang proletí o 4 slizáky navíc (celkem 8).",
+      "visual": "Bumerang s kovovými hranami."
+     },
+     {
+      "tier": 2,
+      "name": "Ostré sekery",
+      "cost": 250,
+      "fx": {
+       "pierce_add": 5
+      },
+      "desc": "Průraz o dalších +5 (celkem 13).",
+      "visual": "Ocelové vrhací sekery u pasu."
+     },
+     {
+      "tier": 3,
+      "name": "Skákavé čepele",
+      "cost": 900,
+      "fx": {
+       "ricochet": true,
+       "pierce_add": 20
+      },
+      "desc": "Čepel skáče ze slizáka na slizáka, dokud jí nedojde průraz (33 zásahů).",
+      "visual": "Kulatá ocelová čepel v ruce."
+     },
+     {
+      "tier": 4,
+      "name": "Lavina čepelí",
+      "cost": 2700,
+      "fx": {
+       "attack_interval_mult": 0.6,
+       "damage_add": 1,
+       "pierce_add": 40,
+       "bonus_moab_damage": 1
+      },
+      "desc": "Hází mnohem rychleji, poškození +1, průraz +40.",
+      "visual": "Čepele na zádech, modrý plášť."
+     },
+     {
+      "tier": 5,
+      "name": "Pán čepelí",
+      "cost": 12800,
+      "fx": {
+       "can_see_camo": true,
+       "damage_add": 3,
+       "ring_dps": 55,
+       "ring_radius_px": 78,
+       "shred_dps": 30,
+       "shred_duration_s": 8
+      },
+      "desc": "Kolem věže krouží tři obří čepele (55 za sekundu) a zasažení slizoví králové pak 8 s ztrácí dalších 30 za sekundu. Vidí Duchslizy, poškození +3.",
+      "visual": "Zlatá zbroj, kolem krouží tři svítící čepele."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Rychlá ruka",
+      "cost": 150,
+      "fx": {
+       "attack_interval_mult": 0.77
+      },
+      "desc": "Hází o 23 % rychleji.",
+      "visual": "Kožená rukavice."
+     },
+     {
+      "tier": 2,
+      "name": "Zběsilé házení",
+      "cost": 230,
+      "fx": {
+       "attack_interval_mult": 0.77
+      },
+      "desc": "Hází ještě o 23 % rychleji.",
+      "visual": "Druhý bumerang u pasu."
+     },
+     {
+      "tier": 3,
+      "name": "Runová paže",
+      "cost": 1100,
+      "fx": {
+       "attack_interval_mult": 0.42,
+       "bonus_moab_damage": 1
+      },
+      "desc": "Kouzelná kovová paže hází víc než dvakrát rychleji a dává králům +1.",
+      "visual": "Kovová paže se svítící runou."
+     },
+     {
+      "tier": 4,
+      "name": "Přetížená paže",
+      "cost": 3000,
+      "fx": {
+       "damage_add": 1,
+       "ability": {
+        "name": "Přetížení",
+        "cooldown_s": 40,
+        "effect": "Na 10 sekund hází pětkrát rychleji."
+       }
+      },
+      "desc": "Poškození +1. Schopnost: na 10 s hází pětkrát rychleji.",
+      "visual": "Rudě rozžhavená kovová paže."
+     },
+     {
+      "tier": 5,
+      "name": "Věčné přetížení",
+      "cost": 12600,
+      "fx": {
+       "attack_interval_mult": 0.22,
+       "damage_add": 2,
+       "damage_type_set": "normal",
+       "bonus_moab_damage": 2,
+       "ability_upgrade": {
+        "name": "Dvojité přetížení",
+        "cooldown_s": 40,
+        "effect": "Na 15 sekund má poškození +6."
+       }
+      },
+      "desc": "Přetížení už nikdy neskončí. Poškození +2 a bumerangy prorazí všechno. Schopnost: na 15 s dá poškození +6.",
+      "visual": "Dvě zlaté runové paže, kolem jiskří energie."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Daleký hod",
+      "cost": 110,
+      "fx": {
+       "range_add_px": 28
+      },
+      "desc": "Dosah +28 px.",
+      "visual": "Delší bumerang."
+     },
+     {
+      "tier": 2,
+      "name": "Žhavé bumerangy",
+      "cost": 290,
+      "fx": {
+       "damage_add": 1,
+       "damage_type_set": "normal"
+      },
+      "desc": "Rozžhavené bumerangy prorazí helmy i led, poškození +1.",
+      "visual": "Bumerang s rudými hranami."
+     },
+     {
+      "tier": 3,
+      "name": "Těžký bumerang",
+      "cost": 1150,
+      "fx": {
+       "heavy_rang": true,
+       "pierce_add": 14,
+       "damage_add": 1,
+       "bonus_moab_damage": 3
+      },
+      "desc": "Hází těžký bumerang rovně vpřed. Ten se vrátí stejnou cestou a slizáky zasáhne dvakrát. Poškození +1, králům +3.",
+      "visual": "Velký železný bumerang."
+     },
+     {
+      "tier": 4,
+      "name": "Drtič králů",
+      "cost": 2800,
+      "fx": {
+       "damage_add": 1,
+       "bonus_moab_damage": 10,
+       "knockback_boss_px": 14,
+       "pierce_add": 20,
+       "attack_interval_mult": 0.85
+      },
+      "desc": "Králům dává dalších +10 a odhazuje je zpět.",
+      "visual": "Obří kovový bumerang s ostny."
+     },
+     {
+      "tier": 5,
+      "name": "Zkáza králů",
+      "cost": 12200,
+      "fx": {
+       "damage_add": 6,
+       "bonus_moab_damage": 45,
+       "knockback_boss_set_px": 26,
+       "rang_explosion": 55,
+       "rang_burn_dps": 25,
+       "attack_interval_mult": 0.7
+      },
+      "desc": "Bumerang při zásahu krále vybuchne, zapálí okolí (25 za sekundu) a silně ho odhodí. Králům dává přes 60 poškození.",
+      "visual": "Ohnivý zlatý bumerang větší než vrhač."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "kralovsky_medar",
+   "name": "Královský medař",
+   "cat": "basic",
+   "col": "#d97706",
+   "ico": "🍯",
+   "short": "Medař",
+   "isNew": true,
+   "desc": "Stříká lepkavý med, který slizáky zpomalí na polovinu. Sám nezraňuje, dokud si nevylepší kyselý med. Duchslizy nevidí.",
+   "base": {
+    "cost": 230,
+    "range_px": 160,
+    "damage": 0,
+    "attack_interval_s": 1,
+    "pierce": 1,
+    "projectiles": 1,
+    "damage_type": "normal",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 18
+   },
+   "attack": {
+    "glue_pct": 0.5,
+    "glue_s": 11,
+    "projectile_speed": 560
+   },
+   "projectile_look": "Kapka zlatého medu.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Prosakující med",
+      "cost": 190,
+      "fx": {
+       "glue_soak": true
+      },
+      "desc": "Med prosákne do všech vrstev: zpomalení zůstane i na slizácích, kteří z rozbitého vypadnou.",
+      "visual": "Větší soudek medu na zádech."
+     },
+     {
+      "tier": 2,
+      "name": "Kyselý med",
+      "cost": 300,
+      "fx": {
+       "glue_dps": 0.6
+      },
+      "desc": "Med slizáky pomalu rozpouští (jedno poškození za necelé 2 s).",
+      "visual": "Nazelenalý med."
+     },
+     {
+      "tier": 3,
+      "name": "Žíravý med",
+      "cost": 1400,
+      "fx": {
+       "glue_dps_set": 2.5,
+       "glue_boss": true,
+       "glue_boss_bonus_dps": 3,
+       "pierce_add": 1
+      },
+      "desc": "Rozpouští 2,5 za sekundu a přilne i na krále (ty rozpouští 5,5 za sekundu).",
+      "visual": "Svítivě zelený kyselý med, kožená zástěra."
+     },
+     {
+      "tier": 4,
+      "name": "Tekutá zkáza",
+      "cost": 3400,
+      "fx": {
+       "glue_dps_set": 9,
+       "glue_boss_bonus_dps_set": 10,
+       "pierce_add": 1
+      },
+      "desc": "Rozpouští 9 za sekundu, krále 19 za sekundu.",
+      "visual": "Měděný přístroj s bublající kyselinou."
+     },
+     {
+      "tier": 5,
+      "name": "Alchymie pralesního medu",
+      "cost": 11600,
+      "fx": {
+       "glue_dps_set": 32,
+       "glue_boss_bonus_dps_set": 75,
+       "attack_interval_mult": 0.5,
+       "pierce_add": 2
+      },
+      "desc": "Rozpouští 32 za sekundu, krále 107 za sekundu, a stříká dvakrát rychleji.",
+      "visual": "Velké skleněné baňky, zářící fialový med."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Větší kapky",
+      "cost": 110,
+      "fx": {
+       "pierce_add": 1
+      },
+      "desc": "Jedna kapka polepí 2 slizáky.",
+      "visual": "Širší hubice."
+     },
+     {
+      "tier": 2,
+      "name": "Medová sprška",
+      "cost": 420,
+      "fx": {
+       "glue_splash_px": 42,
+       "glue_splash_count": 6
+      },
+      "desc": "Kapka se rozstříkne a polepí až 6 slizáků v okolí.",
+      "visual": "Hubice s kropítkem."
+     },
+     {
+      "tier": 3,
+      "name": "Medová hadice",
+      "cost": 1500,
+      "fx": {
+       "attack_interval_mult": 0.33
+      },
+      "desc": "Stříká třikrát rychleji.",
+      "visual": "Dlouhá hadice z velkého sudu."
+     },
+     {
+      "tier": 4,
+      "name": "Medový úder",
+      "cost": 2600,
+      "fx": {
+       "strike_vuln": 2,
+       "ability": {
+        "name": "Medový úder",
+        "cooldown_s": 30,
+        "effect": "Polepí všechny slizáky na mapě i s Duchslizy. Polepení 8 sekund dostávají o 2 poškození víc."
+       }
+      },
+      "desc": "Schopnost: polepí všechny slizáky na mapě i s Duchslizy a ti 8 s dostávají o 2 poškození víc.",
+      "visual": "Medové dělo na zádech."
+     },
+     {
+      "tier": 5,
+      "name": "Medová bouře",
+      "cost": 11200,
+      "fx": {
+       "strike_vuln_set": 5,
+       "ability_upgrade": {
+        "name": "Medová bouře",
+        "cooldown_s": 45,
+        "effect": "Po 20 sekund každé 2 sekundy polepí celou mapu. Polepení dostávají o 5 poškození víc."
+       }
+      },
+      "desc": "Schopnost po 20 s znovu a znovu polepí celou mapu. Polepení dostávají o 5 poškození víc.",
+      "visual": "Zlatý medový stroj s korunou z plástve."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Hustší med",
+      "cost": 120,
+      "fx": {
+       "glue_add_s": 13
+      },
+      "desc": "Med drží 24 s místo 11.",
+      "visual": "Tmavší med."
+     },
+     {
+      "tier": 2,
+      "name": "Lepivější med",
+      "cost": 330,
+      "fx": {
+       "glue_pct_set": 0.75
+      },
+      "desc": "Zpomaluje o 75 %.",
+      "visual": "Táhnoucí se vlákna medu."
+     },
+     {
+      "tier": 3,
+      "name": "Med na krále",
+      "cost": 2300,
+      "fx": {
+       "glue_boss": true,
+       "glue_boss_pct": 0.35
+      },
+      "desc": "Med přilne i na slizové krále a zpomalí je o 35 %.",
+      "visual": "Velká kovová stříkačka."
+     },
+     {
+      "tier": 4,
+      "name": "Neodbytný med",
+      "cost": 2700,
+      "fx": {
+       "glue_stun_chance": 0.35,
+       "glue_stun_s": 0.8,
+       "attack_interval_mult": 0.7
+      },
+      "desc": "Když polepený slizák praskne, často na chvíli přilepí k zemi i okolní slizáky (až 6 na 0,8 s). Stříká rychleji.",
+      "visual": "Medové provazce kolem stříkačky."
+     },
+     {
+      "tier": 5,
+      "name": "Zkamenělý jantar",
+      "cost": 12000,
+      "fx": {
+       "glue_stop_s": 4,
+       "glue_boss_pct_set": 0.65,
+       "glue_boss_stop_s": 1,
+       "attack_interval_mult": 0.6,
+       "pierce_add": 2
+      },
+      "desc": "Polepené slizáky úplně zastaví na 4 s, krále na 1 s, a krále pak zpomalí o 65 %.",
+      "visual": "Jantarová zbroj, med tuhne v jantar."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "trpaslici_sipomet",
+   "name": "Trpasličí šípomet",
+   "cat": "military",
+   "col": "#475569",
+   "ico": "🎡",
+   "short": "Šípomet",
+   "isNew": true,
+   "desc": "Rychlopalná otočná balista s neomezeným dostřelem. Nemíří sama: střílí tam, kam ukazuješ kurzorem nebo kam ji zamkneš.",
+   "base": {
+    "cost": 720,
+    "range_px": 2000,
+    "damage": 1,
+    "attack_interval_s": 0.2,
+    "pierce": 1,
+    "projectiles": 1,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 21
+   },
+   "attack": {
+    "spread": 0.34,
+    "turn": 3.2,
+    "projectile_speed": 780
+   },
+   "projectile_look": "Krátká ocelová šipka.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Přesná hlaveň",
+      "cost": 250,
+      "fx": {
+       "spread_mult": 0.35
+      },
+      "desc": "Šipky letí mnohem přesněji.",
+      "visual": "Delší hlaveň s muškou."
+     },
+     {
+      "tier": 2,
+      "name": "Jiskřivý náboj",
+      "cost": 750,
+      "fx": {
+       "shock_dps": 2,
+       "shock_duration_s": 1.5
+      },
+      "desc": "Zasažení slizáci ještě 1,5 s dostávají 2 poškození za sekundu.",
+      "visual": "Modré jiskry na hlavni."
+     },
+     {
+      "tier": 3,
+      "name": "Paprskomet",
+      "cost": 2100,
+      "fx": {
+       "damage_add": 2,
+       "pierce_add": 2,
+       "damage_type_set": "energy",
+       "bonus_moab_damage": 1,
+       "laser": true
+      },
+      "desc": "Pálí energetické paprsky: poškození 3, průraz 3, zraní i zmrzlé. Runovým slizům neublíží.",
+      "visual": "Krystal místo hlavně."
+     },
+     {
+      "tier": 4,
+      "name": "Plazmový proud",
+      "cost": 4200,
+      "fx": {
+       "beam": true,
+       "attack_interval_mult": 0.5,
+       "damage_add": 3,
+       "pierce_add": 7,
+       "beam_width": 14,
+       "damage_type_set": "normal"
+      },
+      "desc": "Nepřetržitý paprsek až k místu, kam míříš: 6 poškození 10× za sekundu až 10 slizákům, prorazí všechno.",
+      "visual": "Fialový krystalový proud, chladicí trubky."
+     },
+     {
+      "tier": 5,
+      "name": "Paprsek zániku",
+      "cost": 14500,
+      "fx": {
+       "damage_add": 20,
+       "pierce_add": 190,
+       "beam_width_set": 24,
+       "beam_full": true
+      },
+      "desc": "Ohromný paprsek přes celou mapu: 26 poškození 10× za sekundu všemu, co mu stojí v cestě.",
+      "visual": "Obří zlaté dělo s rudým krystalem."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Sokolí zaměřovač",
+      "cost": 220,
+      "fx": {
+       "can_see_camo": true
+      },
+      "desc": "Vidí Duchslizy.",
+      "visual": "Mosazný dalekohled."
+     },
+     {
+      "tier": 2,
+      "name": "Rychlé soukolí",
+      "cost": 800,
+      "fx": {
+       "attack_interval_mult": 0.67
+      },
+      "desc": "Střílí o polovinu rychleji.",
+      "visual": "Velká ozubená kola."
+     },
+     {
+      "tier": 3,
+      "name": "Ohnivé rakety",
+      "cost": 2600,
+      "fx": {
+       "rockets": 1,
+       "damage_add": 1,
+       "rocket_radius_px": 38,
+       "rocket_pierce": 8
+      },
+      "desc": "Místo šipek pálí rakety, které vybuchnou (2 poškození v okruhu 38 px) a zraní všechny druhy slizáků.",
+      "visual": "Tři raketové trubky."
+     },
+     {
+      "tier": 4,
+      "name": "Raketová bouře",
+      "cost": 4300,
+      "fx": {
+       "damage_add": 1,
+       "rocket_radius_add_px": 6,
+       "ability": {
+        "name": "Raketová bouře",
+        "cooldown_s": 40,
+        "effect": "Na 8 sekund pálí navíc široký vějíř raket."
+       }
+      },
+      "desc": "Poškození raket 3. Schopnost: na 8 s pálí navíc široký vějíř raket.",
+      "visual": "Šest raketových trubek, rudé nátěry."
+     },
+     {
+      "tier": 5,
+      "name": "Ničitel králů",
+      "cost": 14000,
+      "fx": {
+       "rockets_set": 2,
+       "damage_add": 5,
+       "bonus_moab_damage": 50,
+       "attack_interval_mult": 1.7,
+       "rocket_radius_add_px": 14
+      },
+      "desc": "Obří rakety: 8 poškození, králům o 50 víc.",
+      "visual": "Dvě obří rakety se zlatou hlavicí."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Mazaný čep",
+      "cost": 150,
+      "fx": {
+       "turn_mult": 2.6
+      },
+      "desc": "Otáčí se skoro třikrát rychleji.",
+      "visual": "Olejnička u čepu."
+     },
+     {
+      "tier": 2,
+      "name": "Silné šipky",
+      "cost": 850,
+      "fx": {
+       "pierce_add": 2,
+       "projectile_speed_mult": 1.3
+      },
+      "desc": "Šipky letí rychleji a mají průraz 3.",
+      "visual": "Těžší šipky v zásobníku."
+     },
+     {
+      "tier": 3,
+      "name": "Broková hlaveň",
+      "cost": 2700,
+      "fx": {
+       "buckshot": 6,
+       "damage_add": 3,
+       "pierce_add": 1,
+       "attack_interval_mult": 3.2,
+       "knockback_px": 14
+      },
+      "desc": "Každý výstřel je 6 těžkých broků po 4 poškození, které slizáky odhazují.",
+      "visual": "Krátká široká hlaveň."
+     },
+     {
+      "tier": 4,
+      "name": "Strážní čtyřče",
+      "cost": 4700,
+      "fx": {
+       "auto_aim": true,
+       "attack_interval_mult": 0.5,
+       "damage_add": 1,
+       "bonus_moab_damage": 2
+      },
+      "desc": "Čtyři hlavně, které si cíle hledají samy. Střílí dvakrát rychleji, poškození +1.",
+      "visual": "Čtyři hlavně na otočné věži."
+     },
+     {
+      "tier": 5,
+      "name": "Zakázané pásmo",
+      "cost": 14800,
+      "fx": {
+       "buckshot_set": 9,
+       "attack_interval_mult": 0.55,
+       "damage_add": 9,
+       "pierce_add": 2,
+       "bonus_moab_damage": 6
+      },
+      "desc": "Šest hlavní, 9 broků na výstřel, poškození 14 a skoro dvojnásobná rychlost.",
+      "visual": "Šest zlatých hlavní, pancéřovaná věž."
+     }
+    ]
+   ]
   }
  ],
  "heroes": [

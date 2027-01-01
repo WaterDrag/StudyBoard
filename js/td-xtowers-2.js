@@ -358,6 +358,7 @@ function x2Kill(e, o) {
   }
 }
 function x2Tick(dt) {
+  x3Tick(dt);
   for (const e of G.enemies) {
     if (e.dead || e.held || !comboOn(e, 'w') || isBoss(e)) continue;
     e.windAcc = (e.windAcc || 0) + dt;
