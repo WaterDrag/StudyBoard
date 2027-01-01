@@ -2243,14 +2243,14 @@ TDS.tower = function (ctx, id, x, y, r, ang, ts, up, s) {
     if (id === 'cepova_vez') ctx.rotate(ang + ts * ((up[1] >= 4 || up[2] >= 4) ? 0.005 : 0.002));
     else ctx.rotate(ang);
     if (LIVE[id]) drawer.turret(ctx, up, s);
-    else ctx.drawImage(cached([id, 'turret', up.join(), s.mode || '', size].join('|'), size, c => drawer.turret(c, up, s)), -size / 2, -size / 2);
+    else ctx.drawImage(cached([id, 'turret', up.join(), s.mode || '', s.away ? 1 : 0, size].join('|'), size, c => drawer.turret(c, up, s)), -size / 2, -size / 2);
     if (s.beast) {   // proměna v běsa: pulzující růžová záře
         ctx.globalAlpha = 0.35 + Math.sin(ts * 0.012) * 0.15;
         ctx.fillStyle = '#e879f9';
         ctx.beginPath(); ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
     }
-    if (s.firing > 0) {   // záblesk výstřelu před hlavní
+    if (s.firing > 0 && !s.away) {   // záblesk výstřelu před hlavní
         const d = id === 'orli_ostrostrelec' ? r + 15 : id === 'oblehaci_katapult' ? r + 5 : r;
         ctx.globalAlpha = s.firing;
         ctx.fillStyle = '#ffeb3b';
