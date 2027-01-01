@@ -1,6 +1,6 @@
 /* banners.js — ilustrované bannery her (SVG scény 400×120) místo velkých emoji, realističtější styl:
  * materiály (papír, dřevo, kov, sklo, plsť, pergamen), zrno, mlha v dálce, rozostřené pozadí, měkké stíny a odlesky.
- * Prvek s data-banner="denni|spojovacka|pravdalez|pexeso|osmismerka|krizovka|sibenice|milionar|blackjack|dobyvatel|obrana|zombie"
+ * Prvek s data-banner="denni|spojovacka|pravdalez|pexeso|osmismerka|krizovka|sibenice|milionar|blackjack|dobyvatel|pyramida|obrana|zombie"
  * se vyplní scénou (karty her na nástěnce, úvod každé hry). SBB.svg(id) vrátí SVG. */
 (function () {
   'use strict';
@@ -183,6 +183,20 @@
           return stack(96, 108, 6) + stack(300, 108, 8) + stack(272, 112, 4) + bill(54, 30, -18, 0.85, true) + bill(352, 22, 24, 0.8, false) + bill(150, 98, 10, 0.9, false) + bill(236, 16, -30, 0.7, true);
         })()}
         ${vignette(k, 0.5)}${grain(k)}</svg-content>`; },
+
+    // SV kvíz: pyramida ze skleněných kamenů propojených drátky, tyrkysová cesta spojuje všechny tři strany
+    pyramida: () => { const k = nid('y');
+      const A = new Set(['0-0', '1-0', '2-1', '3-1', '3-2', '4-1', '4-3', '4-4', '3-0']), B = new Set(['1-1', '2-0', '2-2', '3-3', '4-2']);
+      const x = (r, c) => 200 + 34 * (c - r / 2), y = r => 16 + 22 * r, own = (r, c) => (A.has(r + '-' + c) ? 'a' : B.has(r + '-' + c) ? 'b' : '');
+      let l = '', d = '';
+      for (let r = 0; r < 5; r++) for (let c = 0; c <= r; c++) {
+        const o = own(r, c);
+        [[r, c + 1], [r + 1, c], [r + 1, c + 1]].forEach(([a, b]) => { if (a < 5 && b <= a) { const on = o && o === own(a, b); l += `<path d="M${x(r, c)} ${y(r)}L${x(a, b)} ${y(a)}" stroke="${on ? (o === 'a' ? '#2dd4bf' : '#fb7185') : '#64748b'}" stroke-width="${on ? 5 : 1.5}" opacity="${on ? 0.9 : 0.5}"/>`; } });
+        d += `<circle cx="${x(r, c)}" cy="${y(r)}" r="9" fill="url(#${o || 'n'}${k})" stroke="#0b1020" stroke-width="1"/><ellipse cx="${x(r, c) - 2.5}" cy="${y(r) - 4}" rx="3.6" ry="2" fill="#fff" opacity=".55"/>`;
+      }
+      return `<svg-content>${defs(k, rad('bg' + k, 0.5, 0.35, 0.8, [[0, '#26365f'], [1, '#0b1020']]) + rad('a' + k, 0.35, 0.3, 0.8, [[0, '#99f6e4'], [0.5, '#14b8a6'], [1, '#115e59']]) + rad('b' + k, 0.35, 0.3, 0.8, [[0, '#fecdd3'], [0.5, '#f43f5e'], [1, '#881337']]) + rad('n' + k, 0.35, 0.3, 0.8, [[0, '#cbd5e1'], [0.5, '#64748b'], [1, '#1e293b']]))}
+        <rect width="400" height="120" fill="url(#bg${k})"/>${bokeh(k, 10, 21, ['#14b8a6', '#f43f5e', '#818cf8'])}
+        <g filter="url(#sh${k})" stroke-linecap="round">${l}${d}</g>${vignette(k, 0.5)}${grain(k)}</svg-content>`; },
 
     // Dobyvatel: stará pergamenová mapa s ručně kolorovanými územími, inkoustem, hrady a růžicí
     dobyvatel: () => { const k = nid('v');

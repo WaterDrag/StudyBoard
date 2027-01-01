@@ -7108,3 +7108,75 @@ img.card-img { cursor: zoom-in; }
   /* Při otázce stačí vidět výsledek ruky, ať se otázka vejde na obrazovku */
   .bj-game.asking .bj-table { display: none; }
 }
+
+/* ═══ SV kvíz (pyramida.html): políčka jsou kameny spojené čarami, čekárna má styl Dobyvatele ═══ */
+.sv-home-banner { border-radius: 16px; overflow: hidden; margin-bottom: 18px; }
+.sv-shape { width: 16px; height: 16px; flex-shrink: 0; }
+.sv-empty { color: var(--text-muted); border: 1px dashed var(--border-strong); background: none; font-size: 0.88rem; }
+.sv-three { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sv-three > :last-child { grid-column: 1 / -1; }
+.sv-game { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); max-width: 1320px; margin: 0 auto; gap: 20px; padding: 18px 20px 40px; align-items: start; }
+.sv-game[hidden] { display: none; }
+.sv-boardwrap { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sv-board { width: 100%; height: min(70vh, 640px); display: block; user-select: none; -webkit-user-select: none; }
+.sv-side { stroke: var(--border-strong); stroke-width: 4; stroke-linecap: round; }
+.sv-link { stroke: var(--border-strong); stroke-width: 1.5; }
+.sv-link.on { stroke-width: 9; stroke-linecap: round; }
+.sv-dot { fill: var(--bg-3); stroke: var(--border-strong); stroke-width: 1.5; transition: fill .25s; }
+.sv-ring { fill: none; stroke: none; stroke-width: 2.5; }
+.sv-cell text { text-anchor: middle; font: 600 13px var(--font-mono); fill: var(--text-muted); pointer-events: none; }
+.sv-cell.own .sv-dot { fill: var(--c); stroke: var(--c); }
+.sv-mark { fill: #0b1020; pointer-events: none; }
+.sv-cell.grey .sv-dot { fill: var(--bg-4); stroke: #eab308; stroke-dasharray: 4 3; }
+.sv-cell.grey text { fill: var(--text); }
+.sv-cell.free { cursor: pointer; outline: none; }
+.sv-cell.free .sv-dot { stroke: var(--accent); stroke-width: 2; }
+.sv-cell.free:hover .sv-dot, .sv-cell.free:focus-visible .sv-dot { fill: color-mix(in srgb, var(--accent) 35%, var(--bg-3)); }
+.sv-cell.target .sv-ring { stroke: var(--text); animation: svPulse 1.2s ease-in-out infinite; }
+.sv-cell.win .sv-ring { stroke: var(--c); }
+@keyframes svPulse { 50% { stroke-opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .sv-cell.target .sv-ring { animation: none; } }
+.sv-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sv-score { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-2); min-width: 0; }
+.sv-score.on { border-color: var(--c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 30%, transparent); }
+.sv-sname { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sv-sname b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+.sv-sname small, .sv-sides small { color: var(--text-muted); font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-sides { display: flex; align-items: center; gap: 3px; }
+.sv-sides i { width: 8px; height: 8px; border-radius: 50%; background: var(--bg-4); }
+.sv-sides i.on { background: var(--c); }
+.sv-panel { background: var(--bg-2); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sv-phase-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sv-phase { font-size: 0.98rem; line-height: 1.4; }
+.sv-timer { font: 600 0.9rem var(--font-mono); color: var(--text-muted); white-space: nowrap; }
+.sv-bar { height: 4px; border-radius: 2px; background: var(--bg-4); overflow: hidden; }
+.sv-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.sv-bar i.low { background: var(--danger); }
+.sv-qtext { margin-bottom: 12px; overflow-wrap: anywhere; }
+.sv-qtext .mc-q-text { font-size: 1.12rem; }
+.sv-qtext .code-block { max-height: 36vh; overflow: auto; }
+.sv-opts { display: flex; flex-direction: column; gap: 8px; }
+.sv-opt { display: flex; align-items: center; gap: 10px; text-align: left; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-3); color: var(--text); font: inherit; font-size: 0.95rem; cursor: pointer; }
+.sv-opt:hover:not(:disabled) { border-color: var(--accent); }
+.sv-opt:disabled { cursor: default; }
+.sv-let { font: 600 0.8rem var(--font-mono); color: var(--text-muted); }
+.sv-otext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sv-otext .code-block { margin: 0; }
+.sv-opt.chosen { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg-3)); }
+.sv-opt.ok { border-color: #22c55e; background: color-mix(in srgb, #22c55e 18%, var(--bg-3)); }
+.sv-opt.bad { border-color: #ef4444; background: color-mix(in srgb, #ef4444 14%, var(--bg-3)); }
+.sv-opt.bad .sv-otext { text-decoration: line-through; }
+.sv-opt.dim { opacity: 0.55; }
+.sv-log { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-muted); max-height: 160px; overflow-y: auto; }
+.sv-end { display: flex; flex-direction: column; gap: 10px; }
+.sv-end[hidden] { display: none; }
+.sv-end h2 { font-size: 1.5rem; }
+.sv-end-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 860px) {
+  .sv-game { grid-template-columns: minmax(0, 1fr); padding: 10px 12px 24px; gap: 10px; }
+  .sv-board { height: min(52vh, 92vw); }
+  .sv-asking .sv-board { height: 30vh; }
+  .sv-score { padding: 8px 10px; gap: 8px; }
+  .sv-sides i { display: none; }
+  .sv-panel { padding: 12px 14px; }
+}

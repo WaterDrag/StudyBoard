@@ -164,7 +164,7 @@ function showHome() {
   mapButtons($('newMap'), NEW_MAP, pick, false);
   if (ME.isAnonymous) { $('createBtn').disabled = true; $('createBtn').textContent = 'Hosté nemůžou zakládat hry'; }
   db.collection('conquest').where('allowedUids', 'array-contains', ME.uid).onSnapshot(snap => {
-    const games = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    const games = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(g => g.kind !== 'sv')   // SV kvíz má stejnou kolekci (js/pyramida.js)
       .filter(g => (g.status === 'lobby' && g.hostUid !== ME.uid) || (g.status !== 'end' && (g.playerIds || []).includes(ME.uid)))
       .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).slice(0, 12);
     $('openGames').innerHTML = games.length ? games.map(g => {
@@ -211,6 +211,7 @@ function openGame(id) {
   UNSUB = ref().onSnapshot(async snap => {
     if (!snap.exists) { toast('Hra už neexistuje.'); setTimeout(() => (location.href = 'dobyvatel.html'), 1200); return; }
     GAME = { id: snap.id, ...snap.data() };
+    if (GAME.kind === 'sv') { location.href = 'pyramida.html?g=' + id; return; }
     const iAmIn = (GAME.playerIds || []).includes(ME.uid);
     if (GAME.status === 'lobby' && !iAmIn) { await tryJoin(); return; }
     try { await ensureRegion(); } catch (e) { toast(e.message); }

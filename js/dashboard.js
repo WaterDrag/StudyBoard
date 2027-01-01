@@ -199,9 +199,16 @@ function loadGames(user) {
       `${g.coop ? '🤝 spolu · ' : '⚔️ proti sobě · '}${esc(TD_MAPS[g.map] || '')} · ${(g.playerIds || []).length}/4 hráčů · čeká`)).join('')
       : '<div class="game-empty">Nikdo z přátel teď bitvu nezaložil.</div>';
   }, () => { tdl.innerHTML = '<div class="game-empty">Bitvy se nepodařilo načíst.</div>'; });
-  const dob = document.getElementById('dobLobbies');
+  const dob = document.getElementById('dobLobbies'), svl = document.getElementById('svLobbies');
   db.collection('conquest').where('allowedUids', 'array-contains', user.uid).onSnapshot(snap => {
-    const games = liveGames('conquest', snap.docs, user.uid)
+    const all = liveGames('conquest', snap.docs, user.uid);
+    // SV kvíz (js/pyramida.js) je ve stejné kolekci s kind: 'sv'
+    const svs = all.filter(g => g.kind === 'sv' && g.status !== 'end' && ((g.playerIds || []).includes(user.uid) || (g.status === 'lobby' && (g.playerIds || []).length < 2)))
+      .sort((a, b) => lastActive(b) - lastActive(a)).slice(0, 5);
+    svl.innerHTML = svs.length ? svs.map(g => lobbyRow('conquest', g, user.uid, `pyramida.html?g=${g.id}`, g.hostName || 'Hra', g.status === 'play' ? 'hraje se' : 'čeká na soupeře')).join('')
+      : '<div class="game-empty">Nikdo z přátel teď nečeká na soupeře.</div>';
+    wireLobbyX(svl);
+    const games = all.filter(g => g.kind !== 'sv')
       .filter(g => (g.status === 'lobby' && g.hostUid !== user.uid) || (g.status !== 'end' && (g.playerIds || []).includes(user.uid)))
       .sort((a, b) => lastActive(b) - lastActive(a)).slice(0, 6);
     const maps = { cesko: 'Česko', nemecko: 'Německo', evropa: 'Evropa', usa: 'USA', svet: 'Svět' };
@@ -210,7 +217,7 @@ function loadGames(user) {
       : '<div class="game-empty">Teď nikdo z přátel nemá otevřenou hru.</div>';
     wireLobbyX(dob);
     updateGamesBadge();
-  }, () => { dob.innerHTML = '<div class="game-empty">Hry se nepodařilo načíst.</div>'; });
+  }, () => { dob.innerHTML = svl.innerHTML = '<div class="game-empty">Hry se nepodařilo načíst.</div>'; });
 
   const surv = document.getElementById('survivalLobbies');
   const STALE_MS = 3 * 60 * 60 * 1000;
@@ -324,7 +331,7 @@ function setupGameFilters() {
 }
 
 function updateGamesBadge() {
-  const n = document.querySelectorAll('#dobLobbies .game-lobby').length;
+  const n = document.querySelectorAll('#dobLobbies .game-lobby, #svLobbies .game-lobby').length;
   const b = document.getElementById('gamesCountBadge');
   if (b) b.textContent = n || '';
 }

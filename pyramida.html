@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>StudyBoard</title>
+  <link rel="icon" type="image/png" href="https://fonts.gstatic.com/s/e/notoemoji/latest/1f53a/512.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="StudyBoard">
+  <script>document.write('<script src="js/version.js?t=' + Date.now() + '"><\/script>');</script>
+  <script>document.title = SV_NAME + ' – StudyBoard';</script>
+  <script>document.write('<script src="js/icons.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/kocka.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/banners.js?v='+APP_VERSION+'"><\/script>');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>document.write('<link rel="stylesheet" href="css/style.css?v='+APP_VERSION+'">');</script>
+</head>
+<body class="mc-page">
+
+  <nav class="fc-nav">
+    <a id="backBtn" href="dashboard.html?tab=games" class="icon-btn" aria-label="Zpět na hry" title="Zpět na hry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <span class="fc-nav-title"><script>document.write(SV_NAME)</script></span>
+    <div style="display:flex;gap:8px;"><button type="button" class="btn btn-ghost btn-sm" id="quitBtn" hidden>Vzdát</button></div>
+  </nav>
+
+  <!-- Úvod -->
+  <main class="dob-home" id="screenHome" hidden>
+    <div class="game-banner sv-home-banner" data-banner="pyramida"></div>
+    <div class="dob-hero">
+      <h1><script>document.write(SV_NAME)</script></h1>
+      <p>Souboj dvou hráčů o pyramidu políček s otázkami z vašich kartiček. Kdo první spojí všechny tři strany, vyhrává.</p>
+    </div>
+    <div class="dob-home-grid">
+      <section class="dob-card">
+        <h2>Nová hra</h2>
+        <p class="dob-muted">V čekárně pošleš soupeři odkaz, nebo si přidáš bota.</p>
+        <button type="button" class="btn btn-primary dob-create" id="createBtn">Založit hru</button>
+      </section>
+      <section class="dob-card">
+        <h2>Hry přátel</h2>
+        <div id="openGames" class="dob-open"><div class="dob-muted">Načítám…</div></div>
+        <label class="label" for="joinCode" style="margin-top:16px;">Máš pozvánku?</label>
+        <div style="display:flex;gap:8px;">
+          <input id="joinCode" class="input" placeholder="Vlož odkaz nebo kód hry" autocomplete="off">
+          <button type="button" class="btn btn-secondary" id="joinBtn">Připojit</button>
+        </div>
+      </section>
+    </div>
+    <section class="dob-card dob-rules">
+      <h2>Jak se hraje</h2>
+      <ol>
+        <li>Hráči se střídají. Kdo je na tahu, vybere si políčko a odpoví na otázku. <b>Správně = políčko je jeho.</b></li>
+        <li>Při chybě nebo po vypršení času ho může <b>ukrást soupeř</b>, špatná odpověď už je vyškrtnutá. Proto se vyplatí přemýšlet i při cizím tahu.</li>
+        <li>Když neuspěje ani jeden, políčko je <b>sporné (?)</b>. Kdo si ho příště vybere, hraje o něj naráz se soupeřem. Při shodě ho bere hráč na tahu.</li>
+        <li><b>Vyhrává, kdo svými sousedícími políčky spojí levou, pravou i spodní stranu.</b> Rohové políčko patří ke dvěma stranám.</li>
+        <li>Slabší hráč může dostat <b>náskok</b>: pár políček na začátku bez otázky.</li>
+      </ol>
+    </section>
+  </main>
+
+  <!-- Čekárna -->
+  <main class="dob-lobby" id="screenLobby" hidden>
+    <div class="dob-lobby-grid">
+      <section class="dob-card">
+        <div class="dob-head-row"><h2>Hráči</h2><span class="dob-muted" id="lobbyCount"></span></div>
+        <div id="lobbyPlayers" class="dob-players"></div>
+        <div class="dob-bot-row" id="botRow">
+          <button type="button" class="btn btn-secondary btn-sm" id="addBotBtn">Hrát proti botovi</button>
+          <select id="botLevel" class="input dob-select" aria-label="Obtížnost bota"><option value="0.45">lehký</option><option value="0.65" selected>střední</option><option value="0.85">těžký</option></select>
+        </div>
+        <div class="dob-invite">
+          <label class="label" for="inviteLink">Odkaz pro soupeře</label>
+          <div style="display:flex;gap:8px;">
+            <input id="inviteLink" class="input" readonly>
+            <button type="button" class="btn btn-secondary" id="copyInvite">Kopírovat</button>
+          </div>
+        </div>
+      </section>
+      <section class="dob-card">
+        <h2>Nastavení</h2>
+        <div class="sv-three">
+          <div><label class="label" for="setRows">Pyramida</label>
+            <select id="setRows" class="input"><option value="5">Malá (15 políček)</option><option value="6">Střední (21)</option><option value="7">Velká (28)</option></select></div>
+          <div><label class="label" for="setTimer">Čas na odpověď</label>
+            <select id="setTimer" class="input"><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option></select></div>
+          <div><label class="label" for="setHcp">Náskok pro slabšího</label>
+            <select id="setHcp" class="input"></select></div>
+        </div>
+      </section>
+      <section class="dob-card dob-decks-card">
+        <div class="dob-head-row"><h2>Kartičky do hry</h2><span class="dob-muted" id="poolCount"></span></div>
+        <div id="poolList" class="dob-pool"></div>
+        <div id="myDecksWrap">
+          <label class="label" style="margin-top:12px;">Přidat balíčky</label>
+          <div id="myDecks" class="dob-mydecks"><div class="dob-muted">Načítám…</div></div>
+        </div>
+      </section>
+    </div>
+    <div class="dob-lobby-foot">
+      <button type="button" class="btn btn-secondary" id="leaveBtn">Opustit</button>
+      <span class="dob-muted" id="startHint"></span>
+      <button type="button" class="btn btn-primary" id="startBtn">Spustit hru</button>
+    </div>
+  </main>
+
+  <!-- Hra -->
+  <main class="sv-game" id="screenGame" hidden>
+    <div class="sv-boardwrap">
+      <div class="sv-scores" id="svScores"></div>
+      <svg id="svBoard" class="sv-board" xmlns="http://www.w3.org/2000/svg" aria-label="Pyramida políček"></svg>
+    </div>
+    <aside class="sv-panel">
+      <div class="sv-phase-row"><div class="sv-phase" id="svPhase" aria-live="polite"></div><span class="sv-timer" id="svTimer"></span></div>
+      <div class="sv-bar"><i id="svBar"></i></div>
+      <div id="svQ"></div>
+      <div class="sv-end" id="svEnd" hidden>
+        <h2 id="svEndTitle"></h2>
+        <p class="dob-muted" id="svEndDesc"></p>
+        <div class="sv-end-actions">
+          <button type="button" class="btn btn-primary" id="svAgain">Odveta</button>
+          <button type="button" class="btn btn-secondary" id="svLobby">Změnit kartičky</button>
+          <span class="dob-muted" id="svWait">Odvetu může spustit hostitel.</span>
+          <a class="btn btn-ghost" href="dashboard.html?tab=games">Zpět na hry</a>
+        </div>
+        <div class="td-miss-box" id="tdEndMiss" hidden></div>
+      </div>
+      <div class="sv-log" id="svLog"></div>
+    </aside>
+  </main>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="js/config.js"></script>
+  <script>document.write('<script src="js/dialogs.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/sound.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/codehl.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/sbdecks.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/deckfilter.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/mcgame.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/learn.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/td-learn.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/afk.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>document.write('<script src="js/pyramida-board.js?v='+APP_VERSION+'"><\/script>');</script>
+  <script>(function(){var s=document.createElement('script');s.src='js/pyramida.js?v='+APP_VERSION;document.head.appendChild(s);})();</script>
+</body>
+</html>
