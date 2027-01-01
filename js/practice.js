@@ -7,30 +7,21 @@
 (function () {
   'use strict';
   const O = window.SBOwn, OFF = 'sb_simsoff';
-  // PŘECHOD: cvičení z webu se ukazují, dokud je nemá některá z místností
-  const WEB = [
-    { id: 'sql', web: true, title: 'Databáze SQL', kind: 'Praktická maturita, okruh 6', task: 'Slož zkoušku nanečisto celou zpaměti' },
-    { id: 'sql-editor', web: true, title: 'SQL editor s živými tabulkami', kind: 'Praktická maturita, okruh 6', task: 'Od prázdné databáze postav dvě propojené tabulky s daty, bez chyb' },
-    { id: 'site', web: true, title: 'Síťová topologie', kind: 'Praktická maturita, okruh 1', task: 'Ve Zkoušce postav celou síť bez ukázaného řešení' },
-  ];
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   let EL = null, ME = null, DONE = {}, OPEN = null;
   let ROOMS = [], HAVE = {};       // HAVE: id místnosti → její cvičení (null = načítá se)
   let SEEN = false;                // sekce už byla vidět
   const off = () => { try { return localStorage.getItem(OFF) === '1'; } catch (_) { return false; } };
-  const key = s => (s.web ? s.id : O.keyOf(s.id));
+  const key = s => O.keyOf(s.id);
   const roomOf = s => ROOMS.find(r => r.id === s.roomId);
   const role = r => (r?.room.roles || {})[ME.uid];
   const canAdd = r => role(r) === 'owner' || (role(r) === 'editor' && !ME.isAnonymous);
-  const canChange = s => !s.web && (role(roomOf(s)) === 'owner' || (role(roomOf(s)) === 'editor' && s.authorId === ME.uid));
+  const canChange = s => role(roomOf(s)) === 'owner' || (role(roomOf(s)) === 'editor' && s.authorId === ME.uid);
   const author = s => { const m = (roomOf(s)?.room.members || {})[s.authorId] || {}; return s.authorId === ME.uid ? 'Tvoje cvičení' : 'Přidal(a) ' + (m.displayName || 'další člen'); };
   const say = t => { if (typeof toast === 'function') toast(t); };
   const errText = e => (e.code === 'permission-denied' ? 'na tohle nemáš v téhle místnosti právo.' : e.message);
 
-  function list() {
-    const mine = ROOMS.flatMap(r => HAVE[r.id] || []).filter(s => !s.off || canChange(s));
-    return [...mine, ...WEB.filter(w => !mine.some(s => key(s) === w.id))];
-  }
+  const list = () => ROOMS.flatMap(r => HAVE[r.id] || []).filter(s => !s.off || canChange(s));
   function draw() {
     if (!EL) return;
     const hid = off(), L = list(), goals = L.filter(s => s.task), ok = goals.filter(s => DONE[key(s)]).length, many = ROOMS.length > 1;
@@ -40,8 +31,8 @@
         ${L.length ? `<button type="button" class="btn btn-ghost btn-sm" data-pr-toggle aria-expanded="${!hid}">${hid ? 'Zobrazit' : 'Skrýt'}</button>` : ''}</div>
       ${L.length ? '' : `<p class="pr-none">${wait ? 'Načítám…' : 'Zatím tu žádné cvičení není. Přidat ho může každý, kdo smí v místnosti psát, a uvidí ho její členové.'}</p>`}
       <div class="pr-grid"${hid || !L.length ? ' hidden' : ''}>${L.map(s => {
-        const done = DONE[key(s)], where = many && !s.web ? roomOf(s)?.room.name : '';
-        return `<button type="button" class="pr-card" data-sim="${esc(s.id)}" data-room="${esc(s.roomId || '')}">
+        const done = DONE[key(s)], where = many ? roomOf(s)?.room.name : '';
+        return `<button type="button" class="pr-card" data-sim="${esc(s.id)}" data-room="${esc(s.roomId)}">
         <span class="pr-kind">${esc([s.kind, where].filter(Boolean).join(' · '))}</span><b>${esc(s.title)}</b><span class="pr-task">${esc(s.task)}</span>
         ${s.off ? '<span class="pr-state">Vypnuté</span>' : s.task || done ? `<span class="pr-state${done ? ' ok' : ''}">${done ? '✓ Splněno' : 'Nesplněno'}</span>` : ''}</button>`;
       }).join('')}</div>`;
@@ -50,7 +41,7 @@
       draw(); EL.querySelector('[data-pr-toggle]').focus();
     });
     EL.querySelector('[data-pr-add]')?.addEventListener('click', () => form());
-    EL.querySelectorAll('[data-sim]').forEach(b => { b.onclick = () => open(list().find(s => s.id === b.dataset.sim && (s.roomId || '') === b.dataset.room)); });
+    EL.querySelectorAll('[data-sim]').forEach(b => { b.onclick = () => open(list().find(s => s.id === b.dataset.sim && s.roomId === b.dataset.room)); });
   }
 
   // ── Cvičení z místností ─────────────────────────────────────
@@ -70,8 +61,6 @@
   }
 
   // ── Okno s cvičením ─────────────────────────────────────────
-  // Barvy motivu pro cvičení z webu, pořadí čte každé cvičení v cviceni/ (parametr b)
-  const barvy = () => encodeURIComponent(['bg', 'bg-2', 'bg-3', 'border-strong', 'text', 'text-muted', 'accent', 'on-accent', 'danger', 'success'].map(k => getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim()).join('|'));
   function open(s) {
     if (!s || OPEN) return;
     const ov = document.createElement('div');
@@ -79,43 +68,23 @@
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Simulace: ' + s.title);
     const act = (k, t) => `<button type="button" data-act="${k}">${t}</button>`;
     ov.innerHTML = `<div class="pr-box"><div class="pr-bar"><div><b>${esc(s.title)}</b><span class="pr-goal" role="status"></span></div>
-      ${s.web ? '' : `<div class="sim-by"><span>${esc(author(s))}${s.authorId === ME.uid ? '' : ' · nepiš do něj hesla'}</span>${canChange(s) ? act('edit', 'Upravit') + (role(roomOf(s)) === 'owner' ? act('off', s.off ? 'Zapnout' : 'Vypnout') : '') + act('del', 'Smazat') : ''}</div>`}
+      <div class="sim-by"><span>${esc(author(s))}${s.authorId === ME.uid ? '' : ' · nepiš do něj hesla'}</span>${canChange(s) ? act('edit', 'Upravit') + (role(roomOf(s)) === 'owner' ? act('off', s.off ? 'Zapnout' : 'Vypnout') : '') + act('del', 'Smazat') : ''}</div>
       <button type="button" class="modal-close" aria-label="Zavřít simulaci">✕</button></div><div class="sim-tabs" hidden></div><div class="pr-body"></div>${['left', 'right'].map((k, i) => `<div class="note-size" style="${k}:-14px" role="separator" aria-orientation="vertical" aria-label="Šířka okna simulace" title="Táhnutím změníš šířku okna, dvojklik ji vrátí"${i ? ' tabindex="0"' : ''}></div>`).join('')}</div>`;
     sizes(ov.firstElementChild);
     OPEN = { s, ov, f: null, from: document.activeElement, part: '' };   // bez části si cvičení otevře tu, kde člověk skončil
     goal(false);
     ov.querySelector('.modal-close').onclick = close;
     ov.onclick = e => { if (e.target === ov) close(); };
-    ov.querySelector('.sim-by')?.addEventListener('click', e => { const a = e.target.closest('[data-act]')?.dataset.act; if (a) change(s, a); });
+    ov.querySelector('.sim-by').addEventListener('click', e => { const a = e.target.closest('[data-act]')?.dataset.act; if (a) change(s, a); });
     ov.querySelector('.sim-tabs').addEventListener('click', e => { const p = e.target.closest('[data-part]')?.dataset.part; if (p) { OPEN.part = p; OPEN.f?._go(p); tabs(); } });
     document.body.append(ov);
     document.documentElement.classList.add('pr-lock');
     ov.querySelector('.modal-close').focus();
-    if (s.web) return webFrame();
     if (O.isOk(s)) return run();
     // Poprvé je nejdřív vidět, kdo cvičení přidal; kód se stáhne a spustí až kliknutím
     const b = ov.querySelector('.pr-body');
     b.innerHTML = `<div class="sim-start"><h3>${esc(s.title)}</h3><p>${esc(author(s))}</p><button type="button" class="btn btn-primary">Spustit</button><p class="sim-hint">Běží odděleně, k tvému účtu ani k poznámkám se nedostane. Nepiš do něj hesla ani osobní údaje.</p></div>`;
     b.querySelector('button').onclick = run;
-  }
-  function webFrame() {
-    const { s, ov } = OPEN, f = document.createElement('iframe');
-    f.className = 'sim-frame'; f.title = 'Simulace: ' + s.title; f.referrerPolicy = 'no-referrer';
-    f.setAttribute('sandbox', 'allow-scripts' + (s.id === 'site' ? ' allow-downloads' : ''));
-    f.src = `cviceni/${s.id}.html?theme=${O.theme(document.body)}&b=${barvy()}&v=${APP_VERSION}`;
-    ov.querySelector('.pr-body').append(f);
-    const text = 'sb_simtext_' + s.id;
-    const listen = e => {
-      if (e.source !== f.contentWindow || !e.source || !e.data) return;
-      if (e.data.sbDone === 1) return done();
-      try {
-        if (typeof e.data.sbSave === 'string' && e.data.sbSave.length < 100000) localStorage.setItem(text, e.data.sbSave);
-        if (e.data.sbLoad === 1) e.source.postMessage({ sbText: localStorage.getItem(text) || '' }, '*');
-      } catch (_) { /* bez localStorage se práce jen neuloží */ }
-    };
-    addEventListener('message', listen);
-    f._end = () => { removeEventListener('message', listen); f.remove(); };
-    OPEN.f = f;
   }
   async function run() {
     const me = OPEN, { s, ov } = me, b = ov.querySelector('.pr-body');
@@ -195,7 +164,7 @@
     const { ov, s, f } = OPEN;
     f?._end(); ov.remove(); OPEN = null;
     document.documentElement.classList.remove('pr-lock');
-    draw(); [...EL.querySelectorAll('[data-sim]')].find(b => b.dataset.sim === s.id && b.dataset.room === (s.roomId || ''))?.focus();
+    draw(); [...EL.querySelectorAll('[data-sim]')].find(b => b.dataset.sim === s.id && b.dataset.room === s.roomId)?.focus();
   }
   // Escape nejdřív patří potvrzovacímu oknu (js/dialogs.js), když je nad cvičením otevřené
   addEventListener('keydown', e => { if (OPEN && e.key === 'Escape' && !document.querySelector('.sbd-wrap')) { e.stopPropagation(); close(); } }, true);

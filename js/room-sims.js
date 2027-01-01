@@ -62,7 +62,6 @@
     'site': { title: 'Síťová topologie',
       parts: [['zaklad', 'Základ'], ['podsite', 'Podsítě'], ['vlan', 'VLAN'], ['trunk', 'Trunk'], ['router', 'Mezi VLAN'], ['staticke', 'Statické cesty'], ['dynamicke', 'OSPF a RIP'], ['stp', 'STP'], ['etherchannel', 'EtherChannel'], ['zabezpeceni', 'Zabezpečení'], ['wifi', 'Wi-Fi'], ['zkouska', 'Zkouška'], ['nuly', 'Od nuly: dvě oddělení'], ['nuly2', 'Od nuly: dvě pobočky'], ['nuly3', 'Od nuly: škola se zálohou']] },
   };
-  for (const k in OLD) SIMS[k] = { ...OLD[k], file: `cviceni/${k}.html` };   // PŘECHOD: než budou v místnosti
   const OWN = {};        // vlastní simulace, na které se narazilo ve značkách: id → { title, parts, own, meta }
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?(?:\|([^\]|<]{1,200}))?\]\]/gi;
   const info = id => (own(SIMS, id) ? SIMS[id] : OWN[id]);
