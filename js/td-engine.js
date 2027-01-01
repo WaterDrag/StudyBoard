@@ -137,8 +137,9 @@ function stun(e, dur) { if (slowImmune(e)) return; e.stunUntil = Math.max(e.stun
 // Odhození zpět po cestě (Zuřivý sliz je v zuřivosti nepohnutelný)
 const canKnock = e => !isBoss(e) && !(e.rageUntil > G.time && e.def.tp?.immune_to_knockback_while_enraged);
 function visibleTo(e, t) {
+  if (e.held) return false;                   // vcucnutý ve slizosavu (td-xtowers-2.js)
   if (e.burrowUntil > G.time) return false;   // zahrabaný Krtčí sliz se nedá zaměřit
-  if (!e.camo || e.revealed || G.revealUntil > G.time) return true;
+  if (!e.camo || e.revealed || G.revealUntil > G.time || e.galeUntil > G.time) return true;
   return !!(t && (t.st?.camo || t.aura?.camo));
 }
 
@@ -146,7 +147,7 @@ function visibleTo(e, t) {
 function canDamage(e, type, o) {
   if (type === 'true' || type === 'normal') return true;
   const tr = e.def.traits, arm = e.armored && !o.lead;
-  if (type === 'sharp') return !arm && !(frozen(e) && !e.brittle);
+  if (type === 'sharp') return !arm && !(frozen(e) && !e.brittle && !o.shatter && !(o.src?.chargeUntil > G.time));
   if (type === 'explosion') return !tr.includes('explosion_immune');
   if (type === 'freeze') return !tr.includes('freeze_immune');
   if (type === 'energy') return !tr.includes('energy_immune') || o.ignoreRune;
@@ -185,6 +186,7 @@ function hitEnemy(e, dmg, type, o = {}) {
   }
   if (o.src) o.src.dmgDone = (o.src.dmgDone || 0) + Math.min(d, d + e.hp);
   if (e.hp <= 0) killEnemy(e, -e.hp, type, o);
+  x2Hit(e, type, o);
   return true;
 }
 
@@ -201,6 +203,8 @@ function killEnemy(e, overflow, type, o) {
   let g = e.def.gold * (e.goldMul > 1 ? e.goldMul : cashScale());
   if (o.src?.aura?.cash) g *= 1 + o.src.aura.cash;
   if (G.blessUntil > G.time) g += 1;
+  if (e.markUntil > G.time) g *= e.markGold;   // Vypsaná odměna střelce
+  x2Kill(e, o);
   addGold(g, true);
   if (e.bounty) { addGold(e.bounty); G.stats.bounty = (G.stats.bounty || 0) + e.bounty; floatText(e.x, e.y - 14, '+' + Math.round(e.bounty), '#fde047'); }
   for (const t of G.necros) if (DM.hypot(t.x - e.x, t.y - e.y) < t.st.range) { t.souls = Math.min(t.fx.graveyard_max_souls || 50, (t.souls || 0) + 1); break; }
@@ -227,6 +231,7 @@ function killEnemy(e, overflow, type, o) {
         { hist: e.regrow || mods.includes('dorustajici') ? [...e.hist, e.t] : [], origin: e.origin, kid: true, spdMul: e.spdMul, hpMul: e.hpMulKids || 1, haste: e.haste,
           boostUntil: swarm ? G.time + (tpk.children_speed_boost_duration_s || 1.2) : 0, boostPct: pctOf(tpk.children_speed_boost_pct || 30) });
       if (!kid) continue;
+      if (e.combo) kid.combo = { ...e.combo }, kid.comboSrc = e.comboSrc, kid.comboKnock = e.comboKnock;   // značky komba přejdou na vrstvy
       kid.revealed = e.revealed; kid.armored = kid.armored && !e.stripLeadKids;
       kid.lastHit = G.time; kid.goldMul = e.goldMul > 1 ? e.goldMul : 1;
       kids.push(kid);
@@ -255,7 +260,7 @@ let _grid = new Map();
 function rebuildGrid() {
   _grid = new Map();
   for (const e of G.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.held) continue;
     const k = (Math.floor(e.x / CELL) + 50) * 1000 + Math.floor(e.y / CELL) + 50;
     let a = _grid.get(k); if (!a) _grid.set(k, a = []); a.push(e);
   }
@@ -509,6 +514,7 @@ function refreshAuras() {
     t.aura = a;
   }
   if (typeof xAuras === 'function') xAuras();   // nové věže (td-xtowers.js)
+  x2Auras();
 }
 // Okamžité násobiče (buffy se časem mění, proto se počítají za běhu)
 function speedMul(t) {
@@ -519,7 +525,7 @@ function speedMul(t) {
   if (t.buff && t.buff.until > G.time) m += t.buff.spd || 0;
   if (t.rainUntil > G.time) m *= 3;
   if (t.type === 'kralovsky_lucistnik' && G.archerRush > G.time) m += 1.5;
-  if (typeof xSpeed === 'function') m += xSpeed(t);
+  if (typeof xSpeed === 'function') m += xSpeed(t) + x2Speed(t);
   if (t.chillUntil > G.time) m *= 0.7;   // mráz Mrazivého plazivce
   if (G.vs) {
     if (G.vs.focusUntil > G.time) m += VS.ffa_3_to_4_players.stage_1_mild_focus.defender_attack_speed_buff_pct;
@@ -527,7 +533,7 @@ function speedMul(t) {
   }
   return m;
 }
-function effRange(t) { return t.st.range * (1 + (t.aura?.rng || 0) + (t.buff && t.buff.until > G.time ? t.buff.rng || 0 : 0)); }
+function effRange(t) { return t.st.range * (1 + (t.aura?.rng || 0) + (t.buff && t.buff.until > G.time ? t.buff.rng || 0 : 0)) + (t.aura?.rngPx || 0); }
 function effPierce(t) {
   let p = t.st.pierce + (t.aura?.prc || 0) + (t.buff && t.buff.until > G.time ? t.buff.prc || 0 : 0) + (G.blessUntil > G.time ? 3 : 0);
   if (G.hornAll > G.time) p *= 2; else if (t.hornUntil > G.time) p *= 1.5;
@@ -584,12 +590,13 @@ function updateProjs(dt) {
         p.vx = DM.cos(p.ang) * p.spd; p.vy = DM.sin(p.ang) * p.spd;
       }
     }
+    if (p.drag) { const k = Math.max(0.4, 1 - p.drag * dt); p.spd *= k; p.vx *= k; p.vy *= k; if (p.spd < 120) p.drag = 0; }
     p.x += p.vx * dt; p.y += p.vy * dt; p.trav += p.spd * dt;
     if (p.lob) {   // výbušné střely letí na místo a tam vybuchnou
       if (p.trav >= p.dist || (!p.arc && enemiesNear(p.x, p.y, p.r).length)) { p.dead = true; p.onBurst?.(p); }
       continue;
     }
-    if (p.trav > p.dist || p.x < -60 || p.y < -60 || p.x > TW + 60 || p.y > TH + 60) { p.dead = true; continue; }
+    if (p.trav > p.dist || p.x < -60 || p.y < -60 || p.x > TW + 60 || p.y > TH + 60) { p.dead = true; p.onEnd?.(p); continue; }
     for (const e of enemiesNear(p.x, p.y, p.r)) {
       if (p.hits.has(e)) continue;
       p.hits.add(e);
@@ -598,7 +605,9 @@ function updateProjs(dt) {
       p.onHit?.(p, e);
       if (e.def.tp?.consumes_extra_pierce) p.pierce -= e.def.tp.consumes_extra_pierce;
       if (e.shieldUntil > G.time) p.pierce -= 1;
-      if (--p.pierce <= 0) { p.dead = true; break; }
+      if (p.src?.chargeUntil > G.time && !p.ric) { p.ric = true; bounceFrom(p.src, e.x, e.y, e, 2, dmg, p.type, new Set([e]), 120); }   // Hromový náboj
+      if (e.combo && comboOn(e, 'i')) continue;   // Mrazivý řetěz: označeným projde bez ztráty průrazu
+      if (--p.pierce <= 0) { p.dead = true; p.onEnd?.(p); break; }
     }
   }
   G.projs = G.projs.filter(p => !p.dead);
@@ -624,7 +633,7 @@ function updateZones(dt) {
 
 /* ── Útoky jednotlivých věží ───────────────────────────────────── */
 function aimAt(t, e) { t.ang = DM.atan2(e.y - t.y, e.x - t.x); }
-function projSpeed(t, base) { return base * (t.st.pspeed || 1) * (1 + (t.aura?.pspd || 0)); }
+function projSpeed(t, base) { return base * (t.st.pspeed || 1) * (1 + (t.aura?.pspd || 0) + (t.chargeUntil > G.time ? 0.5 : 0)); }
 
 function bounceFrom(t, x, y, from, left, dmg, type, hitSet, radius = 130) {
   if (left <= 0) return;
@@ -1221,6 +1230,7 @@ function endWave() {
 const heroWaveXp = w => ECON.hero_xp.base + ECON.hero_xp.per_wave * w;
 function waveRewards(w) {
   if (typeof xWaveEnd === 'function') xWaveEnd();
+  x2WaveEnd();
   // banky, životy z tržišť, příjmy z hlásky a galér, Oskar
   for (const t of G.towers) {
     if (t.type === 'zlaty_dul' && t.fx.bank_mode) {
@@ -1361,7 +1371,7 @@ function regrowLayer(e) {
 function slimeTraits() {
   for (const e of G.enemies) {
     const tp = e.def.tp;
-    if (e.dead || !tp || e.d < 0) continue;
+    if (e.dead || !tp || e.d < 0 || e.held) continue;
     if (tp.ally_damage_reduction_pct) for (const a of enemiesNear(e.x, e.y, tp.aura_radius_px || 75)) if (a !== e) { a.shieldUntil = G.time + 0.15; a.shieldPct = tp.ally_damage_reduction_pct; }
     if (tp.pulse_interval_s) {   // Šamanský sliz léčí okolí
       if (e.healAt == null) e.healAt = G.time + 1;
@@ -1434,6 +1444,7 @@ function step(dt) {
     if (e.burn && e.burn.until > G.time) { e.burnAcc = (e.burnAcc || 0) + dt; if (e.burnAcc >= 0.5) { hitEnemy(e, e.burn.dps * e.burnAcc, 'energy', { src: e.burn.src }); e.burnAcc = 0; } }
     if (e.acid && e.acid.until > G.time && !e.dead) { e.acidAcc = (e.acidAcc || 0) + dt; if (e.acidAcc >= 0.5) { hitEnemy(e, e.acid.dps * e.acidAcc, 'normal', { src: e.acid.src }); e.acidAcc = 0; } }
     if (e.dead) continue;
+    if (e.held && x2Held(e)) continue;   // uvnitř slizosavu se nehýbe
     // dorůstání: 3 s bez zásahu, pak každé 2 s o vrstvu zpět (u tužších slizáků 25 % životů)
     if (e.regrow && G.time - e.lastHit > 3 && G.time - (e.regAt || 0) >= 2 && !G.towers.some(h => h.fx.block_regrow_in_radius && DM.hypot(h.x - e.x, h.y - e.y) <= h.st.range)) {
       if (e.hist.length) regrowLayer(e);
@@ -1450,7 +1461,7 @@ function step(dt) {
     e.d += v * dt;
     if (e.d >= path.len) {
       e.dead = true;
-      const leak = leakOf(e);
+      const leak = x2Leak(e, leakOf(e));
       G.lives -= leak; G.stats.leaks += leak;
       addFx({ kind: 'leak', x: e.x, y: e.y, dur: 0.5 });
       window.sfx?.('bad');
@@ -1466,6 +1477,7 @@ function step(dt) {
   updateZones(dt);
   updateAllies(dt);
   if (typeof updateExtras === 'function') updateExtras(dt);
+  x2Tick(dt);
   // globální schopnosti
   if (G.bladeStorm && G.bladeStorm.until > G.time) {
     G.bladeStorm.acc += dt;

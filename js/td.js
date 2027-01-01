@@ -570,6 +570,8 @@ function towerPanel(t) {
   }
   if (towerHasAttack(t) && !(t.type === 'kladec_pasti' && !t.fx.allow_target_priority) && t.type !== 'oblehaci_mozdir' && !(t.type === 'gryfi_jezdec' && t.st.mode !== 'targeted_homing_stream')) h += `<div class="td-targets">${TARGETS.map(([k, n]) => `<button type="button" class="${t.target === k ? 'on' : ''}" data-act="target" data-t="${k}">${n}</button>`).join('')}</div>`;
   if (t.fx.toggle_submerge_mode) h += `<button type="button" class="btn btn-secondary btn-sm td-wide" data-act="mode">${t.mode === 'lighthouse' ? '⛵ Přepnout na střelbu' : '🗼 Přepnout na maják'}</button>`;
+  if (t.fx.stance_toggle) h += `<button type="button" class="btn btn-secondary btn-sm td-wide" data-act="mode">${t.mode === 'lighthouse' ? '🏹 Přepnout na běžný postoj' : '🔭 Přepnout na daleký postoj'}</button>`;
+  if (t.fx.scrap_cap) h += `<div class="td-bank">⚙️ Šrot <b>${fmt(t.scrap || 0)}</b> / ${fmt(t.fx.scrap_cap)}${t.fx.cube_damage ? ` <button type="button" class="btn btn-secondary btn-sm" data-act="mode">${t.mode === 'lighthouse' ? 'Schopnost: výkup' : 'Schopnost: kostka'}</button>` : ''}</div>`;
   if (t.fx.bank_mode) h += `<div class="td-bank">🏦 V bance <b>${fmt(t.bank || 0)}</b> / ${fmt(t.fx.bank_capacity || 7500)} zl <button type="button" class="btn btn-primary btn-sm" data-act="bank" ${!(t.bank > 0) ? 'disabled' : ''}>Vybrat</button></div>`;
   if (t.ability) { const left = Math.max(0, t.cdUntil - G.time); h += `<button type="button" class="btn btn-primary btn-sm td-wide" data-act="ability" ${left > 0 ? 'disabled' : ''}>✨ ${esc(t.ability.name)}${left > 0 ? ` (${Math.ceil(left)} s)` : ''}</button><p class="td-tip">${esc(t.ability.effect || '')}</p>`; }
   h += '<div class="td-paths">';

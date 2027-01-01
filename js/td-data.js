@@ -3511,6 +3511,711 @@ window.TD = {
      }
     ]
    ]
+  },
+  {
+   "id": "toulavy_strelec",
+   "name": "Toulavý střelec",
+   "cat": "basic",
+   "col": "#9a3412",
+   "ico": "🤠",
+   "short": "Střelec",
+   "isNew": true,
+   "desc": "Samotář s trpasličími bambitkami a dlouhým dostřelem. Pálí dávky po dvou ranách a rychlost střelby mění podle toho, co se kolem něj děje.",
+   "base": {
+    "cost": 320,
+    "range_px": 205,
+    "damage": 1,
+    "attack_interval_s": 1.2,
+    "pierce": 1,
+    "projectiles": 1,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 18
+   },
+   "attack": {
+    "burst": 2,
+    "projectile_speed": 900
+   },
+   "projectile_look": "Olověná kulka s krátkou světlou stopou.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Rychlé tasení",
+      "cost": 180,
+      "fx": {
+       "far_speed_pct": 40
+      },
+      "desc": "Čím dál je cíl, tím rychleji střílí (na kraji dosahu o 40 %).",
+      "visual": "Kožené pouzdro u pasu a mosazná přezka."
+     },
+     {
+      "tier": 2,
+      "name": "Souboj",
+      "cost": 220,
+      "fx": {
+       "few_speed_pct": 60,
+       "few_max_count": 10
+      },
+      "desc": "Čím méně slizáků má v dosahu, tím rychleji střílí (proti jednomu o 60 %).",
+      "visual": "Červený šátek kolem krku."
+     },
+     {
+      "tier": 3,
+      "name": "Železná šestirana",
+      "cost": 1000,
+      "fx": {
+       "burst_set": 6,
+       "damage_add": 1,
+       "damage_type_set": "normal"
+      },
+      "desc": "Dávka má 6 ran místo 2, poškození +1 a kulky prorazí i železné helmy.",
+      "visual": "Velký ocelový bubínkový revolver s dřevěnou pažbou."
+     },
+     {
+      "tier": 4,
+      "name": "Dvě šestirany",
+      "cost": 3600,
+      "fx": {
+       "burst_set": 12,
+       "damage_add": 1
+      },
+      "desc": "Druhý revolver: dávka má 12 ran, poškození +1.",
+      "visual": "Revolver v každé ruce, křížové nábojové pásy, tmavý kabát."
+     },
+     {
+      "tier": 5,
+      "name": "Žhnoucí slunce",
+      "cost": 11800,
+      "fx": {
+       "attack_interval_mult": 0.55,
+       "damage_add": 2,
+       "burn_dps": 12,
+       "burn_duration_s": 3
+      },
+      "desc": "Střílí téměř dvakrát rychleji, poškození +2 a zasažení slizáci hoří (12 za sekundu po dobu 3 s).",
+      "visual": "Rudě rozžhavené zlaté revolvery, klobouk se znakem slunce, kolem sálá žár."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Orlí zrak",
+      "cost": 160,
+      "fx": {
+       "can_see_camo": true,
+       "range_add_px": 20
+      },
+      "desc": "Vidí průhledné Duchslizy a má dosah +20 px.",
+      "visual": "Orlí pero na klobouku."
+     },
+     {
+      "tier": 2,
+      "name": "Střed terče",
+      "cost": 330,
+      "fx": {
+       "crit_far_chance": 0.4,
+       "crit_multiplier": 3
+      },
+      "desc": "Kritické zásahy za trojnásobek. Čím dál je cíl, tím jsou častější (až 40 %).",
+      "visual": "Monokl s rudým sklem."
+     },
+     {
+      "tier": 3,
+      "name": "Dlouhá puška",
+      "cost": 1500,
+      "fx": {
+       "burst_set": 1,
+       "damage_add": 13,
+       "pierce_add": 2,
+       "range_add_px": 65,
+       "damage_type_set": "normal",
+       "bonus_fortified_damage": 12,
+       "ability": {
+        "name": "Zamířit",
+        "cooldown_s": 40,
+        "effect": "Na 20 sekund dá nejdražší věži v okolí dosah +25 % a uvidí průhledné Duchslizy."
+       }
+      },
+      "desc": "Puška s dlouhým dostřelem: jedna rána za 14, prorazí helmy a kamenným slizákům dá +12. Schopnost: na 20 s dá nejdražší věži v okolí dosah +25 % a vidění Duchslizů.",
+      "visual": "Dlouhá puška s mosazným dalekohledem místo bambitek."
+     },
+     {
+      "tier": 4,
+      "name": "Lovec odměn",
+      "cost": 3900,
+      "fx": {
+       "damage_add": 14,
+       "mark_count": 15,
+       "mark_duration_s": 12,
+       "mark_damage_pct": 0.25,
+       "mark_gold_mult": 2,
+       "ability_upgrade": {
+        "name": "Vypsaná odměna",
+        "cooldown_s": 40,
+        "effect": "Označí 15 nejsilnějších slizáků na 12 s: dostávají o 25 % vyšší poškození, dají dvojnásobek zlaťáků a střelci na ně dosáhnou odkudkoli. Zároveň zamíří nejdražší věž v okolí."
+       }
+      },
+      "desc": "Poškození +14. Schopnost navíc označí 15 nejsilnějších slizáků: berou o 25 % víc, dají dvojnásobek zlaťáků a střelci na ně dosáhnou odkudkoli.",
+      "visual": "Tmavý plášť se stříbrnou hvězdou, svitky s vypsanou odměnou u pasu."
+     },
+     {
+      "tier": 5,
+      "name": "Zlatá spravedlnost",
+      "cost": 12800,
+      "fx": {
+       "damage_add": 62,
+       "pierce_add": 27,
+       "mark_on_hit": true
+      },
+      "desc": "Obří zlatá střela za 90 s průrazem 30 projede celou řadou slizáků a každého zasaženého sama označí.",
+      "visual": "Ohromná zlatá zdobená puška, bílý plášť, zlatá hvězda."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Tulák",
+      "cost": 190,
+      "fx": {
+       "alone_speed_pct": 40,
+       "alone_loss_pct": 10
+      },
+      "desc": "O 40 % rychlejší, když je sám. Každá další věž v okolí 120 px ubere 10 %.",
+      "visual": "Potrhaný pískový plášť."
+     },
+     {
+      "tier": 2,
+      "name": "Nomád",
+      "cost": 280,
+      "fx": {
+       "leak_speed_pct": 60,
+       "leak_speed_duration_s": 8
+      },
+      "desc": "Když přijdeš o životy, střílí 8 s o 60 % rychleji.",
+      "visual": "Přes ústa šátek proti písku, na zádech deka."
+     },
+     {
+      "tier": 3,
+      "name": "Vymahač",
+      "cost": 1300,
+      "fx": {
+       "pellets": 7,
+       "pellet_damage": 2,
+       "shotgun_range": 125,
+       "knockback_px": 34
+      },
+      "desc": "Na blízko (125 px) vytáhne brokovnici: 7 broků po 2 poškození, které slizáky odhodí zpět.",
+      "visual": "Krátká dvouhlavňová brokovnice, kožená zbroj."
+     },
+     {
+      "tier": 4,
+      "name": "Mstitel",
+      "cost": 4100,
+      "fx": {
+       "pellet_damage_set": 5,
+       "pellet_shards": 3,
+       "knockback_boss_px": 12,
+       "leak_shield_s": 6
+      },
+      "desc": "Broky dávají 5 poškození, tříští se na střepiny a odhazují i slizové krále. Když přijdeš o životy, 6 s ti každý běžný slizák vezme jen 1 život.",
+      "visual": "Těžká brokovnice s ostřím, rudý plášť, kovová maska."
+     },
+     {
+      "tier": 5,
+      "name": "Přízrak pouště",
+      "cost": 12600,
+      "fx": {
+       "pellets_set": 9,
+       "pellet_damage_set": 20,
+       "knockback_set_px": 55,
+       "knockback_boss_set_px": 24,
+       "shotgun_range_set": 150,
+       "attack_interval_mult": 0.7
+      },
+      "desc": "9 broků po 20 poškození, dosah brokovnice 150 px, rychlejší střelba a silné odhození i slizových králů.",
+      "visual": "Přízračná postava v písečné bouři, svítící tyrkysové oči, kostěná brokovnice."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "strazce_nebes",
+   "name": "Strážce nebes",
+   "cat": "magic",
+   "col": "#0284c7",
+   "ico": "🏹",
+   "short": "Nebešťan",
+   "isNew": true,
+   "desc": "Levný kouzelný lučištník s lukem ze dřeva zasaženého bleskem. Opakovanými zásahy zrychluje a od 3. úrovně skládá komba s ostatními strážci stejné cesty.",
+   "base": {
+    "cost": 230,
+    "range_px": 160,
+    "damage": 1,
+    "attack_interval_s": 1.55,
+    "pierce": 3,
+    "projectiles": 1,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 17
+   },
+   "attack": {
+    "spread_random": 15,
+    "stack_pct": 5,
+    "stack_max": 10,
+    "projectile_speed": 520
+   },
+   "projectile_look": "Štíhlý modrobílý šíp se zářivou stopou.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Souznění s větrem",
+      "cost": 150,
+      "fx": {
+       "range_add_px": 32,
+       "near_range_px": 10
+      },
+      "desc": "Dosah +32 px. Věže v dosahu mají dosah +10 px (sčítá se nejvýš od 3 strážců a platí pro věže nejvýš o úroveň výš).",
+      "visual": "Světlé pírko na luku."
+     },
+     {
+      "tier": 2,
+      "name": "Cit vánku",
+      "cost": 210,
+      "fx": {
+       "can_see_camo": true,
+       "stance_toggle": true
+      },
+      "desc": "Vidí Duchslizy. Jde přepnout na daleký postoj: dosah +25 %, šípy samy míří, ale střílí o 20 % pomaleji.",
+      "visual": "Tyrkysová šerpa vlající ve větru."
+     },
+     {
+      "tier": 3,
+      "name": "Tkadlec větru",
+      "cost": 980,
+      "fx": {
+       "combo_wind": true,
+       "combo_knock_px": 9,
+       "split_count": 2,
+       "damage_add": 1
+      },
+      "desc": "Větrné kombo: označené slizáky odfukuje zpět, 3. zásah rozdělí šíp na další 2 a 4. vytvoří na cestě vír, který slizáky vrací.",
+      "visual": "Luk obtočený vzdušnými proudy, světlý plášť s kapucí."
+     },
+     {
+      "tier": 4,
+      "name": "Mudrc vichru",
+      "cost": 3100,
+      "fx": {
+       "projectiles_set": 3,
+       "damage_add": 1,
+       "gale_decamo": true
+      },
+      "desc": "Střílí salvu 3 šípů s poškozením +1 a slizáci v jeho dosahu přestanou být průhlední pro všechny věže.",
+      "visual": "Bílo-tyrkysové roucho, kolem krouží lístky a vítr."
+     },
+     {
+      "tier": 5,
+      "name": "Věštec dálek",
+      "cost": 11200,
+      "fx": {
+       "damage_add": 3,
+       "damage_per_range_px": 24,
+       "damage_range_from_px": 192,
+       "split_count_set": 4,
+       "attack_interval_mult": 0.6
+      },
+      "desc": "Poškození +3 a další +1 za každých 24 px dosahu nad 192 px. 3. zásah komba přidá 4 šípy, střílí rychleji.",
+      "visual": "Vznášející se věštec s obřím lukem z oblaků a zlatým okem."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Tep bouře",
+      "cost": 190,
+      "fx": {
+       "damage_type_set": "energy",
+       "projectile_speed_mult": 1.5,
+       "stack_max_set": 15
+      },
+      "desc": "Šípy nesou energii: letí o polovinu rychleji, zraní i zmrzlé a helmy, ale ne Runové slizy. Zrychlení se sčítá až 15×.",
+      "visual": "Tětiva jiskří modrou elektřinou."
+     },
+     {
+      "tier": 2,
+      "name": "Hromový oblouk",
+      "cost": 330,
+      "fx": {
+       "arc_radius_px": 26,
+       "arc_grow_pct": 0.8
+      },
+      "desc": "Šíp u cíle vybuchne. Čím dál doletí, tím je výbuch větší a zasáhne víc slizáků.",
+      "visual": "Hroty šípů svítí žlutě, na luku bleskové zářezy."
+     },
+     {
+      "tier": 3,
+      "name": "Bouřný vodič",
+      "cost": 1500,
+      "fx": {
+       "combo_bolt": true,
+       "combo_hit_damage": 10,
+       "combo_stun_s": 2,
+       "combo_stun_boss_s": 0.6,
+       "damage_add": 1,
+       "bonus_moab_damage": 3,
+       "bonus_ceramic_damage": 3
+      },
+      "desc": "Bleskové kombo: +3 do králů a tuhých slizáků, ostré zásahy do označených spustí řetězový blesk a 4. zásah dá +10 a omráčí (slizáky na 2 s, krále na 0,6 s).",
+      "visual": "Kovové vodiče na ramenou, z nich skáčou blesky."
+     },
+     {
+      "tier": 4,
+      "name": "Rozkaz hromu",
+      "cost": 3500,
+      "fx": {
+       "combo_stun_boss_set_s": 1.2,
+       "damage_add": 2,
+       "ability": {
+        "name": "Hromový náboj",
+        "cooldown_s": 45,
+        "effect": "Na 9 sekund mají věže v dosahu o polovinu rychlejší střely, které se dvakrát odrazí a zraní i zmrzlé."
+       }
+      },
+      "desc": "Poškození +2, omráčení králů je dvakrát delší. Schopnost: na 9 s dá věžím v dosahu rychlejší střely, které se dvakrát odrazí.",
+      "visual": "Tmavomodrá zbroj se zlatými blesky, luk z čisté elektřiny."
+     },
+     {
+      "tier": 5,
+      "name": "Vládce bouřného hněvu",
+      "cost": 12600,
+      "fx": {
+       "damage_add": 7,
+       "combo_hit_damage_set": 90,
+       "combo_stun_set_s": 3,
+       "storm_rods": true,
+       "rod_damage": 14,
+       "ability_cooldown_s": 30
+      },
+      "desc": "Poškození +7, 4. zásah dá +90. Vystřelené šípy zůstanou na cestě jako hromosvody, které pálí okolní slizáky. Schopnost se nabíjí 30 s a propojí je bleskem.",
+      "visual": "Bouřkový archont s korunou z blesků, kolem něj zabodnuté zářící šípy."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Tříštivý bod",
+      "cost": 150,
+      "fx": {
+       "pierce_add": 2,
+       "spread_random_mult": 0.25,
+       "hits_frozen": true,
+       "shatter_weak": true
+      },
+      "desc": "Průraz +2, o 75 % přesnější, zraní i zmrzlé a slabé zmrzlé slizáky hned rozbije.",
+      "visual": "Ledový hrot šípu."
+     },
+     {
+      "tier": 2,
+      "name": "Ledový vrták",
+      "cost": 260,
+      "fx": {
+       "frozen_damage": 1,
+       "frozen_kill_pierce_pct": 0.5
+      },
+      "desc": "Zmrzlým dává +1 poškození. Když zmrzlého rozbije, má 1 s o polovinu vyšší průraz.",
+      "visual": "Modrá kožešina na ramenou, na luku jinovatka."
+     },
+     {
+      "tier": 3,
+      "name": "Mrazivý řetěz",
+      "cost": 1100,
+      "fx": {
+       "combo_ice": true,
+       "first_slow_pct": 0.25,
+       "damage_add": 2,
+       "attack_interval_mult": 0.7,
+       "ice_shards": 6,
+       "ice_shard_damage": 3
+      },
+      "desc": "Střílí rychleji, poškození +2. Ledové kombo: první zasažený zpomalí o 25 %, střely označenými projdou bez ztráty průrazu, 3. zásah zpomalí okolí a 4. vypustí mrazivé střepiny.",
+      "visual": "Luk z průzračného ledu a řetěz z rampouchů."
+     },
+     {
+      "tier": 4,
+      "name": "Zmrzlý rozsudek",
+      "cost": 3300,
+      "fx": {
+       "damage_add": 5,
+       "attack_interval_mult": 0.7,
+       "frozen_damage_set": 8,
+       "combo_slow_boss_pct": 0.25,
+       "ice_remains": true,
+       "remains_damage": 25,
+       "ice_shard_damage_set": 7
+      },
+      "desc": "Poškození +5, zmrzlým +8, střílí rychleji, kombo zpomaluje i krále. Po rozbitém zmrzlém zůstane na cestě ledový zbytek, který zpomaluje a vybuchne za 25.",
+      "visual": "Ledová zbroj s krystaly, modře svítící oči."
+     },
+     {
+      "tier": 5,
+      "name": "Milost zimy",
+      "cost": 11400,
+      "fx": {
+       "damage_add": 16,
+       "pierce_set": 14,
+       "bonus_moab_damage": 20,
+       "frozen_mult": 3,
+       "frozen_near_bonus": true,
+       "remains_damage_set": 120,
+       "ice_shard_damage_set": 25,
+       "attack_interval_mult": 0.65
+      },
+      "desc": "Poškození +16, průraz 14, +20 do králů, zmrzlým trojnásobek. Sílí s počtem zmrzlých v dosahu a ledové zbytky vybuchují za 120.",
+      "visual": "Zimní bohyně lovu, luk z ledových krystalů, sníh kolem."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "trpaslici_slizosav",
+   "name": "Trpasličí slizosav",
+   "cat": "support",
+   "col": "#0f766e",
+   "ico": "🌀",
+   "short": "Slizosav",
+   "isNew": true,
+   "desc": "Trpaslík s parním vysavačem. Slizáky před sebou zpomalí, až 6 jich vcucne, rozdrtí a vyfoukne zpátky na cestu.",
+   "base": {
+    "cost": 750,
+    "range_px": 120,
+    "damage": 2,
+    "attack_interval_s": 0.5,
+    "pierce": 1,
+    "projectiles": 1,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 22
+   },
+   "attack": {
+    "capacity": 6,
+    "cone_deg": 70,
+    "pull_interval": 0.3,
+    "pull_slow_pct": 0.35
+   },
+   "projectile_look": "Slisovaná kostka slizu a šrotu.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Silnější tah",
+      "cost": 320,
+      "fx": {
+       "pull_interval_mult": 0.65,
+       "pull_slow_pct_set": 0.45
+      },
+      "desc": "Vtahuje slizáky rychleji a zpomaluje je o 45 %.",
+      "visual": "Širší měděná hubice."
+     },
+     {
+      "tier": 2,
+      "name": "Zesílené sání",
+      "cost": 420,
+      "fx": {
+       "capacity_add": 3,
+       "damage_add": 1,
+       "attack_interval_mult": 0.8
+      },
+      "desc": "Udrží o 3 slizáky víc, poškození +1 a drtí rychleji.",
+      "visual": "Dvojitý měch na zádech a tlakoměr."
+     },
+     {
+      "tier": 3,
+      "name": "Drtič obrů",
+      "cost": 1700,
+      "fx": {
+       "boss_beam_dps": 26,
+       "boss_beam_range_mult": 1.5,
+       "damage_add": 2
+      },
+      "desc": "Slizové krále drtí proudem na dálku (26 za sekundu, 1,5× dosah), poškození +2.",
+      "visual": "Fialová runová hubice se svítícím prstencem."
+     },
+     {
+      "tier": 4,
+      "name": "Pohlcující trychtýř",
+      "cost": 4300,
+      "fx": {
+       "hold_bosses": 1,
+       "boss_hold_s": 4,
+       "boss_hold_dps": 130,
+       "boss_beam_dps_set": 60,
+       "damage_add": 3
+      },
+      "desc": "Vcucne celého menšího krále a 4 s ho drtí (130 za sekundu). Stejného krále jde nasát znovu až za 10 s.",
+      "visual": "Obří trychtýř s vírem uvnitř, trpaslík v ocelovém obleku."
+     },
+     {
+      "tier": 5,
+      "name": "Všežravý slizosav",
+      "cost": 13200,
+      "fx": {
+       "hold_bosses_set": 3,
+       "boss_hold_dps_set": 330,
+       "boss_beam_dps_set": 220,
+       "boss_hold_any": true,
+       "capacity_add": 8,
+       "damage_add": 12,
+       "attack_interval_mult": 0.6
+      },
+      "desc": "Drží až 3 krále najednou kromě Prastarého krále a dál nasává malé slizáky. Drtí je za 330 za sekundu.",
+      "visual": "Kolosální zlatofialový stroj se třemi hubicemi a portálem uprostřed."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Širší chřtán",
+      "cost": 210,
+      "fx": {
+       "cone_deg_add": 40,
+       "range_add_px": 8
+      },
+      "desc": "Nasává v širším úhlu (110°) a o kousek dál.",
+      "visual": "Rozšířená hubice ve tvaru tlamy."
+     },
+     {
+      "tier": 2,
+      "name": "Požírač kovu",
+      "cost": 480,
+      "fx": {
+       "damage_type_set": "normal",
+       "damage_add": 1
+      },
+      "desc": "Sežere i slizáky s železnou helmou, poškození +1.",
+      "visual": "Ocelové zuby na hubici."
+     },
+     {
+      "tier": 3,
+      "name": "Šrotožrout",
+      "cost": 1150,
+      "fx": {
+       "chomp": true,
+       "chomp_targets": 12,
+       "pull_slow_pct_set": 0.5,
+       "strip_camo_on_hit": true,
+       "strip_regrow": true,
+       "strip_lead": true,
+       "scrap_cap": 250,
+       "scrap_value": 0.8
+      },
+      "desc": "Nedrží, ale strhává vrstvy na dálku až 12 slizákům, zpomaluje o 50 % a bere jim průhlednost, dorůstání i helmy. Šrot se na konci vlny mění ve zlaťáky (nejvýš 250 kusů).",
+      "visual": "Zelená tlama s ozubenými koly a koš na šrot."
+     },
+     {
+      "tier": 4,
+      "name": "Šrotomet",
+      "cost": 3700,
+      "fx": {
+       "damage_add": 2,
+       "chomp_targets_set": 20,
+       "scrap_cap_set": 500,
+       "cube_damage": 250,
+       "cube_per_scrap": 3,
+       "ability": {
+        "name": "Kostka šrotu",
+        "cooldown_s": 35,
+        "effect": "Spotřebuje všechen šrot. Podle přepínače buď vystřelí kostku (250 poškození + 3 za kus šrotu), nebo šrot hned vykoupí za dvojnásobek."
+       }
+      },
+      "desc": "Poškození +2, až 20 cílů, šrotu až 500. Schopnost spotřebuje šrot: buď vystřelí těžkou kostku, nebo ho vykoupí za dvojnásobek. Volíš přepínačem.",
+      "visual": "Lis na kostky na zádech a krátké dělo."
+     },
+     {
+      "tier": 5,
+      "name": "Tavicí tlama",
+      "cost": 12900,
+      "fx": {
+       "damage_add": 6,
+       "attack_interval_mult": 0.8,
+       "scrap_cap_set": 1000,
+       "molten_interval": 1.6,
+       "molten_damage": 90,
+       "molten_dps": 30,
+       "execute_boss_pct": 0.08
+      },
+      "desc": "Sama pálí roztavené kostky (90 poškození), po kterých zůstávají zpomalující louže (30 za sekundu). Krále pod 8 % životů spálí.",
+      "visual": "Rozžhavená pec s tlamou plnou lávy, zlaté okování."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Dlouhá hubice",
+      "cost": 160,
+      "fx": {
+       "range_add_px": 28
+      },
+      "desc": "Dosah +28 px.",
+      "visual": "Prodloužená hadice."
+     },
+     {
+      "tier": 2,
+      "name": "Větší nádrž",
+      "cost": 520,
+      "fx": {
+       "capacity_add": 4
+      },
+      "desc": "Udrží o 4 slizáky víc.",
+      "visual": "Velká skleněná nádrž se zeleným slizem."
+     },
+     {
+      "tier": 3,
+      "name": "Terénní slizosav",
+      "cost": 1100,
+      "fx": {
+       "hover": true,
+       "hover_speed": 90,
+       "hover_leash": 190,
+       "hover_slow_pct": 0.25,
+       "damage_add": 1
+      },
+      "desc": "Vznáší se a pronásleduje slizáky až 190 px od svého stanoviště. Všechny kolem sebe zpomaluje o 25 %.",
+      "visual": "Vznášející se plošina s vrtulemi."
+     },
+     {
+      "tier": 4,
+      "name": "Rozběsněný drtič",
+      "cost": 2900,
+      "fx": {
+       "hover_leash_set": 9999,
+       "hover_speed_set": 130,
+       "damage_add": 3,
+       "rage_per_kill_pct": 0.04,
+       "rage_max_pct": 0.8
+      },
+      "desc": "Jezdí po celé mapě, poškození +3. Za každého zničeného slizáka zrychlí o 4 % (nejvýš o 80 %).",
+      "visual": "Rudý bojový stroj s výfuky a plameny."
+     },
+     {
+      "tier": 5,
+      "name": "Bloudící zkáza",
+      "cost": 12200,
+      "fx": {
+       "saw_dps": 230,
+       "saw_radius_px": 62,
+       "hover_speed_set": 170,
+       "rage_max_pct_set": 1
+      },
+      "desc": "Nic nedrží: sání se změní v obří vzdušnou pilu (230 poškození za sekundu v okruhu 62 px), která drtí vše v cestě.",
+      "visual": "Černozlatý létající stroj v kruhu obrovské zářící pily."
+     }
+    ]
+   ]
   }
  ],
  "heroes": [
