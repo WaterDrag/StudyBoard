@@ -320,7 +320,8 @@ function x2Auras() {
     if (t.aimUntil > G.time) { t.aura.rng += 0.25; t.aura.camo = true; }
   }
 }
-function x2Leak(e, n) {   // Mstitel: po ztrátě životů berou běžní slizáci chvíli jen 1 život
+function x2Leak(e, n) {
+  if (!(n = x4Leak(e, n))) return 0;   // Mstitel: po ztrátě životů berou běžní slizáci chvíli jen 1 život
   const on = G.leakShield > G.time, sh = G.towers.reduce((m, t) => Math.max(m, t.fx.leak_shield || 0), 0);
   G.leakAt = G.time;
   for (const t of G.towers) if (t.fx.bomb_storm_damage && !(t.stormAt > G.time)) {   // Kobercové bombardování
@@ -450,7 +451,7 @@ function x2Upgraded(t) {
   }
   G.auraDirty = true;
 }
-const x2Income = t => Math.round((t.fx.base_income_per_wave || 0) + (t.absorbed || 0) * (t.fx.absorb_income_pct || 0));
+const x2Income = t => Math.round((t.fx.base_income_per_wave || 0) + (t.absorbed || 0) * (t.fx.absorb_income_pct || 0) + x4Income(t));
 
 Object.assign(ABILITY, {
   'kralovsky_lucistnik:2'(t, T) {

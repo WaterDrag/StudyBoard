@@ -413,7 +413,7 @@ function buyUpgrade(t, p) {
   if (G.nextUpgradeDiscount && G.nextUpgradeDiscount.until > G.time && DM.hypot(G.nextUpgradeDiscount.x - t.x, G.nextUpgradeDiscount.y - t.y) <= G.nextUpgradeDiscount.r) G.nextUpgradeDiscount = null;
   t.up[p]++;
   recalcTower(t);
-  x2Upgraded(t);
+  x2Upgraded(t); x4Upgraded(t);
   addFx({ kind: 'upgrade', x: t.x, y: t.y, dur: 0.6 });
   window.sfx?.('ok');
   return null;
@@ -437,7 +437,7 @@ function placeProblem(type, x, y, ignore) {
   if (distToTrack(x, y) < TRACK_HALF + r * 0.75) return 'Na cestě';
   for (const o of G.map.obstacles || []) if (!o.removed && inRect(x, y, r * 0.8, o)) return o.name;
   if (water && !inWater(x, y, r)) return 'Loď jen do vody';
-  if (!water && touchesWater(x, y, r) && !waterFrozenAt(x, y)) return 'Do vody jen loď';
+  if (!water && touchesWater(x, y, r) && !waterFrozenAt(x, y) && !x4Deck(x, y)) return 'Do vody jen loď';
   for (const o of [...G.towers, ...allHeroes()]) if (o !== ignore && DM.hypot(o.x - x, o.y - y) < (o.r + r) * 0.92) return 'Moc blízko jiné věži';
   return null;
 }
@@ -455,7 +455,7 @@ function placeTower(type, x, y) {
   return null;
 }
 function sellValue(t) {
-  const pct = (G.waveActive ? ECON.singleplayer.sell_refund_during_wave_pct : ECON.singleplayer.sell_refund_between_waves_pct) + (t.fx.sell_value_bonus_pct || 0);
+  const pct = (G.waveActive ? ECON.singleplayer.sell_refund_during_wave_pct : ECON.singleplayer.sell_refund_between_waves_pct) + (t.fx.sell_value_bonus_pct || 0) + x4Sell(t);
   return Math.round(t.spent * Math.min(0.95, pct));
 }
 function sellTower(t) {
@@ -526,7 +526,7 @@ function speedMul(t) {
   if (t.hornUntil > G.time) m += 0.5;
   if (G.blessUntil > G.time) m += G.blessSpd;
   if (t.buff && t.buff.until > G.time) m += t.buff.spd || 0;
-  if (typeof xSpeed === 'function') m += xSpeed(t) + x2Speed(t);
+  if (typeof xSpeed === 'function') m += xSpeed(t) + x2Speed(t) + x4Speed(t);
   if (t.chillUntil > G.time) m *= 0.7;   // mráz Mrazivého plazivce
   if (G.vs) {
     if (G.vs.focusUntil > G.time) m += VS.ffa_3_to_4_players.stage_1_mild_focus.defender_attack_speed_buff_pct;

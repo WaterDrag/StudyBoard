@@ -4905,6 +4905,693 @@ window.TD = {
      }
     ]
    ]
+  },
+  {
+   "id": "korzarska_lod",
+   "name": "Korzárská loď",
+   "cat": "military",
+   "col": "#0f766e",
+   "ico": "🏴‍☠️",
+   "short": "Korzár",
+   "isNew": true,
+   "desc": "Válečná loď do vody. Pálí těžké šípy a umí i kartáče, harpuny na krále, palubu se sokoly nebo výnosný obchod.",
+   "base": {
+    "cost": 400,
+    "range_px": 180,
+    "damage": 1,
+    "attack_interval_s": 1,
+    "pierce": 4,
+    "projectiles": 1,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "water",
+    "radius_px": 23
+   },
+   "attack": {
+    "projectile_speed": 560
+   },
+   "projectile_look": "Těžký lodní šíp.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Rychlejší střelba",
+      "cost": 260,
+      "fx": {
+       "attack_interval_mult": 0.75
+      },
+      "desc": "Střílí o třetinu rychleji.",
+      "visual": "Druhý navíječ na palubě."
+     },
+     {
+      "tier": 2,
+      "name": "Dvojitý výstřel",
+      "cost": 420,
+      "fx": {
+       "projectiles_add": 1
+      },
+      "desc": "Pálí dva šípy vedle sebe.",
+      "visual": "Dvě lodní balisty."
+     },
+     {
+      "tier": 3,
+      "name": "Torpédoborec",
+      "cost": 2300,
+      "fx": {
+       "attack_interval_mult": 0.2
+      },
+      "desc": "Střílí pětkrát rychleji.",
+      "visual": "Štíhlá ocelová loď."
+     },
+     {
+      "tier": 4,
+      "name": "Sokolí paluba",
+      "cost": 4200,
+      "fx": {
+       "falcons": 3,
+       "falcon_damage": 2,
+       "falcon_missile_damage": 18,
+       "damage_add": 1
+      },
+      "desc": "Z paluby startují tři bojoví sokoli, kteří si cíle hledají po celé mapě a na krále shazují střely (18 poškození). Poškození lodi +1.",
+      "visual": "Dlouhá plochá paluba, kolem krouží sokoli."
+     },
+     {
+      "tier": 5,
+      "name": "Vlajková loď",
+      "cost": 13500,
+      "fx": {
+       "falcon_damage_set": 6,
+       "falcon_missile_damage_set": 70,
+       "damage_add": 2,
+       "pierce_add": 4,
+       "fleet_speed_pct": 20,
+       "deck_radius_px": 95
+      },
+      "desc": "Silnější sokoli, poškození lodi +2. Kolem lodi se dají na vodu stavět i pozemní věže. Všechny lodě a gryfové útočí o 20 % rychleji.",
+      "visual": "Zlatá vlajková loď s pontony kolem."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Kartáčová střela",
+      "cost": 300,
+      "fx": {
+       "grapes": 5,
+       "grape_damage": 1
+      },
+      "desc": "Přidá salvu 5 kuliček.",
+      "visual": "Malé dělo na přídi."
+     },
+     {
+      "tier": 2,
+      "name": "Žhavé kuličky",
+      "cost": 350,
+      "fx": {
+       "grape_hot": true,
+       "grape_burn_dps": 1
+      },
+      "desc": "Kuličky prorazí i helmy a slizáky zapálí.",
+      "visual": "Rudě rozžhavené dělo."
+     },
+     {
+      "tier": 3,
+      "name": "Dělová loď",
+      "cost": 1600,
+      "fx": {
+       "cannons": 1,
+       "cannon_damage": 4,
+       "cannon_radius_px": 46,
+       "cannon_pierce": 22,
+       "grape_damage_add": 1
+      },
+      "desc": "Přidá dělo s výbušnými koulemi (4 poškození v okruhu 46 px).",
+      "visual": "Velké dělo uprostřed lodi."
+     },
+     {
+      "tier": 4,
+      "name": "Korzáři",
+      "cost": 3600,
+      "fx": {
+       "cannons_set": 3,
+       "grapes_add": 3,
+       "grape_damage_add": 1,
+       "ability": {
+        "name": "Harpuna",
+        "cooldown_s": 45,
+        "effect": "Harpuna zasáhne nejsilnějšího krále na mapě za 900 poškození a strhne ho zpět."
+       }
+      },
+      "desc": "Tři děla a víc kuliček. Schopnost: harpuna dá nejsilnějšímu králi 900 poškození a strhne ho zpět.",
+      "visual": "Černé plachty s lebkou, harpuna na přídi."
+     },
+     {
+      "tier": 5,
+      "name": "Pán korzárů",
+      "cost": 12800,
+      "fx": {
+       "cannon_damage_add": 9,
+       "grape_damage_add": 4,
+       "attack_interval_mult": 0.6,
+       "bonus_moab_damage": 6,
+       "ability_upgrade": {
+        "name": "Trojitá harpuna",
+        "cooldown_s": 30,
+        "effect": "Tři harpuny po 2 500 poškození a za každého sejmutého krále dvojnásobek zlaťáků."
+       }
+      },
+      "desc": "Všechno střílí rychleji a silněji. Schopnost: tři harpuny po 2 500 poškození, sejmutý král dá dvojnásobek zlaťáků.",
+      "visual": "Obří pirátská loď se zlatou lebkou."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Dlouhý dostřel",
+      "cost": 180,
+      "fx": {
+       "range_add_px": 30,
+       "pierce_add": 1
+      },
+      "desc": "Dosah +30 px, průraz +1.",
+      "visual": "Vyšší stěžeň."
+     },
+     {
+      "tier": 2,
+      "name": "Strážní koš",
+      "cost": 320,
+      "fx": {
+       "can_see_camo": true,
+       "attack_interval_mult": 0.9
+      },
+      "desc": "Vidí Duchslizy a střílí o něco rychleji.",
+      "visual": "Koš s hlídkou na stěžni."
+     },
+     {
+      "tier": 3,
+      "name": "Kupecká loď",
+      "cost": 1700,
+      "fx": {
+       "base_income_per_wave": 160,
+       "merchant": true
+      },
+      "desc": "Po každé vlně přiveze 160 zlaťáků.",
+      "visual": "Bedny a sudy na palubě."
+     },
+     {
+      "tier": 4,
+      "name": "Výhodné obchody",
+      "cost": 3900,
+      "fx": {
+       "base_income_per_wave": 440,
+       "sell_aura_pct": 10
+      },
+      "desc": "Po každé vlně přiveze 440 zlaťáků. Věže v dosahu se prodávají o 10 % dráž.",
+      "visual": "Zlaté plachty, truhly."
+     },
+     {
+      "tier": 5,
+      "name": "Obchodní říše",
+      "cost": 12500,
+      "fx": {
+       "base_income_per_wave": 1000,
+       "empire_income": 120,
+       "empire_max": 12,
+       "damage_add": 3,
+       "attack_interval_mult": 0.5
+      },
+      "desc": "Po každé vlně přiveze 1 000 zlaťáků a za každou další kupeckou loď 120 navíc. Poškození +3 a dvojnásobná rychlost.",
+      "visual": "Přepychová loď s korunou a zlatým nákladem."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "draci_letec",
+   "name": "Dračí letec",
+   "cat": "military",
+   "col": "#b91c1c",
+   "ico": "🐉",
+   "short": "Dračí letec",
+   "isNew": true,
+   "desc": "Jezdec na drakovi, který letí za kurzorem nebo na místo, kam ho pošleš, a střílí na slizáky pod sebou.",
+   "base": {
+    "cost": 880,
+    "range_px": 2000,
+    "damage": 1,
+    "attack_interval_s": 0.57,
+    "pierce": 3,
+    "projectiles": 2,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 24
+   },
+   "attack": {
+    "fly_speed": 130,
+    "strike_px": 175,
+    "projectile_speed": 560
+   },
+   "projectile_look": "Ostrý dračí trn.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Čtyři trny",
+      "cost": 620,
+      "fx": {
+       "projectiles_add": 2
+      },
+      "desc": "Drak chrlí 4 trny najednou.",
+      "visual": "Ostny na ocase."
+     },
+     {
+      "tier": 2,
+      "name": "Pronásledování",
+      "cost": 420,
+      "fx": {
+       "pursuit": true
+      },
+      "desc": "Přidá volbu, aby drak slizáky sám honil.",
+      "visual": "Rudé oči."
+     },
+     {
+      "tier": 3,
+      "name": "Břitvová křídla",
+      "cost": 1500,
+      "fx": {
+       "wing_dps": 14,
+       "wing_radius_px": 46,
+       "damage_add": 1
+      },
+      "desc": "Křídla zraňují všechno pod drakem (14 za sekundu) včetně helem a zmrzlých. Poškození +1.",
+      "visual": "Ocelové břity na křídlech."
+     },
+     {
+      "tier": 4,
+      "name": "Válečný drak",
+      "cost": 6200,
+      "fx": {
+       "breath_rockets": 3,
+       "breath_damage": 5,
+       "gun_mult": 3,
+       "pierce_add": 2
+      },
+      "desc": "Třikrát rychlejší palba a k tomu salvy tří ohnivých střel.",
+      "visual": "Obrněný rudý drak."
+     },
+     {
+      "tier": 5,
+      "name": "Prastarý drak",
+      "cost": 14800,
+      "fx": {
+       "damage_add": 5,
+       "breath_damage_set": 28,
+       "pierce_add": 5,
+       "damage_type_set": "normal",
+       "bonus_moab_damage": 8,
+       "wing_dps_set": 60
+      },
+      "desc": "Trny z plazmy prorazí všechno, poškození +5, ohnivé střely 28.",
+      "visual": "Obří černozlatý drak s plamennou hřívou."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Silnější křídla",
+      "cost": 280,
+      "fx": {
+       "fly_speed_mult": 1.9
+      },
+      "desc": "Drak létá skoro dvakrát rychleji.",
+      "visual": "Větší křídla."
+     },
+     {
+      "tier": 2,
+      "name": "Dračí zrak",
+      "cost": 420,
+      "fx": {
+       "can_see_camo": true
+      },
+      "desc": "Vidí Duchslizy.",
+      "visual": "Zářivé oči."
+     },
+     {
+      "tier": 3,
+      "name": "Závan křídel",
+      "cost": 2000,
+      "fx": {
+       "downdraft_px": 55,
+       "downdraft_count": 3,
+       "downdraft_radius_px": 80
+      },
+      "desc": "Mávání křídel odfukuje slizáky pod drakem zpátky.",
+      "visual": "Víry pod křídly."
+     },
+     {
+      "tier": 4,
+      "name": "Nákladní drak",
+      "cost": 4300,
+      "fx": {
+       "downdraft_count_set": 7,
+       "downdraft_radius_set_px": 105,
+       "downdraft_px": 75,
+       "lift": true,
+       "projectiles_add": 2,
+       "ability": {
+        "name": "Shoz zásob",
+        "cooldown_s": 60,
+        "effect": "Shodí bednu: střídavě 900 zlaťáků, nebo 15 životů."
+       }
+      },
+      "desc": "Odfukuje víc slizáků. Umí vzít tvou věž a přenést ji jinam (jednou za 30 s). Schopnost: shodí bednu se zlaťáky, nebo se životy.",
+      "visual": "Mohutný drak s postrojem a nákladem."
+     },
+     {
+      "tier": 5,
+      "name": "Zvláštní jednotky",
+      "cost": 11800,
+      "fx": {
+       "gunner_damage": 7,
+       "gunner_interval_s": 0.1,
+       "damage_add": 3,
+       "ability_upgrade": {
+        "name": "Výsadek",
+        "cooldown_s": 45,
+        "effect": "Shodí bednu (1 800 zlaťáků, nebo 30 životů) a vysadí na 30 sekund elitního střelce."
+       }
+      },
+      "desc": "Na hřbetě sedí druhý střelec s rychlopalnou kuší. Schopnost: bednu doprovodí elitní střelec, který 30 s brání místo pod drakem.",
+      "visual": "Drak s pancéřovým košem a dvojicí střelců."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Rychlejší trny",
+      "cost": 230,
+      "fx": {
+       "projectile_speed_mult": 1.5,
+       "strike_add_px": 25
+      },
+      "desc": "Trny letí rychleji a doletí dál.",
+      "visual": "Delší trny."
+     },
+     {
+      "tier": 2,
+      "name": "Rychlejší palba",
+      "cost": 420,
+      "fx": {
+       "attack_interval_mult": 0.75
+      },
+      "desc": "Střílí o třetinu rychleji.",
+      "visual": "Druhá řada trnů."
+     },
+     {
+      "tier": 3,
+      "name": "Odstrčení králů",
+      "cost": 2300,
+      "fx": {
+       "shove_pct": 0.4,
+       "shove_px": 7,
+       "shove_radius_px": 95,
+       "damage_add": 1,
+       "bonus_moab_damage": 2
+      },
+      "desc": "Krále pod drakem zpomalí o 40 % a tlačí je zpátky. Poškození +1, králům +2.",
+      "visual": "Mohutné rohy."
+     },
+     {
+      "tier": 4,
+      "name": "Dračí mláďata",
+      "cost": 4300,
+      "fx": {
+       "kids": 3,
+       "kid_damage": 3,
+       "kid_call_s": 20,
+       "kid_cooldown_s": 32,
+       "attack_interval_mult": 0.7
+      },
+      "desc": "Když se slizáci dostanou za půlku cesty, přiletí na 20 s na pomoc tři mláďata.",
+      "visual": "Dračí vejce u hnízda."
+     },
+     {
+      "tier": 5,
+      "name": "Dračí letka",
+      "cost": 13500,
+      "fx": {
+       "kids_set": 4,
+       "kid_damage_set": 9,
+       "kid_always": true,
+       "bonus_moab_damage": 4,
+       "damage_add": 2
+      },
+      "desc": "Čtyři silnější mláďata létají s drakem pořád.",
+      "visual": "Modrozlatý drak a kolem něj letka mláďat."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "slunecni_rytir",
+   "name": "Sluneční rytíř",
+   "cat": "magic",
+   "col": "#f59e0b",
+   "ico": "🌞",
+   "short": "Rytíř",
+   "isNew": true,
+   "desc": "Nadlidsky rychlý hrdina legend. Háže šipky skoro bez přestávky. Drahý, ale na konci hry nemá soupeře.",
+   "base": {
+    "cost": 2100,
+    "range_px": 165,
+    "damage": 1,
+    "attack_interval_s": 0.075,
+    "pierce": 1,
+    "projectiles": 1,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 21
+   },
+   "attack": {
+    "projectile_speed": 760
+   },
+   "projectile_look": "Krátká šipka se světelnou stopou.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Světelné střely",
+      "cost": 1500,
+      "fx": {
+       "damage_type_set": "energy",
+       "pierce_add": 1,
+       "bolt": 1
+      },
+      "desc": "Střílí paprsky, které zraní i zmrzlé. Průraz +1. Runovým slizům neublíží.",
+      "visual": "Rudě zářící rukavice."
+     },
+     {
+      "tier": 2,
+      "name": "Plazmové střely",
+      "cost": 2100,
+      "fx": {
+       "damage_type_set": "normal",
+       "attack_interval_mult": 0.75,
+       "pierce_add": 1,
+       "bolt_set": 2
+      },
+      "desc": "Plazma prorazí všechno a střílí o třetinu rychleji.",
+      "visual": "Fialově zářící rukavice."
+     },
+     {
+      "tier": 3,
+      "name": "Sluneční avatar",
+      "cost": 7200,
+      "fx": {
+       "projectiles_set": 3,
+       "pierce_add": 2,
+       "bolt_set": 3
+      },
+      "desc": "Tři sluneční střely na výstřel, průraz +2.",
+      "visual": "Zlatá zbroj a svatozář."
+     },
+     {
+      "tier": 4,
+      "name": "Sluneční chrám",
+      "cost": 17500,
+      "fx": {
+       "temple": true,
+       "attack_interval_mult": 1.1,
+       "damage_add": 7,
+       "pierce_add": 12,
+       "projectiles_set": 1,
+       "range_add_px": 30,
+       "sacrifice_radius_px": 95,
+       "bolt_set": 4
+      },
+      "desc": "Promění se v chrám se slunečním paprskem (8 poškození). POZOR: obětuje všechny tvé věže do 95 px a podle jejich ceny zesílí, až na dvojnásobek.",
+      "visual": "Zlatý chrám se sluncem na vrcholu."
+     },
+     {
+      "tier": 5,
+      "name": "Pravý bůh slunce",
+      "cost": 42000,
+      "fx": {
+       "damage_add": 17,
+       "pierce_add": 15,
+       "range_add_px": 30,
+       "bonus_moab_damage": 15,
+       "attack_interval_mult": 0.8
+      },
+      "desc": "Poškození +17, králům dalších +15. Znovu obětuje tvé věže v okolí a zesílí.",
+      "visual": "Obří zářící slunce s tváří nad chrámem."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Velký dosah",
+      "cost": 800,
+      "fx": {
+       "range_add_px": 22,
+       "pierce_add": 1
+      },
+      "desc": "Dosah +22 px, průraz +1.",
+      "visual": "Delší plášť."
+     },
+     {
+      "tier": 2,
+      "name": "Obří dosah",
+      "cost": 1100,
+      "fx": {
+       "range_add_px": 25,
+       "pierce_add": 2
+      },
+      "desc": "Dosah +25 px, průraz +2.",
+      "visual": "Modré kamení na náramcích."
+     },
+     {
+      "tier": 3,
+      "name": "Runový golem",
+      "cost": 5200,
+      "fx": {
+       "second_arm": true,
+       "damage_add": 1,
+       "crit_every": 18,
+       "crit_damage": 6
+      },
+      "desc": "Druhá ruka střílí zároveň na nejsilnějšího slizáka. Poškození +1 a občas kritický zásah.",
+      "visual": "Ocelové runové tělo se dvěma děly."
+     },
+     {
+      "tier": 4,
+      "name": "Runová hrůza",
+      "cost": 11500,
+      "fx": {
+       "damage_add": 1,
+       "pierce_add": 3,
+       "blast_damage": 1000,
+       "blast_radius_px": 210,
+       "ability": {
+        "name": "Zničení",
+        "cooldown_s": 45,
+        "effect": "Výbuch dá všem slizákům v okruhu 210 px 1 000 poškození, i Duchslizům."
+       }
+      },
+      "desc": "Poškození +1, průraz +3. Schopnost: výbuch za 1 000 poškození v okruhu 210 px, i na Duchslizy.",
+      "visual": "Zelené plazmové trubky, černá ocel."
+     },
+     {
+      "tier": 5,
+      "name": "Zhouba slizů",
+      "cost": 30000,
+      "fx": {
+       "damage_add": 5,
+       "attack_interval_mult": 0.7,
+       "blast_damage_set": 5000,
+       "blast_radius_set_px": 380,
+       "ability_upgrade": {
+        "name": "Velké zničení",
+        "cooldown_s": 30,
+        "effect": "Výbuch za 5 000 poškození v okruhu 380 px."
+       }
+      },
+      "desc": "Poškození +5 a rychlejší palba. Schopnost: výbuch za 5 000 v okruhu 380 px, každých 30 s.",
+      "visual": "Obří golem s rudým jádrem."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Odhození",
+      "cost": 900,
+      "fx": {
+       "knock_slow_pct": 0.35
+      },
+      "desc": "Zasažené slizáky zpomalí o 35 %, krále o 10 %.",
+      "visual": "Těžší rukavice."
+     },
+     {
+      "tier": 2,
+      "name": "Nadzrak",
+      "cost": 750,
+      "fx": {
+       "can_see_camo": true,
+       "range_add_px": 14,
+       "camo_damage_bonus": 1
+      },
+      "desc": "Vidí Duchslizy a dává jim +1. Dosah +14 px.",
+      "visual": "Zelené brýle."
+     },
+     {
+      "tier": 3,
+      "name": "Temný rytíř",
+      "cost": 5400,
+      "fx": {
+       "dark": true,
+       "damage_add": 1,
+       "pierce_add": 3,
+       "bonus_moab_damage": 2,
+       "knock_slow_pct": 0.5,
+       "shift_range_px": 260,
+       "shift_cooldown_s": 30
+      },
+      "desc": "Temné čepele: poškození +1, průraz +3, králům +2. Umí Temný skok: přemístí se do 260 px.",
+      "visual": "Černá zbroj a temné čepele."
+     },
+     {
+      "tier": 4,
+      "name": "Temný šampion",
+      "cost": 13500,
+      "fx": {
+       "attack_interval_mult": 0.5,
+       "damage_type_set": "normal",
+       "damage_add": 1,
+       "shift_range_set_px": 2000,
+       "shift_cooldown_set_s": 20
+      },
+      "desc": "Dvojnásobná rychlost, čepele prorazí všechno. Temný skok kamkoli na mapě.",
+      "visual": "Fialové plameny na ramenou."
+     },
+     {
+      "tier": 5,
+      "name": "Legenda noci",
+      "cost": 36000,
+      "fx": {
+       "damage_add": 7,
+       "pierce_add": 6,
+       "bonus_moab_damage": 12,
+       "black_hole_s": 7,
+       "black_hole_cooldown_s": 110
+      },
+      "desc": "Poškození +7, králům dalších +12. Když slizáci projdou, na 7 s otevře černou díru, která je pohltí bez ztráty životů (jednou za 110 s).",
+      "visual": "Černofialový plášť plný hvězd."
+     }
+    ]
+   ]
   }
  ],
  "heroes": [
