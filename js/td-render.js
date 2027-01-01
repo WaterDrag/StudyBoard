@@ -44,7 +44,7 @@ const TR = (() => {
   }
 
   /* ── Pozadí mapy ───────────────────────────────────────────── */
-  const shownObst = map => (map.obstacles || []).filter(o => !o.hidden);   // skryté jen brání stavění (pod hradem)
+  const shownObst = map => (map.obstacles || []).filter(o => !o.hidden && !artOf(map).obstacles?.[o.name]);   // skryté jen brání stavění (pod hradem)
   function rawBackground(map, paths) {
     const S = sup();
     if (S?.background) return S.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: shownObst(map) });
@@ -120,8 +120,45 @@ const TR = (() => {
     desert: { grass: (h, s, l, n, wood) => wood ? [0.2, s * 0.6, l * 1.05] : [0.115, 0.55, Math.min(0.86, l * 0.8 + 0.34)], road: (h, s, l) => [0.05, s * 0.75, l * 0.74] },
     swamp: { grass: (h, s, l, n, wood) => wood ? [0.3, s * 0.6, l * 0.8] : [0.36 + n * 0.07, s * 0.62, l * 0.6 + 0.08], road: (h, s, l) => [0.1, s * 0.6, l * 0.78] },
   };
-  function tint(c, theme, paths) {
-    const T = THEMES[theme]; if (!T) return c;
+  /* Vlastní výtvarno mapy: TD.mapArt[id] = { colors: {grass, wood, road}, decor(ctx, H), live(ctx, H, t), obstacles: { 'Jméno': (ctx, H, w, h) } }.
+     decor se předkreslí jednou do hotového pozadí, live běží každý snímek pod slizáky, obstacles nahradí kresbu překážky. */
+  const artOf = map => TD.mapArt?.[map.id] || {};
+  const hsl = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 510;
+    return [d ? ((mx === r ? (g - b) / d + 6 : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d) / 6) % 1 : 0, d ? d / 255 / (1 - Math.abs(2 * l - 1)) : 0, l]; };
+  const colorTheme = cs => { const G0 = hsl(cs.grass), W0 = hsl(cs.wood), R0 = hsl(cs.road), lim = v => Math.max(0.03, Math.min(0.97, v));
+    return { grass: (h, s, l, n, wood) => wood ? [W0[0], W0[1], lim(W0[2] + (l - 0.36) * 0.6)] : [G0[0], G0[1], lim(G0[2] + (l - 0.45) * 0.6)], road: (h, s, l) => [R0[0], R0[1], lim(R0[2] + (l - 0.5) * 0.7)] }; };
+  const themeOf = map => { const a = artOf(map); return a.colors ? a.theme ||= colorTheme(a.colors) : THEMES[map.theme]; };
+  // Pomocník H pro kresby map: náhoda ze semínka, volné místo a základní tvary s obrysem
+  function artHelper(map, paths) {
+    const r = rng([...map.id].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7)), ends = map.paths.flatMap(p => [p[0], p[p.length - 1]]);
+    const fin = (g, fill, line, lw = 2) => { if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.lineJoin = g.lineCap = 'round'; g.stroke(); } };
+    const H = {
+      W: TW, H: TH, rnd: (a = 0, b = 1) => a + r() * (b - a), pick: l => l[Math.floor(r() * l.length)],
+      free: (x, y, m = 0) => x >= m && y >= m && x <= TW - m && y <= TH - m && distToTrackOn(paths, x, y) > TRACK_HALF + 6 + m && !ends.some(e => Math.hypot(e.x - x, e.y - y) < 95 + m)
+        && ![...(map.water_zones || []), ...(map.obstacles || [])].some(z => x > z.x - 8 - m && x < z.x + z.width + 8 + m && y > z.y - 8 - m && y < z.y + z.height + 8 + m),
+      scatter: (n, m, draw) => { for (let i = 0, k = 0; i < n && k < n * 30; k++) { const x = r() * TW, y = r() * TH; if (H.free(x, y, m)) { draw(x, y, i); i++; } } },
+      shadow: (g, x, y, rx, ry = rx) => { g.fillStyle = 'rgba(10,15,8,.26)'; g.beginPath(); g.ellipse(x + rx * 0.14 + 2, y + ry * 0.18 + 3, rx, ry, 0, 0, TAU); g.fill(); },
+      ellipse: (g, x, y, rx, ry, fill, line, lw, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); fin(g, fill, line, lw); },
+      box: (g, x, y, w, h, rad, fill, line, lw) => { rrect(g, x, y, w, h, Math.min(rad, w / 2, h / 2)); fin(g, fill, line, lw); },
+      poly: (g, pts, fill, line, lw) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); fin(g, fill, line, lw); },
+      line: (g, pts, color, lw) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); fin(g, null, color, lw); },
+      blob: (g, x, y, rx, ry, fill, line, lw, rough = 0.15) => {   // oblý nepravidelný tvar
+        const q = []; for (let i = 0; i < 10; i++) { const k = 1 - rough + r() * rough * 2; q.push([x + Math.cos(i / 10 * TAU) * rx * k, y + Math.sin(i / 10 * TAU) * ry * k]); }
+        const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = mid(q[9], q[0]);
+        g.beginPath(); g.moveTo(s[0], s[1]); q.forEach((p, i) => { const m = mid(p, q[(i + 1) % 10]); g.quadraticCurveTo(p[0], p[1], m[0], m[1]); }); g.closePath(); fin(g, fill, line, lw);
+      },
+    };
+    return H;
+  }
+  let liveH = null;
+  const safeArt = (g, draw) => { g.save(); try { draw(); } catch (e) { console.warn('Kresba mapy:', e); } g.restore(); };
+  function obstacleArt(g, o, draw) {   // vlastní kresba překážky, předkreslená s okrajem 20 px
+    const key = G.map.id + '|' + o.name + o.x + ',' + o.y; let c = themeCache.get(key);
+    if (!c) { c = off(o.width + 40, o.height + 40); const q = c.getContext('2d'); q.translate(20, 20); safeArt(q, () => draw(q, artHelper(G.map, G.paths), o.width, o.height)); themeCache.set(key, c); }
+    g.drawImage(c, o.x - 20, o.y - 20);
+  }
+  function tint(c, T, paths) {
+    if (!T) return c;
     const W = c.width, H = c.height, o = off(W, H), g = o.getContext('2d'); g.drawImage(c, 0, 0);
     const im = g.getImageData(0, 0, W, H), a = im.data, memo = new Map(), caves = (paths || []).map(p => (p.pts || p)[0]);
     for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
@@ -145,15 +182,19 @@ const TR = (() => {
   }
   const themeCache = new Map();
   function background(map, paths) {
-    const raw = rawBackground(map, paths); if (!map.theme) return raw;
+    const raw = rawBackground(map, paths); const art = artOf(map), T = themeOf(map); if (!T && !art.decor) return raw;
     const key = gfx() + map.id; let e = themeCache.get(key);
-    if (!e || e.raw !== raw) themeCache.set(key, e = { raw, c: tint(raw, map.theme, map.paths) });
+    if (!e || e.raw !== raw) {
+      let c = tint(raw, T, map.paths);
+      if (art.decor) { if (c === raw) { c = off(TW, TH); c.getContext('2d').drawImage(raw, 0, 0); } const g = c.getContext('2d'); safeArt(g, () => art.decor(g, artHelper(map, paths))); }
+      themeCache.set(key, e = { raw, c });
+    }
     return e.c;
   }
   // Místo po odstraněné překážce v barvách prostředí
   function clearedThemed(g, o, draw) {
     const key = gfx() + G.map.id + '|' + o.x + ',' + o.y; let e = themeCache.get(key);
-    if (!e) { const c = off(o.width + 24, o.height + 24), q = c.getContext('2d'); q.translate(12 - o.x, 12 - o.y); draw(q); themeCache.set(key, e = { c: tint(c, G.map.theme) }); }
+    if (!e) { const c = off(o.width + 24, o.height + 24), q = c.getContext('2d'); q.translate(12 - o.x, 12 - o.y); draw(q); themeCache.set(key, e = { c: tint(c, themeOf(G.map)) }); }
     g.drawImage(e.c, o.x - 12, o.y - 12);
   }
   // Padající sníh a listí
@@ -1203,7 +1244,9 @@ const TR = (() => {
     const nova = useTDS();
     const S = sup();
     const clear = (g, o) => { if (S?.clearedObstacle) { S.clearedObstacle(g, o); return; } g.fillStyle = nova ? '#5ec447' : '#4a8a3d'; rrect(g, o.x - 5, o.y - 5, o.width + 10, o.height + 10, 20); g.fill(); };
-    (G.map.obstacles || []).forEach(o => { if (o.removed) G.map.theme ? clearedThemed(g, o, q => clear(q, o)) : clear(g, o); });
+    (G.map.obstacles || []).forEach(o => { 
+      const own = artOf(G.map).obstacles?.[o.name]; if (own) { if (!o.removed) obstacleArt(g, o, own); return; }   // vlastní kresba, pod ní je holé pozadí
+      if (o.removed) themeOf(G.map) ? clearedThemed(g, o, q => clear(q, o)) : clear(g, o); });
     if (S?.water) (G.map.water_zones || []).forEach(z => waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2) ? S.frozenWater(g, z) : S.water(g, z, performance.now()));
     else if (nova) (G.map.water_zones || []).forEach(z => waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2) ? TDS.frozenWater(g, z) : TDS.water(g, z, performance.now()));
     else
@@ -1213,6 +1256,7 @@ const TR = (() => {
       for (let i = 0; i < 5; i++) { const yy = z.y + 20 + i * (z.height - 40) / 4, xx = z.x + 20 + ((time * 14 + i * 37) % (z.width - 50)); g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + 8, yy - 3, xx + 16, yy); g.stroke(); }
       if (waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2)) { g.fillStyle = 'rgba(224,242,254,.35)'; rrect(g, z.x, z.y, z.width, z.height, 22); g.fill(); }
     });
+    const live = artOf(G.map).live; if (live) safeArt(g, () => live(g, liveH?.map === G.map ? liveH.H : (liveH = { map: G.map, H: artHelper(G.map, G.paths) }).H, performance.now() / 1000));
     G.zones.forEach(z => drawZone(g, z, time));
     if (typeof XR !== 'undefined') XR2.ground(g, performance.now()), XR3.ground(g, performance.now(), view), XR.ground(g, performance.now(), view);   // pasti, terč moždíře, tornáda (td-xtowers.js)
     // dosah vybrané věže (výběr může být i boss nebo překážka — ty nemají dosah)
