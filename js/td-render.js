@@ -1142,6 +1142,7 @@ const TR = (() => {
   function render(g, view) {
     const time = G.time;
     g.drawImage(background(G.map, G.paths), 0, 0);
+    if (G.map.path_mode === 'alternate' && !G.waveActive && !G.over) laneArrows(g, G.paths[lanePath(0, G.wave + 1)], performance.now());
     // odstraněné překážky
     const nova = useTDS();
     const S = sup();
@@ -1155,7 +1156,6 @@ const TR = (() => {
       for (let i = 0; i < 5; i++) { const yy = z.y + 20 + i * (z.height - 40) / 4, xx = z.x + 20 + ((time * 14 + i * 37) % (z.width - 50)); g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + 8, yy - 3, xx + 16, yy); g.stroke(); }
       if (waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2)) { g.fillStyle = 'rgba(224,242,254,.35)'; rrect(g, z.x, z.y, z.width, z.height, 22); g.fill(); }
     });
-    if (G.map.path_mode === 'alternate' && !G.waveActive && !G.over) laneArrows(g, G.paths[lanePath(0, G.wave + 1)], performance.now());
     G.zones.forEach(z => drawZone(g, z, time));
     if (typeof XR !== 'undefined') XR2.ground(g, performance.now()), XR3.ground(g, performance.now(), view), XR.ground(g, performance.now(), view);   // pasti, terč moždíře, tornáda (td-xtowers.js)
     // dosah vybrané věže (výběr může být i boss nebo překážka — ty nemají dosah)
