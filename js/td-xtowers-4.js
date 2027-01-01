@@ -258,12 +258,12 @@ const XR4 = (() => {
       g.strokeStyle = '#c4b5fd'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { const a = ts / 200 + i * 2.1; g.beginPath(); g.arc(0, 0, 20 + i * 8, a, a + 1.5); g.stroke(); } g.restore();
     }
   }
-  function air(g, ts) {
+  function air(g, ts, detail) {
     for (const f of G.fx) if (f.kind === 'harpoon') { const k = Math.min(1, (G.time - f.t0) / 0.15); g.strokeStyle = '#78716c'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k); g.stroke(); g.fillStyle = '#e2e8f0'; g.beginPath(); g.arc(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, 6, 0, TAU); g.fill(); }
     for (const t of G.towers) {
       if (t.planes && t.fx.falcons) t.planes.forEach((b, i) => falcon(g, b, ts, i, t.up[0] >= 5));
       if (t.kidL) t.kidL.forEach((b, i) => dragon(g, b.x, b.y, b.ang, 0.55, t.up[2] >= 5 ? ['#1d4ed8', '#93c5fd', '#facc15'] : ['#0369a1', '#7dd3fc', '#e0f2fe'], ts, { ph: i }));
-      if (t.type === 'draci_letec' && t.dragon) { const u = t.up, D = t.dragon, top = Math.max(...u); dragon(g, D.x, D.y, D.ang, top >= 5 ? 1.35 : top >= 4 ? 1.2 : 1, colors(u), ts, { rider: '#1e3a8a', blades: u[0] >= 3, eye: u[1] >= 2 ? '#22d3ee' : u[0] >= 2 ? '#ef4444' : 0, load: u[1] >= 4, gunner: u[1] >= 5, fire: u[0] >= 4 }); }
+      if (t.type === 'draci_letec' && t.dragon) { const u = t.up, D = t.dragon, top = Math.max(...u); if (!(detail && window.TDS?.flyDragon?.(g, D.x, D.y, D.ang, ts, u, top >= 5 ? 1.35 : top >= 4 ? 1.2 : 1.05))) dragon(g, D.x, D.y, D.ang, top >= 5 ? 1.35 : top >= 4 ? 1.2 : 1, colors(u), ts, { rider: '#1e3a8a', blades: u[0] >= 3, eye: u[1] >= 2 ? '#22d3ee' : u[0] >= 2 ? '#ef4444' : 0, load: u[1] >= 4, gunner: u[1] >= 5, fire: u[0] >= 4 }); }
     }
   }
   return { ground, air, dragon, colors };

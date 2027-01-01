@@ -2259,6 +2259,18 @@ TDS.tower = function (ctx, id, x, y, r, ang, ts, up, s) {
     }
     ctx.restore();
 };
+// Drak Dračího letce nad mapou: stejná kresba jako v hnízdě, křídla mávají
+TDS.flyDragon = function (ctx, x, y, ang, ts, up, k) {
+    const d = TDS.drawers && TDS.drawers.draci_letec;
+    if (!d) return false;
+    const size = 120, c = cached(['draci_letec', 'let', up.join()].join('|'), size * 2, q => { q.scale(2, 2); d.turret(q, up, { flying: true }); });
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x + 14, y + 30, 24 * k, 12 * k, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(x, y); ctx.rotate(ang); ctx.scale(k, k * (0.9 + Math.sin(ts / 130) * 0.13));
+    ctx.drawImage(c, -size / 2, -size / 2, size, size);
+    ctx.restore();
+    return true;
+};
 function icon(key, size, draw) {
     if (TDS._iconCache[key]) return TDS._iconCache[key];
     const cvs = document.createElement('canvas'); cvs.width = size; cvs.height = size;
