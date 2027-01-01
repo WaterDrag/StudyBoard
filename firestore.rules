@@ -171,11 +171,15 @@ service cloud.firestore {
       // takže u změněného kódu je vždy vidět, kdo ho naposledy změnil.
       match /sims/{simId} {
         function simValid(d) {
-          return d.keys().hasOnly(['title', 'parts', 'size', 'authorId', 'updatedBy', 'updatedAt', 'createdAt', 'off'])
+          return d.keys().hasOnly(['title', 'parts', 'size', 'authorId', 'updatedBy', 'updatedAt', 'createdAt', 'off', 'practice', 'kind', 'task'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 80
-            && d.parts is list && d.parts.size() <= 12
+            && d.parts is list && d.parts.size() <= 20
             && d.size is int && d.size <= 700000
-            && d.off is bool;
+            && d.off is bool
+            // cvičení na Procvičování (js/practice.js): předmět nebo téma a úkol na splnění
+            && d.get('practice', false) is bool
+            && d.get('kind', '') is string && d.get('kind', '').size() <= 80
+            && d.get('task', '') is string && d.get('task', '').size() <= 200;
         }
         function simStamped(d) { return d.updatedBy == request.auth.uid && d.updatedAt == request.time; }
 

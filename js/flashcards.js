@@ -37,7 +37,7 @@ function showView(name) {
 // ── Deck list ──────────────────────────────────────────────────
 async function loadDeckList() {
   showView('decks');
-  SBPractice.mount(document.getElementById('simsWrap'), ME.uid);
+  SBPractice.mount(document.getElementById('simsWrap'), ME);
 
   if (ROOM_ID) {
     // Ověř přístup k místnosti
@@ -47,6 +47,7 @@ async function loadDeckList() {
         window.location.href = 'dashboard.html'; return;
       }
       const room = roomDoc.data();
+      SBPractice.rooms([{ id: ROOM_ID, room }]);
       document.getElementById('navTitle').textContent       = room.name + ' – procvičování';
       document.getElementById('deckListTitle').textContent  = 'Procvičování';
       document.getElementById('deckListSub').textContent    = 'Balíčky v místnosti ' + room.name;
@@ -71,6 +72,8 @@ async function loadDeckList() {
         renderDeckGrid(sorted);
       });
   } else {
+    db.collection('rooms').where('memberIds', 'array-contains', ME.uid).get()
+      .then(s => SBPractice.rooms(s.docs.map(d => ({ id: d.id, room: d.data() })))).catch(() => {});
     // Osobní balíčky
     db.collection('decks').where('ownerUid', '==', ME.uid)
       .onSnapshot(snap => {

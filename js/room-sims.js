@@ -10,7 +10,7 @@
 // bez allow-same-origin, takže se nedostane k přihlášení ani k datům místnosti. safe-html.js se kvůli tomu nemění.
 //
 // Simulace vložené lidmi z místnosti mají název vlastni-<id> a značka nese i jejich titulek: [[sim:vlastni-abc|Titulek]].
-// Kód, práva a kontrolu řeší room-mysims.js; tady se jen ukážou. Nejdřív je vidět, kdo ji vložil, a spustí se až kliknutím.
+// Kód, práva a kontrolu řeší sim-own.js a room-mysims.js; tady se jen ukážou. Nejdřív je vidět, kdo ji vložil, a spustí se až kliknutím.
 //
 // Nová simulace: soubor ve složce simulace/ (kroky a ovládání má společné simulace/sim.js) a řádek v SIMS. Co má umět:
 //   #cast            otevřít danou část, a na událost hashchange na ni přepnout bez načtení stránky
@@ -53,19 +53,16 @@
       title: 'Bézierovy křivky', file: 'simulace/bezier.html',
       parts: [['krivka', 'Jak vzniká'], ['ukol', 'Obkresli tvar'], ['uzly', 'Druhy uzlů']],
     },
-    // cvičení ze sekce Simulace na Procvičování (js/practice.js), stejný soubor
-    sql: {
-      title: 'Databáze SQL', file: 'cviceni/sql.html',
-      parts: [['normalizace', 'Normalizace'], ['tabulky', 'Tabulky'], ['data', 'Data'], ['dotazy', 'Dotazy'], ['spojeni', 'Spojení'], ['pokrocile', 'Pohledy a procedury'], ['zkouska', 'Zkouška']],
-    },
-    'sql-editor': {
-      title: 'SQL editor s živými tabulkami', file: 'cviceni/sql-editor.html',
-    },
-    site: {
-      title: 'Síťová topologie', file: 'cviceni/site.html',
-      parts: [['zaklad', 'Základ'], ['podsite', 'Podsítě'], ['vlan', 'VLAN'], ['trunk', 'Trunk'], ['router', 'Mezi VLAN'], ['staticke', 'Statické cesty'], ['dynamicke', 'OSPF a RIP'], ['stp', 'STP'], ['etherchannel', 'EtherChannel'], ['zabezpeceni', 'Zabezpečení'], ['wifi', 'Wi-Fi'], ['zkouska', 'Zkouška'], ['nuly', 'Od nuly: dvě oddělení'], ['nuly2', 'Od nuly: dvě pobočky'], ['nuly3', 'Od nuly: škola se zálohou']],
-    },
   };
+  // Cvičení, která bývala přímo ve webu a teď je má místnost u sebe (js/sim-own.js). Odkazy [[sim:sql]] vedou na ně.
+  const OLD = {
+    'sql': { title: 'Databáze SQL',
+      parts: [['normalizace', 'Normalizace'], ['tabulky', 'Tabulky'], ['data', 'Data'], ['dotazy', 'Dotazy'], ['spojeni', 'Spojení'], ['pokrocile', 'Pohledy a procedury'], ['zkouska', 'Zkouška']] },
+    'sql-editor': { title: 'SQL editor s živými tabulkami' },
+    'site': { title: 'Síťová topologie',
+      parts: [['zaklad', 'Základ'], ['podsite', 'Podsítě'], ['vlan', 'VLAN'], ['trunk', 'Trunk'], ['router', 'Mezi VLAN'], ['staticke', 'Statické cesty'], ['dynamicke', 'OSPF a RIP'], ['stp', 'STP'], ['etherchannel', 'EtherChannel'], ['zabezpeceni', 'Zabezpečení'], ['wifi', 'Wi-Fi'], ['zkouska', 'Zkouška'], ['nuly', 'Od nuly: dvě oddělení'], ['nuly2', 'Od nuly: dvě pobočky'], ['nuly3', 'Od nuly: škola se zálohou']] },
+  };
+  for (const k in OLD) SIMS[k] = { ...OLD[k], file: `cviceni/${k}.html` };   // PŘECHOD: než budou v místnosti
   const OWN = {};        // vlastní simulace, na které se narazilo ve značkách: id → { title, parts, own, meta }
   const MARK = /\[\[sim:([a-z0-9-]+)(?:#([a-z0-9-]+))?(\|auto)?(?:\|([^\]|<]{1,200}))?\]\]/gi;
   const info = id => (own(SIMS, id) ? SIMS[id] : OWN[id]);
@@ -79,7 +76,12 @@
       OWN[id] ||= { title: SBMySims.clean(title) || 'Vlastní simulace', parts: [], own: true };
       return { id, part };
     }
-    if (!own(SIMS, id)) return null;
+    if (!own(SIMS, id)) {
+      if (!own(OLD, id)) return null;
+      const now = SBOwn.oldId(id);
+      OWN[now] ||= { title: OLD[id].title, parts: OLD[id].parts || [], own: true };
+      return { id: now, part: (OLD[id].parts || []).some(p => p[0] === part) ? part : '' };
+    }
     return { id, part: (SIMS[id].parts || []).some(p => p[0] === part) ? part : '' };
   }
   const partName = s => (info(s.id).parts || []).find(p => p[0] === s.part)?.[1] || '';
@@ -182,7 +184,10 @@
       if (FRAME !== el) return;
       if (!src) { el.textContent = 'Simulace nemá žádný kód.'; return; }
       SBMySims.setOk(m);
-      const f = SBMySims.frame(src, { part: el._part, theme: theme(), title: m.title });
+      const f = SBMySims.frame(src, { part: el._part, theme: theme(), title: m.title, key: SBMySims.keyOf(m.id), on: x => {
+        if (!x.part || FRAME !== f || x.part === f._part || !m.parts.some(p => p[0] === x.part)) return;
+        f._part = x.part; CUR = { id: m.id, part: x.part }; heads();   // část přepnula simulace sama
+      } });
       f._id = m.id; f._part = el._part;
       el.replaceWith(f);
       FRAME = f;

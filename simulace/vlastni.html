@@ -16,12 +16,13 @@
 <script>
 // Úvod vložený před kód simulace. Paměť prohlížeče je v odděleném rámu zakázaná a simulace by na ní spadla,
 // proto dostane dočasnou náhradu. Odkazy na #část a přepnutí záložky řeší tady, adresa rámu se nemění.
-function uvod(part, theme, before) {   // before = kolik řádků má úvod sám, ať čísla řádků v chybách sedí na kód autora
+function uvod(part, theme, colors, before) {   // before = kolik řádků má úvod sám, ať čísla řádků v chybách sedí na kód autora
   const store = () => { const m = new Map(); return { getItem: k => m.has(k = String(k)) ? m.get(k) : null, setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
   for (const k of ['localStorage', 'sessionStorage']) try { Object.defineProperty(window, k, { value: store() }); } catch (_) {}
   for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection']) try { Object.defineProperty(window, k, { value: undefined }); } catch (_) {}
   document.documentElement.dataset.theme = theme;
   document.documentElement.classList.add('embed');
+  for (const [k, v] of Object.entries(colors)) if (CSS.supports('color', v)) document.documentElement.style.setProperty('--sb-' + k, v);
   if (part) location.hash = part;
   // Chyby a konec načtení pro zkoušku při vkládání (js/room-mysims.js)
   const say = m => parent.postMessage(m, '*');
@@ -30,14 +31,25 @@ function uvod(part, theme, before) {   // before = kolik řádků má úvod sám
   addEventListener('securitypolicyviolation', e => say({ sbErr: 'zakázané načtení zvenku: ' + String(e.blockedURI).slice(0, 80) }));
   addEventListener('load', () => setTimeout(() => say({ sbLoaded: 1, sbEmpty: !document.body || (!document.body.innerText.trim() && !document.querySelector('canvas, svg, img, video, button, input')) }), 100));
   addEventListener('message', e => { if (e.source === parent && typeof e.data?.sbPart === 'string') location.hash = e.data.sbPart; });
-  addEventListener('click', e => { const a = e.target.closest?.('a[href]'), h = a?.getAttribute('href'); if (!a) return; e.preventDefault(); if (h[0] === '#') { location.hash = h; document.getElementById(h.slice(1))?.scrollIntoView(); } });
+  addEventListener('hashchange', () => say({ sbPart: location.hash.slice(1) }));   // simulace si část přepnula sama
+  // Uložit soubor: odkaz <a download> na blob. Rám stahovat nesmí, obsah se pošle StudyBoardu a ten se zeptá člověka.
+  const blobs = new Map(), make = URL.createObjectURL.bind(URL), drop = URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL = b => { const u = make(b); if (b instanceof Blob) blobs.set(u, b); return u; };
+  URL.revokeObjectURL = u => { blobs.delete(u); drop(u); };
+  addEventListener('click', e => { const a = e.target.closest?.('a[href]'), h = a?.getAttribute('href'); if (!a) return; e.preventDefault();
+    if (a.hasAttribute('download')) { const b = blobs.get(h); if (b && b.size <= 5e6) b.arrayBuffer().then(d => say({ sbFile: a.download || 'soubor.txt', sbData: d })); return; }
+    if (h[0] === '#') { location.hash = h; document.getElementById(h.slice(1))?.scrollIntoView(); } });
 }
 let ram = null;
 addEventListener('message', e => {
   if (!e.data) return;
-  if (ram && e.source === ram.contentWindow) {   // hlášení simulace: jen text a příznaky
+  if (ram && e.source === ram.contentWindow) {   // hlášení simulace: jen text, příznaky a soubor k uložení (js/sim-own.js)
     if (typeof e.data.sbErr === 'string') parent.postMessage({ sbErr: e.data.sbErr.slice(0, 200) }, '*');
     else if (e.data.sbLoaded) parent.postMessage({ sbLoaded: 1, sbEmpty: e.data.sbEmpty === true }, '*');
+    else if (typeof e.data.sbFile === 'string' && e.data.sbData instanceof ArrayBuffer && e.data.sbData.byteLength <= 5e6) parent.postMessage({ sbFile: e.data.sbFile.slice(0, 200), sbData: e.data.sbData }, '*');
+    else if (typeof e.data.sbSave === 'string' && e.data.sbSave.length < 100000) parent.postMessage({ sbSave: e.data.sbSave }, '*');
+    else if (typeof e.data.sbPart === 'string') parent.postMessage({ sbPart: e.data.sbPart.slice(0, 30) }, '*');
+    else for (const k of ['sbDone', 'sbLoad', 'sbOwnTabs']) if (e.data[k] === 1) parent.postMessage({ [k]: 1 }, '*');
     return;
   }
   if (e.source !== parent) return;
@@ -45,10 +57,11 @@ addEventListener('message', e => {
     ram = document.createElement('iframe');
     ram.setAttribute('sandbox', 'allow-scripts');
     ram.title = 'Simulace';
-    const args = [e.data.part, e.data.theme].map(x => JSON.stringify(String(x || '')).replace(/</g, '\\u003c')).join();
+    const args = [String(e.data.part || ''), String(e.data.theme || ''), e.data.colors || {}].map(x => JSON.stringify(x).replace(/</g, '\\u003c')).join();
     ram.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><script>(' + uvod + ')(' + args + ',' + (String(uvod).split('\n').length - 1) + ')<\/script>' + e.data.sbSim.replace(/^\s*<!doctype[^>]*>/i, '');
     document.body.append(ram);
   } else if (typeof e.data.sbPart === 'string') ram?.contentWindow.postMessage({ sbPart: e.data.sbPart }, '*');
+  else if (typeof e.data.sbText === 'string') ram?.contentWindow.postMessage({ sbText: e.data.sbText }, '*');
 });
 parent.postMessage({ sbReady: 1 }, '*');
 </script>

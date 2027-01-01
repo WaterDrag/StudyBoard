@@ -22,7 +22,7 @@ async function init(user) {
   );
 
   setupDashHero(user);
-  SBPractice.mount(document.getElementById('simsWrap'), user.uid);
+  SBPractice.mount(document.getElementById('simsWrap'), user);
 
   // Aktualizuj profil – vygeneruj friendCode pokud ještě nemá
   db.collection('users').doc(user.uid).get().then(async snap => {
@@ -472,6 +472,7 @@ function loadRooms(user) {
             <p>Vytvoř novou nebo se připoj pomocí kódu.</p>
           </div>`;
         DASH_ROOMS = [];
+        SBPractice.rooms([]);
         renderContinue();
         updateDashSummary();
         maybeWelcome(user);
@@ -485,6 +486,7 @@ function loadRooms(user) {
       DASH_ROOMS = sorted.map(doc => ({ id: doc.id, room: doc.data(), role: (doc.data().roles || {})[user.uid] || 'viewer' }));
       renderRoomGrid();
       renderContinue();
+      SBPractice.rooms(DASH_ROOMS);
       ALL_FILES_ROOMS = sorted.map(d => ({ id: d.id, name: d.data().name || 'Místnost', color: d.data().color,
                                             files: Array.isArray(d.data().files) ? d.data().files : [] }));
       renderAllFiles();
