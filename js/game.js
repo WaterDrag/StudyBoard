@@ -8,8 +8,14 @@ const WW=4000,WH=4000,CX=WW/2,CY=WH/2;
 const BARRIER_HALF=1250;
 const BARRIER={x:CX-BARRIER_HALF,y:CY-BARRIER_HALF,w:BARRIER_HALF*2,h:BARRIER_HALF*2};
 const BASE_R=52,PLAYER_R=16,SPAWN_M=120,FOV_DIST=800;
-const BUILD_DUR=40; // seconds — first QUIZ_ANSWER_DUR of this is the answer window
+const BUILD_DUR=40; // seconds — pauza s jednou otázkou; za každou další otázku se prodlouží (buildDur)
 const QUIZ_ANSWER_DUR=20; // seconds to answer before it's auto-marked wrong
+const QUIZ_RESULT_DUR=2.2; // jak dlouho zůstane vidět výsledek odpovědi
+// Čím vyšší (a tím delší) vlna, tím víc otázek po ní: 1–4 jedna, od 5. dvě, od 10. tři, od 15. čtyři, od 20. pět
+const QUIZ_MAX=5;
+const quizCount=w=>Math.min(QUIZ_MAX,1+Math.floor(w/5));
+const buildDur=w=>BUILD_DUR+(quizCount(w)-1)*(QUIZ_ANSWER_DUR+QUIZ_RESULT_DUR);   // na stavění zbude vždy aspoň tolik co s jednou otázkou
+const QUIZ_NEXT_W=0.5;    // první otázka platí naplno, každá další má poloviční odměnu i postih
 // Angle offsets (radians) probed, full symmetric ring, when a zombie's direct path is blocked.
 const ZOMBIE_ESCAPE_OFFSETS=[0.4,-0.4,0.8,-0.8,1.2,-1.2,1.6,-1.6,2.0,-2.0,2.4,-2.4,2.8,-2.8,Math.PI];
 
@@ -928,6 +934,7 @@ function initGame(){
   gs.baseHp=500; gs.baseMaxHp=500;
   gs.spawnedCount=0; gs.waveTotal=0;
   gs.wrongAnswers=0; gs._repWrong=0; gs.pendingLevelUp=false;
+  stopQuizRound(); gs._quizDone=0;
   gs.spits=[];          // kapky kyseliny od Plivačů (host je vytváří, klienti je dostávají ve snapshotu)
   gs.worm=null;        // písečný červ (mapa Lom)
   gs.infra=new Map();   // key "gx,gy" → infra piece
@@ -1183,7 +1190,7 @@ function update(dt,ts){
   if(gs.paused){updateHUD();return;}   // pauza: svět stojí (vlna, hlad, zombie, odpočet)
   const authority=isAuthority();
   if(gs.phase==='build'){
-    if(authority){ gs.buildTimer-=dt; if(gs.buildTimer<=0)startWave(); }
+    if(authority){ gs.buildTimer-=dt; trimBuildTimer(); if(gs.buildTimer<=0)startWave(); }
   } else if(authority){
     updateZombies(dt,ts);
     if(gs.spawnedCount<gs.waveTotal) spawnTick(ts);
@@ -1998,7 +2005,7 @@ function startWave(){
 
 function endWave(){
   gs.phase='build';
-  gs.buildTimer=BUILD_DUR;
+  gs.buildTimer=buildDur(gs.wave);
   document.getElementById('phaseLabel').textContent='Příprava';
   document.getElementById('phaseLabel').style.color='#fbbf24';
   gToast(`✅ Vlna ${gs.wave} přežita! Čas na budování…`,'#84cc16');
@@ -2035,7 +2042,7 @@ function endWave(){
   setTimeout(()=>gToast(`💰 +${waveReward} za vlnu · ❤️ +25 % · 🏠 +40`,'#fbbf24'),400);
   gs.wrongAnswers=gs._repWrong||0;   // postih za špatné odpovědi platil jen pro tuhle vlnu (chyby při opravě během ní platí pro tu příští)
   gs._repWrong=0;
-  setTimeout(()=>showGameQuiz(),600);
+  startQuizRound();
   if(gs.bossCount>0){
     gToast('👹 Boss zabity! +300💰','#fbbf24');
     me.coins+=300;
@@ -2758,11 +2765,11 @@ function checkLevelUp(){
   me.xpNext=Math.round(me.xpNext*1.35);
   me.sp++;   // bod dovedností za každý level (dřív jen na levelu 3, 6, 9 a 12)
   // Defer overlay — show after wave-end quiz so it doesn't interrupt combat
-  if(gs.phase==='build'){
+  if(gs.phase==='build'&&!_quizRound){
     _openLevelUpOv();
   } else {
     gs.pendingLevelUp=true;
-    gToast(`⭐ Level ${me.level}! (ukáže se po vlně)`,'#a78bfa');
+    gToast(`⭐ Level ${me.level}! (ukáže se po ${gs.phase==='build'?'otázkách':'vlně'})`,'#a78bfa');
   }
 }
 
@@ -3000,15 +3007,51 @@ function getGameDistractors(card){
 
 let _quizTimerId=null;
 
-function showGameQuiz(){
+// Kolo otázek po vlně: {w: vlna, i: kolikátá, n: kolik jich bude, ids: karty už položené v tomhle kole}
+let _quizRound=null;
+function stopQuizRound(){
   if(_quizTimerId){clearInterval(_quizTimerId);_quizTimerId=null;}
-  if(DECK_CARDS.length<2){_afterQuiz();return;}
-  let available=DECK_CARDS.filter(c=>!QUIZ_USED.has(c.id)&&c.front&&c.back);
-  if(!available.length){QUIZ_USED.clear();available=DECK_CARDS.filter(c=>c.front&&c.back);}
-  if(!available.length){_afterQuiz();return;}
+  _quizRound=null;
+}
+function startQuizRound(){
+  stopQuizRound();
+  const round=_quizRound={i:0,n:1,ids:new Set()};
+  setTimeout(()=>{
+    if(_quizRound!==round)return;
+    round.w=gs.wave;
+    const cards=DECK_CARDS.filter(c=>c.front&&c.back).length;
+    round.n=DECK_CARDS.length<2?0:Math.min(quizCount(gs.wave),cards);   // malý balíček: v jednom kole se karta neopakuje
+    nextQuizQuestion(round);
+  },600);
+}
+function nextQuizQuestion(round){
+  if(_quizRound!==round)return;   // mezitím začala nová hra nebo další kolo
+  if(running&&gs.phase==='build'&&round.i<round.n){round.i++;showGameQuiz(round);return;}
+  stopQuizRound();
+  closeOv('quizOv');
+  if(!running)return;
+  gs._quizDone=round.w;   // hostitel podle toho pozná, že už nemusí čekat
+  _afterQuiz();
+}
+// Delší pauza je jen na otázky: jakmile je mají všichni hotové, zbývá nejvýš obyčejná pauza
+function trimBuildTimer(){
+  if(gs.buildTimer<=BUILD_DUR||gs._quizDone!==gs.wave)return;
+  if(Object.values(gs.players||{}).some(p=>p.uid!==me.uid&&p.qd!==gs.wave))return;
+  gs.buildTimer=BUILD_DUR;
+  gToast(`🔨 Otázky hotové, zbývá ${BUILD_DUR} s na stavění`,'#fbbf24');
+}
+
+function showGameQuiz(round){
+  if(_quizTimerId){clearInterval(_quizTimerId);_quizTimerId=null;}
+  const usable=DECK_CARDS.filter(c=>c.front&&c.back&&!round.ids.has(c.id));
+  let available=usable.filter(c=>!QUIZ_USED.has(c.id));
+  if(!available.length){QUIZ_USED.clear();available=usable;}
+  if(!available.length){round.n=0;nextQuizQuestion(round);return;}
+  const weight=round.i>1?QUIZ_NEXT_W:1;
+  document.getElementById('quizOvNum').textContent=round.n>1?`Otázka ${round.i} z ${round.n}`:'Kvízová otázka';
 
   const card=available[Math.floor(Math.random()*available.length)];
-  QUIZ_USED.add(card.id);
+  QUIZ_USED.add(card.id); round.ids.add(card.id);
   const distractors=getGameDistractors(card);
   const opts=shuffle([card.back,...distractors]);
 
@@ -3046,7 +3089,7 @@ function showGameQuiz(){
     // disabled, so a late click can never sneak an answer in after the
     // window (and thus after the wave itself) has started.
     if(_quizTimerId){clearInterval(_quizTimerId);_quizTimerId=null;}
-    setTimeout(()=>{closeOv('quizOv');_afterQuiz();},2200);
+    setTimeout(()=>nextQuizQuestion(round),QUIZ_RESULT_DUR*1000);
   }
 
   function markWrong(reasonHtml){
@@ -3054,7 +3097,7 @@ function showGameQuiz(){
       b.disabled=true;
       if(b.dataset.ans===card.back)b.style.borderColor='#4ade80';   // porovnat hodnotu, ne text (emoji v textu se mění na ikony)
     });
-    gs.wrongAnswers++;
+    gs.wrongAnswers+=weight;
     msgEl.innerHTML=`${reasonHtml} Správná: <strong>${card.back}</strong><br><span style="color:#f87171;font-size:.75rem;">Jen příští vlna: ${quizPenaltyText()}</span>`;
     msgEl.style.color='#f87171';
     finish();
@@ -3072,7 +3115,7 @@ function showGameQuiz(){
       btn.style.borderColor=ok?'#4ade80':'#f87171';
       if(ok){
         wrap.querySelectorAll('button').forEach(b=>b.disabled=true);
-        const reward=30+gs.wave*5;
+        const reward=Math.round((30+gs.wave*5)*weight);
         me.coins+=reward; updateHUD();
         msgEl.innerHTML=`✅ Správně! <span style="color:#fbbf24">+${reward} 💰</span>`;
         msgEl.style.color='';
@@ -3114,7 +3157,7 @@ const waveExtraPct=n=>Math.min(0.5,n*0.06);
 function quizPenaltyText(){
   const t=teamWrong(),team=gs.sessionId&&t>gs.wrongAnswers;
   return `o ${Math.round(waveExtraPct(t)*100)} % víc zombie, +${Math.round(Math.min(0.6,t*0.08)*100)} % životů, +${Math.round(Math.min(0.45,t*0.02)*100)} % rychlosti · mince a XP −${Math.round((1-Math.max(0.30,1-t*0.10))*100)} %`
-    +(team?` (chyby celého týmu: ${t})`:'');
+    +(team?' (sečteno za celý tým)':'');
 }
 
 function _afterQuiz(){
@@ -5406,7 +5449,8 @@ function syncPlayerState(){
   const payload={x:Math.round(me.x),y:Math.round(me.y),angle:+(me.angle||0).toFixed(2),
     hp:Math.round(me.hp),maxHp:me.maxHp,coins:me.coins,xp:me.xp,level:me.level,
     alive:me.alive,kit:me.kit,name:me.name,ts:Date.now(),wp:me.weapon,an:Math.round(me._atkAt||0),
-    wa:gs.wrongAnswers||0};   // moje chyby pro příští vlnu — hostitel je přičte k síle zombie
+    wa:gs.wrongAnswers||0,    // moje chyby pro příští vlnu — hostitel je přičte k síle zombie
+    qd:gs._quizDone||0};      // po které vlně už mám otázky hotové
   // Forward queued hits to the host (clients only)
   if(!isAuthority()&&me._pendingHits&&me._pendingHits.length){
     me._hitBatch++;
@@ -5488,7 +5532,7 @@ function applyWorldSnapshot(d){
   if(!d||gs.isHost)return;
   if(gs.phase==='wave'&&d.phase==='build'){   // konec vlny: postih platil jen pro ni (chyby při opravě během ní jdou do té příští)
     gs.wrongAnswers=gs._repWrong||0; gs._repWrong=0;
-    setTimeout(()=>showGameQuiz(),600); // per-client quiz on wave end
+    startQuizRound(); // per-client quiz on wave end
   }
   if(d.wa!=null)gs._teamWrong=d.wa;
   gs.phase=d.phase; gs.wave=d.wave;

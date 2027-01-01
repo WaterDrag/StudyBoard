@@ -787,7 +787,7 @@ button.hud-chip:hover{border-color:var(--acc);}
       <h3>🌳 Strom dovedností</h3>
       <div class="help-p">Za levely dostáváš body dovedností (SP). Když nějaký máš, ukáže se dole uprostřed upozornění. Strom otevřeš klávesou [T]. Vyšší patra se odemykají na levelu 3, 6, 9 a 12.</div>
       <h3>📚 Kvízy</h3>
-      <div class="help-p">Po každé vlně přijde otázka z tvých balíčků. Správně = bonus mince. Špatně nebo po vypršení času jsou zombie v <b>příští vlně</b> silnější a dostáváš méně mincí a XP. Postih platí <b>jen pro jednu vlnu</b>.</div>
+      <div class="help-p">Po každé vlně přijdou otázky z tvých balíčků a s delšími vlnami jich přibývá: <b>po 1.–4. vlně jedna, od 5. dvě, od 10. tři, od 15. čtyři a od 20. pět</b>. Pauza se o ně prodlouží. Správně = bonus mince. Špatně nebo po vypršení času jsou zombie v <b>příští vlně</b> silnější a dostáváš méně mincí a XP. Druhá a každá další otázka má poloviční odměnu i postih. Postih platí <b>jen pro jednu vlnu</b>.</div>
     </div>
   </div>
 </div>
@@ -861,7 +861,7 @@ button.hud-chip:hover{border-color:var(--acc);}
     <div class="ov-head">
       <div style="flex:1;">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
-          <span style="font-size:.62rem;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;">📚 Kvízová otázka</span>
+          <span style="font-size:.62rem;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;">📚 <span id="quizOvNum">Kvízová otázka</span></span>
           <span id="quizOvTimer" style="font-size:.85rem;font-weight:700;color:#4ade80;">20s</span>
         </div>
         <div id="quizOvQ" style="font-size:1rem;font-weight:700;line-height:1.5;"></div>
