@@ -1108,7 +1108,7 @@
 
       // 4. Bohaté detaily trávníku (drny, jetelíček, květiny s okvětními lístky a houbičky)
       const safePathDist = trackW * 0.5 + 14;
-      for (let i = 0; i < 460; i++) {
+      for (let i = 0; i < 460 && !mapCfg.bare; i++) {
         const tx = 12 + rng() * (W - 24);
         const ty = 12 + rng() * (H - 24);
         if (distToPaths(tx, ty, paths) < safePathDist) continue;
@@ -1189,7 +1189,7 @@
 
       // 6. Keře a stromy (rozmístěné na volných místech, více u okrajů mapy)
       const foliage = [];
-      for (let i = 0; i < 110; i++) {
+      for (let i = 0; i < 110 && !mapCfg.bare; i++) {
         const fx = 16 + rng() * (W - 32);
         const fy = 16 + rng() * (H - 32);
         const edgeBias =

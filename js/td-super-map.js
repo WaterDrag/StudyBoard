@@ -171,7 +171,7 @@
   function bush(ctx, x, y, s, R) { canopy(ctx, x, y, s, R() < 0.5 ? '#4f9e33' : '#5fae3b', R, R() < 0.4 ? '#e8463a' : null); }
 
   /* ---------- Cesta ---------- */
-  function road(ctx, paths, half, R) {
+  function road(ctx, paths, half, R, bare) {
     const pass = function (w, col, a, dx, dy) {
       ctx.save(); ctx.translate(dx || 0, dy || 0); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       for (const p of paths) { linePath(ctx, p); ctx.stroke(); }
@@ -191,7 +191,7 @@
       if (R() < 0.18) stone(ctx, px, py, 2.2 + R() * 2, R() < 0.5 ? '#a58d6c' : '#9a9a92', R, 0.9);
       else { circlePath(ctx, px, py, 0.8 + R() * 1.4); fillA(ctx, R() < 0.5 ? '#6e4520' : '#f2d7a0', 0.45); }
     });
-    for (const p of paths) along(p, 26, function (x, y, ang) {   // trsy trávy přerůstající přes okraj cesty
+    if (!bare) for (const p of paths) along(p, 26, function (x, y, ang) {   // trsy trávy přerůstající přes okraj cesty
       if (R() < 0.35) return;
       const sd = R() < 0.5 ? -1 : 1, o = sd * (half + 3), px = x + Math.cos(ang + PI / 2) * o, py = y + Math.sin(ang + PI / 2) * o;
       tuft(ctx, px, py + 2, 3.5 + R() * 2.5, R);
@@ -405,20 +405,21 @@
     const ctx = c.getContext('2d'), R = makeRng(hash(key));
     const free = function (x, y, m) { return distToPaths(paths, x, y) > half + m && !inZones(waters, x, y, m) && !inZones(obst, x, y, m); };
     grass(ctx, R);
-    for (let i = 0; i < 110; i++) { const x = R() * W, y = R() * H; if (free(x, y, 10)) tuft(ctx, x, y, 3 + R() * 3, R); }
-    for (let i = 0; i < 46; i++) { const x = R() * W, y = R() * H; if (free(x, y, 14)) flowers(ctx, x, y, R); }
-    for (let i = 0; i < 9; i++) { const x = R() * W, y = R() * H; if (free(x, y, 20)) mushroom(ctx, x, y, R); }
+    const bare = map.bare;   // mapa bez zeleně (TD.mapArt bare)
+    if (!bare) for (let i = 0; i < 110; i++) { const x = R() * W, y = R() * H; if (free(x, y, 10)) tuft(ctx, x, y, 3 + R() * 3, R); }
+    if (!bare) for (let i = 0; i < 46; i++) { const x = R() * W, y = R() * H; if (free(x, y, 14)) flowers(ctx, x, y, R); }
+    if (!bare) for (let i = 0; i < 9; i++) { const x = R() * W, y = R() * H; if (free(x, y, 20)) mushroom(ctx, x, y, R); }
     for (let i = 0; i < 14; i++) { const x = R() * W, y = R() * H; if (free(x, y, 16)) stone(ctx, x, y, 3 + R() * 3, '#a3a8ad', R, 1.2); }
     if (obst.length) {   // kopie trávy před překážkami
       const clean = document.createElement('canvas'); clean.width = W; clean.height = H; clean.getContext('2d').drawImage(c, 0, 0);
       obst.forEach(function (o) { cleanGrass.set(obstKey(o), clean); });
     }
     waters.forEach(function (z) { pond(ctx, z, R); });
-    road(ctx, paths, half, R);
+    road(ctx, paths, half, R, bare);
     obst.forEach(function (o) { obstacle(ctx, o, R); });
     // stromy a keře jen při okrajích (nepletou se s místem na stavění)
     const trees = [];
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 90 && !bare; i++) {
       const edge = R(), x = edge < 0.5 ? (R() < 0.5 ? R() * 46 : W - R() * 46) : R() * W, y = edge < 0.5 ? R() * H : (R() < 0.5 ? R() * 40 : H - R() * 40);
       if (!free(x, y, 34)) continue;
       trees.push([x, y, R()]);

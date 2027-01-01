@@ -60,24 +60,25 @@ const TR = (() => {
       g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.05)';
       g.fillRect(x, y, 2 + r() * 3, 2 + r() * 3);
     }
-    for (let i = 0; i < 380; i++) {   // trsy trávy
+    const bare = artOf(map).bare;   // jeskyně, sopka…: bez trávy, kvítek a stromů
+    for (let i = 0; i < 380 && !bare; i++) {   // trsy trávy
       const x = r() * TW, y = r() * TH;
       g.strokeStyle = r() < 0.5 ? '#5fa34c' : '#356b2c'; g.lineWidth = 1.4;
       for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + k * 3 + (r() - 0.5) * 2, y - 5 - r() * 4); g.stroke(); }
     }
-    for (let i = 0; i < 90; i++) {   // kvítka
+    for (let i = 0; i < 90 && !bare; i++) {   // kvítka
       const x = r() * TW, y = r() * TH;
       g.fillStyle = ['#fde68a', '#fca5a5', '#f9a8d4', '#ffffff', '#c4b5fd'][Math.floor(r() * 5)];
       g.beginPath(); g.arc(x, y, 1.8, 0, TAU); g.fill();
     }
     // stromy na okrajích (nezasahují do cesty)
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 46 && !bare; i++) {
       const edge = r() < 0.5, x = edge ? (r() < 0.5 ? r() * 40 : TW - r() * 40) : r() * TW, y = edge ? r() * TH : (r() < 0.5 ? r() * 34 : TH - r() * 34);
       if (distToTrackOn(paths, x, y) < 60) continue;
       tree(g, x, y, 14 + r() * 10, r);
     }
     // voda
-    (map.water_zones || []).forEach(z => {
+    if (!artOf(map).water) (map.water_zones || []).forEach(z => {
       g.save();
       rrect(g, z.x - 6, z.y - 6, z.width + 12, z.height + 12, 26); g.fillStyle = '#8b6b3e'; g.fill();
       rrect(g, z.x, z.y, z.width, z.height, 22);
@@ -121,6 +122,8 @@ const TR = (() => {
     swamp: { grass: (h, s, l, n, wood) => wood ? [0.3, s * 0.6, l * 0.8] : [0.36 + n * 0.07, s * 0.62, l * 0.6 + 0.08], road: (h, s, l) => [0.1, s * 0.6, l * 0.78] },
   };
   /* Vlastní výtvarno mapy: TD.mapArt[id] = { colors: {grass, wood, road}, decor(ctx, H), live(ctx, H, t), obstacles: { 'Jméno': (ctx, H, w, h) } }.
+     bare: true = hra nepřidá trsy trávy, kytky, keře ani stromy. water(ctx, H, z, t) = vlastní voda: t == null předkreslí břeh a hladinu do pozadí,
+     jinak živá vrstva každý snímek (nejsnáz přes H.pool); led kreslí hra přes ni.
      decor se předkreslí jednou do hotového pozadí, live běží každý snímek pod slizáky, obstacles nahradí kresbu překážky. */
   const artOf = map => TD.mapArt?.[map.id] || {};
   const hsl = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 510;
@@ -130,12 +133,12 @@ const TR = (() => {
   const ofPhase = (v, map) => Array.isArray(v) ? v[Math.min(map.phase || 0, v.length - 1)] : v;   // hodnota pro každou fázi zvlášť, nebo jedna pro všechny
   const themeOf = map => { const c = ofPhase(artOf(map).colors, map); return c ? colorTheme(c) : THEMES[map.theme]; };
   const bgId = map => map.id + (map.phase ? '@' + map.phase : '');
-  const bgMap = map => ({ id: bgId(map), paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: shownObst(map) });
+  const bgMap = map => ({ id: bgId(map), paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: artOf(map).water ? [] : map.water_zones || [], obstacles: shownObst(map), bare: !!artOf(map).bare });
   // Cesta, po které v téhle fázi nikdo nejde, zaroste (kde se nekryje s otevřenou)
   function closedPaths(g, map, paths) {
     const open = map.phases?.[map.phase || 0].open_paths; if (!open) return;
     const on = open.map(i => paths[i]), c = off(TW, TH), q = c.getContext('2d'); q.fillStyle = '#4d8a3f';   // barvu prostředí dá až tint
-    paths.forEach((p, i) => { if (!open.includes(i)) for (let d = 0; d < p.len; d += 5) { const s = posAtOn(p, d); if (d < 70 || d > p.len - 90 || distToTrackOn(on, s.x, s.y) < TRACK_HALF * 2) continue; q.beginPath(); q.arc(s.x, s.y, TRACK_HALF + 4, 0, TAU); q.fill(); } });
+    paths.forEach((p, i) => { if (!open.includes(i)) for (let d = 0; d < p.len; d += 5) { const s = posAtOn(p, d); if (d < 88 || d > p.len - 90 || distToTrackOn(on, s.x, s.y) < TRACK_HALF * 2) continue; q.beginPath(); q.arc(s.x, s.y, TRACK_HALF + 4, 0, TAU); q.fill(); } });
     g.save(); g.globalAlpha = 0.62; g.drawImage(c, 0, 0); g.restore();
   }
   // Pomocník H pro kresby map: náhoda ze semínka, volné místo a základní tvary s obrysem
@@ -158,7 +161,34 @@ const TR = (() => {
         g.beginPath(); g.moveTo(s[0], s[1]); q.forEach((p, i) => { const m = mid(p, q[(i + 1) % 10]); g.quadraticCurveTo(p[0], p[1], m[0], m[1]); }); g.closePath(); fin(g, fill, line, lw);
       },
     };
+    H.pool = (g, z, t, o) => pool(g, H, z, t, o);
     return H;
+  }
+  /* Vodní plocha s vlastním vzhledem. o = { bank, line, deep, mid, edge, wave, kind }, barvy hex kromě wave ('r,g,b').
+     kind: 'sea' pěna u břehu, 'spring' bubliny a pára, 'flow' proud doprava, 'glow' pomalé záření; všude běží vlnky. */
+  function pool(g, H, z, t, o) {
+    const cx = z.x + z.width / 2, cy = z.y + z.height / 2, sd = (z.x * 7 + z.y * 3) % 6;
+    const ring = pad => { const q = []; for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, c = Math.cos(a), s = Math.sin(a), k = 1 + Math.sin(a * 5 + sd) * 0.022 + Math.sin(a * 3 - sd) * 0.016;
+      q.push([cx + (z.width / 2 + pad) * k * Math.sign(c) * Math.abs(c) ** 0.45, cy + (z.height / 2 + pad) * k * Math.sign(s) * Math.abs(s) ** 0.45]); } return q; };
+    if (t == null) {
+      g.save(); g.translate(3, 5); H.poly(g, ring(9), 'rgba(0,0,0,.22)'); g.restore();
+      H.poly(g, ring(8), o.bank, o.line, 2.4); H.poly(g, ring(0), o.edge, o.line, 1.6); H.poly(g, ring(-7), o.mid);
+      const gr = g.createRadialGradient(cx, cy, 4, cx, cy, Math.max(z.width, z.height) * 0.55); gr.addColorStop(0, o.deep); gr.addColorStop(1, o.mid); H.poly(g, ring(-13), gr);
+      return;
+    }
+    const col = a => 'rgba(' + o.wave + ',' + Math.max(0, a).toFixed(2) + ')', flow = o.kind === 'flow';
+    if (o.kind === 'sea') for (const k of [0, 0.5]) { const p = (t * 0.16 + k) % 1; H.poly(g, ring(-3 - (1 - p) * 20), null, col(Math.sin(p * Math.PI) * 0.6), 2); }
+    if (o.kind === 'glow') H.ellipse(g, cx, cy, z.width * 0.34, z.height * 0.32, col(0.1 + 0.08 * Math.sin(t * 1.3 + sd)));
+    const n = flow ? 9 : 6, wd = z.width - 56;
+    for (let i = 0; i < n; i++) {
+      const p = (t * (flow ? 0.42 : 0.07) + i * 0.381) % 1, x = z.x + 28 + p * wd, y = z.y + 20 + (i + 0.5) * (z.height - 40) / n, w = flow ? 13 : 9;
+      H.line(g, [[x - w, y], [x, y - (flow ? 1 : 3)], [x + w, y]], col(Math.sin(p * Math.PI) * 0.7), 2);
+    }
+    if (o.kind === 'spring') for (let i = 0; i < 7; i++) {
+      const p = (t * 0.45 + i * 0.29) % 1, x = z.x + 30 + (i * 0.381 % 1) * (z.width - 60), y = z.y + 26 + (i * 0.618 % 1) * (z.height - 52);
+      H.ellipse(g, x, y, 2 + p * 6, 1.6 + p * 5, null, col((1 - p) * 0.9), 1.6);
+      if (i < 4) H.ellipse(g, x + Math.sin(t + i) * 6, y - p * 30, 9 + p * 10, 7 + p * 8, 'rgba(255,255,255,' + (Math.sin(p * Math.PI) * 0.16).toFixed(2) + ')');
+    }
   }
   let liveH = null;
   const safeArt = (g, draw) => { g.save(); try { draw(); } catch (e) { console.warn('Kresba mapy:', e); } g.restore(); };
@@ -211,11 +241,12 @@ const TR = (() => {
   }
   const themeCache = new Map();
   function background(map, paths) {
-    const raw = rawBackground(map, paths); const art = artOf(map), T = themeOf(map); if (!T && !art.decor && !map.phases) return raw;
+    const raw = rawBackground(map, paths); const art = artOf(map), T = themeOf(map); if (!T && !art.decor && !art.water && !map.phases) return raw;
     const key = gfx() + bgId(map); let e = themeCache.get(key);
     if (!e || e.raw !== raw) {
       let c = off(TW, TH), g = c.getContext('2d'); g.drawImage(raw, 0, 0); closedPaths(g, map, paths);
       c = tint(c, T, map.paths); g = c.getContext('2d');
+      if (art.water) for (const z of map.water_zones || []) safeArt(g, () => art.water(g, artHelper(map, paths), z, null));
       if (art.decor) { safeArt(g, () => art.decor(g, artHelper(map, paths))); }
       themeCache.set(key, e = { raw, c });
     }
@@ -1341,7 +1372,12 @@ const TR = (() => {
     (G.map.obstacles || []).forEach(o => { 
       const own = artOf(G.map).obstacles?.[o.name]; if (own) { if (!o.removed) obstacleArt(g, o, own); else if (o.helper) helperArt(g, o); return; }   // vlastní kresba, pod ní je holé pozadí
       if (o.removed) themeOf(G.map) ? clearedThemed(g, o, q => clear(q, o)) : clear(g, o); if (o.removed && o.helper) helperArt(g, o); });
-    if (S?.water) (G.map.water_zones || []).forEach(z => waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2) ? S.frozenWater(g, z) : S.water(g, z, performance.now()));
+    const mapH = () => liveH?.map === G.map && liveH.H.phase === G.map.phase ? liveH.H : (liveH = { map: G.map, H: artHelper(G.map, G.paths) }).H, ownWater = artOf(G.map).water;
+    if (ownWater) (G.map.water_zones || []).forEach(z => {
+      if (!waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2)) return safeArt(g, () => ownWater(g, mapH(), z, performance.now() / 1000));
+      if (S?.frozenWater) S.frozenWater(g, z); else if (nova) TDS.frozenWater(g, z); else { g.fillStyle = 'rgba(224,242,254,.75)'; rrect(g, z.x, z.y, z.width, z.height, 22); g.fill(); }
+    });
+    else if (S?.water) (G.map.water_zones || []).forEach(z => waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2) ? S.frozenWater(g, z) : S.water(g, z, performance.now()));
     else if (nova) (G.map.water_zones || []).forEach(z => waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2) ? TDS.frozenWater(g, z) : TDS.water(g, z, performance.now()));
     else
     // voda se třpytí
@@ -1350,7 +1386,7 @@ const TR = (() => {
       for (let i = 0; i < 5; i++) { const yy = z.y + 20 + i * (z.height - 40) / 4, xx = z.x + 20 + ((time * 14 + i * 37) % (z.width - 50)); g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + 8, yy - 3, xx + 16, yy); g.stroke(); }
       if (waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2)) { g.fillStyle = 'rgba(224,242,254,.35)'; rrect(g, z.x, z.y, z.width, z.height, 22); g.fill(); }
     });
-    const live = artOf(G.map).live; if (live) safeArt(g, () => live(g, liveH?.map === G.map && liveH.H.phase === G.map.phase ? liveH.H : (liveH = { map: G.map, H: artHelper(G.map, G.paths) }).H, performance.now() / 1000));
+    const live = artOf(G.map).live; if (live) safeArt(g, () => live(g, mapH(), performance.now() / 1000));
     phaseAhead(g, performance.now());
     G.zones.forEach(z => drawZone(g, z, time));
     if (typeof XR !== 'undefined') XR2.ground(g, performance.now()), XR3.ground(g, performance.now(), view), XR4.ground(g, performance.now(), view), XR5.ground(g, performance.now(), { sel: view?.sel, detail: useTDS() && !hasSup('morska_vila') && !!window.TDS?.drawers?.morska_vila }), XRH.ground(g, performance.now()), XR.ground(g, performance.now(), view);   // pasti, terč moždíře, tornáda (td-xtowers.js)
