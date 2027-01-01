@@ -1,4 +1,4 @@
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.1.3';
 const SV_NAME = 'SV kvíz';   // název hry na pyramida.html, mění se jen tady
 // Český tvar podle počtu: czN(2, 'karta', 'karty', 'karet') → 'karty'. Je tady, protože version.js je na každé stránce první.
 function czN(n, one, few, many) { n = Math.abs(n); return n === 1 ? one : n >= 2 && n <= 4 ? few : many; }
