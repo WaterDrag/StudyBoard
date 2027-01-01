@@ -204,11 +204,11 @@ const XR5 = (() => {
       if (b?.land) dino(g, b.land.x, b.land.y, b.land.ang, t.fx.land, ts, G.time - (b.land.bite ?? -9) < 0.15);
       if (b?.sea) { if (!b.sea.latch && !b.sea.tgt) { g.strokeStyle = 'rgba(224,242,254,.6)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(b.sea.x, b.sea.y, 16 + (ts / 60) % 12, 9 + (ts / 90) % 8, 0, 0, TAU); g.stroke(); } fish(g, b.sea.x, b.sea.y, b.sea.ang, t.fx.sea, ts); }
       if (t.mergeTo && view?.sel === t) { const o = beastLead(t); if (o) { g.strokeStyle = '#fbbf24'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(o.x, o.y); g.stroke(); g.setLineDash([]); } }
-      if (t.fx.tent_damage) {   // chapadla: v klidu se vlní kolem víly, při úderu se natáhnou
+      if (t.fx.tent_damage) {   // chapadla: v klidu se vlní kolem víly (Detailní je má nakreslená v podstavci), při úderu se natáhnou
         const k = Math.max(0, 1 - (G.time - (t.tentAt ?? -9)) / 0.3), col = t.up[0] >= 5 ? ['#6d28d9', '#c4b5fd'] : t.up[0] >= 4 ? ['#312e81', '#818cf8'] : ['#7e22ce', '#e9d5ff'];
         const draw = (x, y, w) => { const mx = (t.x + x) / 2 + Math.sin(ts / 160 + x) * 9, my = (t.y + y) / 2 + Math.cos(ts / 170 + y) * 9; g.lineCap = 'round'; for (const [c, q] of [[OUT, w + 2.6], [col[0], w], [col[1], w * 0.28]]) { g.strokeStyle = c; g.lineWidth = q; g.beginPath(); g.moveTo(t.x, t.y); g.quadraticCurveTo(mx, my, x, y); g.stroke(); } g.lineCap = 'butt'; };
         if (k > 0 && t.tents) for (const p of t.tents) draw(t.x + (p.x - t.x) * Math.min(1, k * 1.6), t.y + (p.y - t.y) * Math.min(1, k * 1.6), t.up[0] >= 5 ? 9 : 6);
-        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + Math.sin(ts / 500 + i) * 0.25, R = t.up[0] >= 5 ? 46 : 34; draw(t.x + Math.cos(a) * R, t.y + Math.sin(a) * R, t.up[0] >= 5 ? 8 : 5.5); }
+        if (!view?.detail) for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + Math.sin(ts / 500 + i) * 0.25, R = t.up[0] >= 5 ? 46 : 34; draw(t.x + Math.cos(a) * R, t.y + Math.sin(a) * R, t.up[0] >= 5 ? 8 : 5.5); }
       }
     }
   }
