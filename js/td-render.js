@@ -964,6 +964,7 @@ const TR = (() => {
     g.restore();
   }
   function drawHero(g, h, time) {
+    if (h.pos) h = { ...h, x: h.pos.x, y: h.pos.y, ang: h.pos.ang };   // Johana při skoku a běhu
     const r = h.r, S = sup();
     if (S?.hero && S.heroDrawers?.[h.id]) {   // Super grafika (js/td-super-heroes.js)
       S.hero(g, h.id, h.x, h.y, r, h.ang || 0, performance.now(), h.level, { crit: h.critShots > 0, casting: G.time - (h.castAt ?? -9) < 0.6, icon: !!h.icon });
@@ -982,7 +983,8 @@ const TR = (() => {
     g.fillStyle = 'rgba(250,204,21,.18)'; g.beginPath(); g.arc(0, 0, r + 6 + Math.sin(time * 2.5) * 1.5, 0, TAU); g.fill();
     g.strokeStyle = '#facc15'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, r + 1, 0, TAU); g.stroke();
     const def = HDEF[h.id], ang = h.ang || 0;
-    if (h.id === 'lovec_bedrich') figure(g, r, def.col, ang, '#7f1d1d', () => bow(g, r, ang, true));
+    if (H2[h.id]) XRH.figure(g, h.id, r, h.level, ang, h);   // td-heroes-2.js
+    else if (h.id === 'lovec_bedrich') figure(g, r, def.col, ang, '#7f1d1d', () => bow(g, r, ang, true));
     else if (h.id === 'carodejka_radka') figure(g, r, def.col, ang, '#a78bfa', () => {
       g.strokeStyle = '#fde68a'; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.cos(ang) * r * 0.2, Math.sin(ang) * r * 0.2); g.lineTo(Math.cos(ang) * r * 1.0, Math.sin(ang) * r * 1.0); g.stroke();
       g.fillStyle = '#e9d5ff'; star(g, Math.cos(ang) * r * 1.05, Math.sin(ang) * r * 1.05, 5 + Math.sin(time * 8));
@@ -1276,7 +1278,7 @@ const TR = (() => {
       if (waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2)) { g.fillStyle = 'rgba(224,242,254,.35)'; rrect(g, z.x, z.y, z.width, z.height, 22); g.fill(); }
     });
     G.zones.forEach(z => drawZone(g, z, time));
-    if (typeof XR !== 'undefined') XR2.ground(g, performance.now()), XR3.ground(g, performance.now(), view), XR4.ground(g, performance.now(), view), XR5.ground(g, performance.now(), view), XR.ground(g, performance.now(), view);   // pasti, terč moždíře, tornáda (td-xtowers.js)
+    if (typeof XR !== 'undefined') XR2.ground(g, performance.now()), XR3.ground(g, performance.now(), view), XR4.ground(g, performance.now(), view), XR5.ground(g, performance.now(), view), XRH.ground(g, performance.now()), XR.ground(g, performance.now(), view);   // pasti, terč moždíře, tornáda (td-xtowers.js)
     // dosah vybrané věže (výběr může být i boss nebo překážka — ty nemají dosah)
     const pick = view.sel, sel = pick && (pick.hero || pick.st) ? pick : null;
     if (pick?.obst) { const o = pick.obst; g.strokeStyle = '#facc15'; g.lineWidth = 2.5; g.setLineDash([6, 4]); rrect(g, o.x - 4, o.y - 4, o.width + 8, o.height + 8, 18); g.stroke(); g.setLineDash([]); }
@@ -1293,7 +1295,7 @@ const TR = (() => {
     const tw = [...G.towers, ...allHeroes()].sort((a, b) => a.y - b.y);
     for (const t of tw) t.hero ? drawHero(g, t, time) : drawTower(g, t, time, t === sel);
     if (sel) { g.strokeStyle = '#facc15'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(sel.x, sel.y, sel.r + 4, 0, TAU); g.stroke(); g.setLineDash([]); }
-    if (typeof XR !== 'undefined') XR.air(g, performance.now()), XR2.air(g, performance.now()), XR3.air(g, performance.now()), XR4.air(g, performance.now()), XR5.air(g, performance.now());   // střílny inženýra, gryf
+    if (typeof XR !== 'undefined') XR.air(g, performance.now()), XR2.air(g, performance.now()), XR3.air(g, performance.now()), XR4.air(g, performance.now()), XR5.air(g, performance.now()), XRH.air(g, performance.now(), (q, e) => drawEnemy(q, e, time));   // střílny inženýra, gryf
     for (const p of G.projs) drawProj(g, p, time);
     for (const f of G.fx) drawFx(g, f, time);
     // plovoucí čísla (zlato)
@@ -1337,5 +1339,5 @@ const TR = (() => {
     const bg = sup()?.background ? sup().background(mo) : useTDS() ? TDS.background({ id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: shownObst(G.map) }) : bgCache.get(G.map.id);
     try { return !!bg?.getContext('2d').isContextLost?.(); } catch (_) { return false; }
   }
-  return { slizosav, glaive, render, mapPreview, slimeSprite, clearCaches, cachesLost, towerIcon, heroIcon, towerPreview, hasSup, supTowerIcon, gfx };
+  return { slizosav, glaive, hero: drawHero, render, mapPreview, slimeSprite, clearCaches, cachesLost, towerIcon, heroIcon, towerPreview, hasSup, supTowerIcon, gfx };
 })();

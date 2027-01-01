@@ -237,6 +237,7 @@ function killEnemy(e, overflow, type, o) {
       if (e.deepFreeze && (frozen(e) || e.deepAt === G.time) && !isBoss(kid) && freeze(kid, e.deepDur || Math.max(0.5, e.frozenUntil - G.time), null)) kid.deepFreeze = e.deepFreeze - 1;
       kid.revealed = e.revealed; kid.armored = kid.armored && !e.stripLeadKids;
       x3Kid(e, kid);
+      if (e.squeezed) { kid.fort = false; stun(kid, 1); }   // rozmačkaný obrem
       kid.lastHit = G.time; kid.goldMul = e.goldMul > 1 ? e.goldMul : 1;
       kids.push(kid);
     }
@@ -520,7 +521,7 @@ function refreshAuras() {
     t.aura = a;
   }
   if (typeof xAuras === 'function') xAuras();   // nové věže (td-xtowers.js)
-  x2Auras(); x5Auras();
+  x2Auras(); x5Auras(); h2Auras();
 }
 // Okamžité násobiče (buffy se časem mění, proto se počítají za běhu)
 function speedMul(t) {
@@ -547,6 +548,7 @@ function effDamage(t) {
   let d = t.st.damage + (t.aura?.dmg || 0) + (t.buff && t.buff.until > G.time ? t.buff.dmg || 0 : 0);
   if (t.type === 'ricni_galera') d *= G.glob?.galleyMul || 1;
   if (t.fx.bonus_damage_per_10_souls) d += Math.floor((t.souls || 0) / 10) * t.fx.bonus_damage_per_10_souls;
+  if (t.roarUntil > G.time) d += t.roarDmg;   // Bojový řev obra Matouše
   return d;
 }
 function hitOpts(t, extra) {
@@ -974,7 +976,8 @@ function recalcHero(h) {
     st.boss = L >= 14 ? 5 : 0; st.fortB = L >= 14 ? 5 : 0;
     if (L >= 3) ab.push({ key: 'radka1', name: 'Očistná runa', cd: L >= 15 ? 20 : 30 });
     if (L >= 10) ab.push({ key: 'radka2', name: 'Bouře živlů', cd: 55 });
-  } else {
+  } else if (H2[h.id]) H2[h.id].stats(L, st, ab);   // td-heroes-2.js
+  else {
     if (L >= 3) ab.push({ key: 'oskar1', name: 'Studium kronik', cd: 45 });
     if (L >= 10) ab.push({ key: 'oskar2', name: 'Královské požehnání', cd: 65 });
   }
@@ -1003,6 +1006,7 @@ function heroCritOpts(h) {
 function updateHero(dt) {
   const h = G.hero; if (!h) return;
   h.cd -= dt * speedMul(h);
+  if (H2[h.id]) { H2[h.id].tick(h, dt); return; }
   if (h.id === 'kronikar_oskar') {
     if (h.cd > 0) return;
     const e = pickTarget(h, h.st.range); if (!e) return;
@@ -1041,7 +1045,7 @@ function updateHero(dt) {
   }
 }
 const heroCharges = () => Math.min(10, Math.floor(G.cardsOk / 4));   // Radčina Nabitá hůl: náboj za každé 4 správné odpovědi
-function heroSpeedBonus(h) { return h.id === 'carodejka_radka' && h.level >= 13 ? heroCharges() * 0.02 : 0; }
+function heroSpeedBonus(h) { return H2[h.id]?.speed ? H2[h.id].speed(h) : h.id === 'carodejka_radka' && h.level >= 13 ? heroCharges() * 0.02 : 0; }
 
 /* ── Schopnosti věží a hrdinů ──────────────────────────────────── */
 function abilityCdMul(t) { return (1 - (t.aura?.cdRed || 0)) * (1 - (G.glob?.cdRed || 0)) * (t.type === 'ricni_galera' && G.towers.some(o => o.fx.buff_water_towers_cooldown_pct) ? 0.85 : 1); }
@@ -1259,6 +1263,7 @@ function cardAnswered(ok) {   // společné pro svitek i otázku po vlně; vrac�
   G.cardsOk++; G.nextCardDouble = false;
   addGold(gold);
   if (G.vs?.curse) G.vs.curse = null;
+  H2[h?.id]?.card?.(h);
   if (h?.id === 'lovec_bedrich') { h.critShots = h.level >= 7 ? 5 : 3; const a = h.abilities[0]; if (a) a.until -= 6; }
   if (h?.id === 'kronikar_oskar' && h.level >= 7) { for (const e of enemiesNear(h.x, h.y, h.st.range)) if (!isBoss(e)) e.d = Math.max(0, e.d - 40); addFx({ kind: 'ring', x: h.x, y: h.y, r: h.st.range, dur: 0.4, col: '#fde68a' }); }
   return gold;
@@ -1432,7 +1437,7 @@ function step(dt) {
     if (e.burn && e.burn.until > G.time) { e.burnAcc = (e.burnAcc || 0) + dt; if (e.burnAcc >= 0.5) { hitEnemy(e, e.burn.dps * e.burnAcc, 'energy', { src: e.burn.src }); e.burnAcc = 0; } }
     if (e.acid && e.acid.until > G.time && !e.dead) { e.acidAcc = (e.acidAcc || 0) + dt; if (e.acidAcc >= 0.5) { hitEnemy(e, e.acid.dps * e.acidAcc, 'normal', { src: e.acid.src }); e.acidAcc = 0; } }
     if (e.dead) continue;
-    if (e.held && x2Held(e)) continue;   // uvnitř slizosavu se nehýbe
+    if (e.held && (e.held.hero ? h2Held(e) : x2Held(e))) continue;   // uvnitř slizosavu nebo v obrově sevření se nehýbe
     // dorůstání: 3 s bez zásahu, pak každé 2 s o vrstvu zpět (u tužších slizáků 25 % životů)
     if (e.regrow && G.time - e.lastHit > 3 && G.time - (e.regAt || 0) >= 2 && !G.towers.some(h => h.fx.block_regrow_in_radius && DM.hypot(h.x - e.x, h.y - e.y) <= h.st.range)) {
       if (e.hist.length) regrowLayer(e);

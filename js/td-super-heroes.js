@@ -187,6 +187,8 @@
     r = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
+  // pomůcky pro další hrdiny (js/td-super-heroes-2.js)
+  TDS.heroKit = { OUT, PI, TAU, SKIN, shade, circlePath, ellipsePath, polyPath, paint, fillA, strokeA, strokeOutlined, gloss, glow, starPath, gem, softShadow, tierOf, arm, cape, torso, roundRect };
   TDS.heroDrawers.lovec_bedrich = bedrich;
   TDS.heroDrawers.carodejka_radka = radka;
   TDS.heroDrawers.kronikar_oskar = oskar;
