@@ -114,7 +114,7 @@ startWave = function () {   // víc hráčů = víc slizáků (enemy_count_multi
   _co.startWave();
   if (!G.coop || G.wave === before) return;
   const mul = coopSplit().enemy_count_multiplier, base = G.schedule.slice(), extra = Math.round(base.length * (mul - 1));
-  for (let i = 0; i < extra; i++) { const s = base[Math.floor(i * base.length / Math.max(1, extra))]; G.schedule.push({ ...s, at: s.at + 0.18, path: (s.path + 1) % G.paths.length }); }
+  for (let i = 0; i < extra; i++) { const s = base[Math.floor(i * base.length / Math.max(1, extra))]; G.schedule.push({ ...s, at: s.at + 0.18, path: G.map.path_mode === 'alternate' ? s.path : (s.path + 1) % G.paths.length }); }
   G.schedule.sort((a, b) => a.at - b.at || a.path - b.path);
   G.waveLen = Math.max(8, (G.schedule[G.schedule.length - 1]?.at || 0) + 6);
 };

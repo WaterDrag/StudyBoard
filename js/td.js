@@ -109,6 +109,7 @@ auth.onAuthStateChanged(async user => {
 });
 
 /* ── Úvodní obrazovka ──────────────────────────────────────────── */
+const MAP_DIFF = { easy: '🟢 Snadná', medium: '🟡 Střední', hard: '🟠 Těžká', extreme: '🔴 Extrémní' };
 function bestOf(map, diff) { try { return (JSON.parse(localStorage.getItem(BEST_KEY) || '{}'))[map + ':' + diff] || 0; } catch (_) { return 0; } }
 function renderSetup() {
   const joining = !!(GID && LOBBY), vs = joining || pref.mode === 'vs' || pref.mode === 'coop', coop = joining ? !!LOBBY.coop : pref.mode === 'coop';
@@ -123,7 +124,7 @@ function renderSetup() {
   if (!$('tdStart').dataset.busy) $('tdStart').textContent = joining ? 'Připojit se' : coop ? 'Založit hru' : vs ? 'Založit bitvu' : 'Hrát';
   const maps = $('tdMaps');
   maps.innerHTML = TD.maps.map(m => `<button type="button" class="td-opt td-map${pref.map === m.id ? ' on' : ''}" data-map="${m.id}">
-      <span class="td-map-img" data-prev="${m.id}"></span><b>${esc(m.name)}</b><small>${m.difficulty === 'easy' ? 'Snadná · jedna cesta' : 'Střední · dvě cesty'}</small></button>`).join('');
+      <span class="td-map-img" data-prev="${m.id}"></span><b>${esc(m.name)}</b><small>${MAP_DIFF[m.difficulty] || ''} · ${esc(m.hint || (m.paths.length > 1 ? 'dvě cesty' : 'jedna cesta'))}</small></button>`).join('');
   maps.querySelectorAll('[data-prev]').forEach(el => {
     const c = TR.mapPreview(TD.maps.find(m => m.id === el.dataset.prev), 260, 180); c.className = 'td-prev'; el.appendChild(c);
   });
@@ -539,7 +540,7 @@ function nextWavePanel() {
     const traits = [...mods.map(x => BADGE[x]?.[0]).filter(Boolean), def.armored || def.traits.includes('armored') ? '🪖' : '', def.traits.includes('explosion_immune') ? '💥🚫' : '', def.traits.includes('freeze_immune') ? '❄️🚫' : '', def.traits.includes('magic_immune') ? '🔮🚫' : '', ...def.traits.map(x => TRAIT[x] || '')].join('');
     return `<span class="td-chip" title="${esc(def.name)}${mods.length ? ' · ' + mods.map(x => BADGE[x]?.[1]).join(', ') : ''}"><img src="${miniSlime(id, mods)}" alt=""><b>${cnt}×</b><small>${esc(def.name)} ${traits}</small></span>`;
   }).join('');
-  return `<div class="td-sec">${G.waveActive ? 'Právě jde' : 'Další vlna'}: ${n}</div><div class="td-chips">${chips}</div>${pen > 0 ? `<p class="td-warn">📜 Těžší kvůli otázce po vlně: ${penText(pen)}</p>` : ''}${w.def.why && n <= TD.waves.length ? `<p class="td-warn">⚠️ ${esc(w.def.why)}</p>` : ''}`;
+  return `<div class="td-sec">${G.waveActive ? 'Právě jde' : 'Další vlna'}: ${n}</div><div class="td-chips">${chips}</div>${G.map.path_mode === 'alternate' ? `<p class="td-tip">🧭 ${G.waveActive ? 'Jde' : 'Půjde'} ${esc(G.map.path_names[lanePath(0, n)])}</p>` : ''}${pen > 0 ? `<p class="td-warn">📜 Těžší kvůli otázce po vlně: ${penText(pen)}</p>` : ''}${w.def.why && n <= TD.waves.length ? `<p class="td-warn">⚠️ ${esc(w.def.why)}</p>` : ''}`;
 }
 function statRow(t) {
   const st = t.st;

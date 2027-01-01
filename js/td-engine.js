@@ -57,6 +57,8 @@ function buildPath(pts) {
   }
   return { pts, segs, len };
 }
+// Kudy jde i-tý slizák: cesty se střídají po slizácích, na mapě s path_mode 'alternate' po celých vlnách
+function lanePath(i, wave = G.wave) { const n = G.paths.length; return (G.map.path_mode === 'alternate' ? Math.max(0, wave - 1) : i) % n; }
 function posAt(path, d) {
   if (d <= 0) { const s = path.segs[0]; return { x: s.a.x + DM.cos(s.ang) * d, y: s.a.y + DM.sin(s.ang) * d, ang: s.ang }; }
   for (const s of path.segs) if (d <= s.from + s.l) { const k = (d - s.from) / s.l; return { x: s.a.x + (s.b.x - s.a.x) * k, y: s.a.y + (s.b.y - s.a.y) * k, ang: s.ang }; }
@@ -844,7 +846,7 @@ function updateTower(t, dt) {
     if ((t.souls || 0) < 1) return;
     const big = fx.spawn_zombie_moabs && t.souls >= 10;
     t.souls -= big ? 10 : 1;
-    const pi = Math.floor(simRnd() * G.paths.length);
+    const pi = lanePath(Math.floor(simRnd() * G.paths.length));
     G.allies.push({ path: pi, d: G.paths[pi].len, spd: big ? 45 : 70, dmg: big ? fx.zombie_moab_damage : fx.zombie_damage, pierce: big ? fx.zombie_moab_pierce : fx.zombie_pierce, big, src: t, hits: new Set() });
   });
   if (fx.buff_nearest_tower_interval_s || fx.buff_damage_add) every('potion', fx.buff_nearest_tower_interval_s || 4, () => alchemyBuff(t));
@@ -1168,7 +1170,7 @@ function startWave() {
   const cnt = w.cnt * (C.count || 1), gap = C.count ? Math.max(0.5, Math.min(3, cnt)) : Math.min(2, w.cnt);   // víc slizáků = hustší rozestupy, vlna se moc neprodlouží
   w.def.groups.forEach((g, gi) => {
     const k = penCount(g.id, G.pen), n = Math.max(1, Math.round(g.n * cnt * k));
-    for (let i = 0; i < n; i++) G.schedule.push({ at: g.at + i * g.every / gap / k, id: g.id, mods: g.mods, path: (i + gi) % G.paths.length, hpMul: w.hpMul * (C.hp || 1), spd: w.spd * (C.speed || 1) * (1 + WQ.speed_pct * G.pen) });
+    for (let i = 0; i < n; i++) G.schedule.push({ at: g.at + i * g.every / gap / k, id: g.id, mods: g.mods, path: lanePath(i + gi), hpMul: w.hpMul * (C.hp || 1), spd: w.spd * (C.speed || 1) * (1 + WQ.speed_pct * G.pen) });
   });
   G.schedule.sort((a, b) => a.at - b.at);
   G.waveLen = Math.max(8, (G.schedule[G.schedule.length - 1]?.at || 0) + 6);
@@ -1318,7 +1320,7 @@ function vsStartWave() {
   const rest = G.schedule.slice(G.schedIdx);
   w.def.groups.forEach((g, gi) => {
     const k = penCount(g.id, G.pen), n = Math.round(g.n * w.cnt * k);
-    for (let i = 0; i < n; i++) rest.push({ at: G.time + g.at + i * g.every / Math.min(2, w.cnt) / k, id: g.id, mods: g.mods, path: (i + gi) % G.paths.length, hpMul, spd: w.spd * (1 + WQ.speed_pct * G.pen) });
+    for (let i = 0; i < n; i++) rest.push({ at: G.time + g.at + i * g.every / Math.min(2, w.cnt) / k, id: g.id, mods: g.mods, path: lanePath(i + gi), hpMul, spd: w.spd * (1 + WQ.speed_pct * G.pen) });
   });
   rest.sort((a, b) => a.at - b.at);
   G.schedule = rest; G.schedIdx = 0;
@@ -1339,8 +1341,8 @@ function vsIncoming(sendId, count, mods, bountyPct = VS.defense_bounty_cashback_
   const sd = VS.sends.find(x => x.id === sendId); if (!sd) return;
   const bounty = sd.cost_gold * bountyPct / Math.max(1, count + (sd.escort?.count || 0));
   const at = Math.max(G.time, G.vs.inAt || 0);
-  for (let i = 0; i < count; i++) G.schedule.push({ at: at + i * sd.spacing_s, id: sd.enemy_id, mods, path: (G.vs.inPath++) % G.paths.length, hpMul: 1, spd: 1, bounty });
-  if (sd.escort) for (let i = 0; i < sd.escort.count; i++) G.schedule.push({ at: at + 0.6 + i * 0.35, id: sd.escort.enemy_id, mods: [], path: (G.vs.inPath++) % G.paths.length, hpMul: 1, spd: 1, bounty });
+  for (let i = 0; i < count; i++) G.schedule.push({ at: at + i * sd.spacing_s, id: sd.enemy_id, mods, path: lanePath(G.vs.inPath++), hpMul: 1, spd: 1, bounty });
+  if (sd.escort) for (let i = 0; i < sd.escort.count; i++) G.schedule.push({ at: at + 0.6 + i * 0.35, id: sd.escort.enemy_id, mods: [], path: lanePath(G.vs.inPath++), hpMul: 1, spd: 1, bounty });
   G.vs.inAt = at + count * sd.spacing_s;
   const rest = G.schedule.slice(G.schedIdx).sort((a, b) => a.at - b.at);
   G.schedule = rest; G.schedIdx = 0;

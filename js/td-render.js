@@ -44,10 +44,11 @@ const TR = (() => {
   }
 
   /* ── Pozadí mapy ───────────────────────────────────────────── */
+  const shownObst = map => (map.obstacles || []).filter(o => !o.hidden);   // skryté jen brání stavění (pod hradem)
   function background(map, paths) {
     const S = sup();
-    if (S?.background) return S.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: map.obstacles || [] });
-    if (useTDS()) return TDS.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: map.obstacles || [] });
+    if (S?.background) return S.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: shownObst(map) });
+    if (useTDS()) return TDS.background({ id: map.id, paths: map.paths, track_width_px: TRACK_HALF * 2, water_zones: map.water_zones || [], obstacles: shownObst(map) });
     if (bgCache.has(map.id)) return bgCache.get(map.id);
     const c = off(TW, TH), g = c.getContext('2d'), r = rng(map.id.length * 977 + 13);
     // tráva
@@ -102,7 +103,7 @@ const TR = (() => {
       }
     });
     // překážky
-    (map.obstacles || []).forEach(o => obstacle(g, o, r));
+    shownObst(map).forEach(o => obstacle(g, o, r));
     // jeskyně na začátku, hrad na konci
     const starts = new Map(), ends = new Map();
     paths.forEach(p => { const a = p.pts[0], b = p.pts[p.pts.length - 1]; starts.set(a.x + ',' + a.y, a); ends.set(b.x + ',' + b.y, b); });
@@ -1126,6 +1127,17 @@ const TR = (() => {
     if (G.slowmo) { g.fillStyle = 'rgba(30,27,75,.18)'; g.fillRect(0, 0, TW, TH); }
   }
 
+  // Šipky po cestě, kudy půjde příští vlna (mapy se střídavými cestami)
+  function laneArrows(g, p, ts) {
+    g.save(); g.lineCap = g.lineJoin = 'round';
+    for (let d = 30 + (ts * 0.04) % 60; d < p.len - 60; d += 60) {
+      const q = posAt(p, d); g.save(); g.translate(q.x, q.y); g.rotate(q.ang);
+      g.beginPath(); g.moveTo(-5, -9); g.lineTo(5, 0); g.lineTo(-5, 9);
+      g.strokeStyle = 'rgba(60,30,0,.55)'; g.lineWidth = 8; g.stroke(); g.strokeStyle = '#fde047'; g.lineWidth = 4; g.stroke(); g.restore();
+    }
+    g.restore();
+  }
+
   /* ── Hlavní vykreslení ─────────────────────────────────────── */
   function render(g, view) {
     const time = G.time;
@@ -1143,6 +1155,7 @@ const TR = (() => {
       for (let i = 0; i < 5; i++) { const yy = z.y + 20 + i * (z.height - 40) / 4, xx = z.x + 20 + ((time * 14 + i * 37) % (z.width - 50)); g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + 8, yy - 3, xx + 16, yy); g.stroke(); }
       if (waterFrozenAt(z.x + z.width / 2, z.y + z.height / 2)) { g.fillStyle = 'rgba(224,242,254,.35)'; rrect(g, z.x, z.y, z.width, z.height, 22); g.fill(); }
     });
+    if (G.map.path_mode === 'alternate' && !G.waveActive && !G.over) laneArrows(g, G.paths[lanePath(0, G.wave + 1)], performance.now());
     G.zones.forEach(z => drawZone(g, z, time));
     if (typeof XR !== 'undefined') XR2.ground(g, performance.now()), XR3.ground(g, performance.now(), view), XR.ground(g, performance.now(), view);   // pasti, terč moždíře, tornáda (td-xtowers.js)
     // dosah vybrané věže (výběr může být i boss nebo překážka — ty nemají dosah)
@@ -1200,8 +1213,8 @@ const TR = (() => {
     if (window.TDS) { TDS.clearCacheA?.(); TDS.clearCacheD?.(); TDS.cache = {}; TDS._iconCache = {}; }
   }
   function cachesLost() {
-    const mo = { id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: G.map.obstacles || [] };
-    const bg = sup()?.background ? sup().background(mo) : useTDS() ? TDS.background({ id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: G.map.obstacles || [] }) : bgCache.get(G.map.id);
+    const mo = { id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: shownObst(G.map) };
+    const bg = sup()?.background ? sup().background(mo) : useTDS() ? TDS.background({ id: G.map.id, paths: G.map.paths, track_width_px: TRACK_HALF * 2, water_zones: G.map.water_zones || [], obstacles: shownObst(G.map) }) : bgCache.get(G.map.id);
     try { return !!bg?.getContext('2d').isContextLost?.(); } catch (_) { return false; }
   }
   return { slizosav, glaive, render, mapPreview, slimeSprite, clearCaches, cachesLost, towerIcon, heroIcon, towerPreview, hasSup, supTowerIcon, gfx };
