@@ -158,12 +158,13 @@ async function startGame() {
   else try { const all = await mcLoadCards(ds); POOL = all.filter(c => mcOptions(c, all)); POOL.all = all; } catch (_) { POOL = []; }
   if (!POOL.length) { btn.disabled = false; delete btn.dataset.busy; btn.textContent = label; toast('Z vybraných balíčků nejde sestavit otázky s možnostmi — přidej balíček s víc kartičkami.'); return; }
   if (POOL.length < 8) toast(`Ve vybraných balíčcích ${POOL.length === 1 ? 'je' : 'jsou'} jen ${POOL.length} ${czN(POOL.length, 'otázka', 'otázky', 'otázek')}, budou se často opakovat.`);
-  CARDQ = shuffle(POOL);
+  CARDQ = [];
   if (GID || pref.mode === 'vs' || pref.mode === 'coop') {
     try { if (GID) await vsJoin(); else await vsCreate(); } catch (e) { toast('Nepovedlo se: ' + e.message); }
     btn.disabled = false; delete btn.dataset.busy; btn.textContent = label;
     return;
   }
+  await Promise.race([tdlStart(), new Promise(r => setTimeout(r, 4000))]);   // krabičky z učení; na pomalé síti se nečeká
   btn.disabled = false; delete btn.dataset.busy; btn.textContent = label;
   newGame(pref.map, pref.hero, pref.diff, null, curCfg());
   G.onLose = () => setTimeout(() => endGame(false), 900);
@@ -194,6 +195,7 @@ function saveBest() {
 }
 function endGame(won) {
   running = false; saveBest();
+  tdlFlush(); tdlSummary();
   recordPlayPoints(G.stats.wavesDone * 4 + G.cardsOk * 3 + (NET && won ? 30 : 0));
   if (NET) {
     $('tdGame').hidden = true; $('tdEnd').hidden = false; closeCard(true);
@@ -681,10 +683,12 @@ function act(a, d) {
 
 /* ── Svitky (kartičky) ─────────────────────────────────────────── */
 function nextCard() {
-  if (!CARDQ.length) CARDQ = shuffle(POOL);
-  const c = CARDQ.shift();
+  const c = CARDQ.shift() || tdlPick(POOL);   // CARDQ = jen vrácený svitek, jinak vybírá td-learn.js podle toho, co hráč neumí
+  tdlShown(c);
   const o = mcOptions(c, POOL.all || POOL);
-  return o ? { card: c, ...o } : nextCard();
+  if (o) return { card: c, ...o };
+  if (POOL.length > 1) { const all = POOL.all; POOL = POOL.filter(x => x !== c); POOL.all = all; }   // nejde z ní sestavit otázka
+  return nextCard();
 }
 // Kartičky do čekárny versus: hostitel je uloží do hry, ostatní hrají ze stejných balíčků (dokument má limit 1 MB)
 function packCards(pool) {
@@ -736,6 +740,7 @@ function answerCard(i) {
   const ok = i === c.correct, btns = $('tdCardOpts').children;
   btns[c.correct].classList.add('ok'); if (!ok) btns[i]?.classList.add('bad');
   [...btns].forEach(b => b.disabled = true);
+  tdlAnswer(c.card, i < 0 ? null : ok, c.opts[i], c.opts[c.correct]);
   const gain = cardGain(c);
   // co-op: odměnu i trest provede snímek u všech stejně, tady se jen ukáže výsledek
   if (c.wave) { quizSent = c.wave; if (COOP) coopSend({ k: 'wq', ok, w: c.wave }); else answerWaveQuiz('me', ok); }

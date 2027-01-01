@@ -6656,6 +6656,17 @@ body.pres-open { overflow: hidden; }
 .td-end-stats span { font-size: 1.3rem; }
 .td-end-stats b { font-size: 1.1rem; }
 .td-end-stats small { color: var(--text-muted); font-size: 0.74rem; }
+.td-miss-box { width: 100%; text-align: left; }
+.td-miss-box[hidden] { display: none; }
+.td-miss-box h2 { font-size: 1.05rem; margin: 6px 0 8px; }
+.td-miss-list { display: flex; flex-direction: column; gap: 8px; }
+.td-miss { padding: 10px 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border); overflow-wrap: anywhere; }
+.td-miss-q { margin-bottom: 6px; }
+.td-miss-q .mc-q-text { font-size: 0.95rem; font-weight: 600; text-align: left; }
+.td-miss-q img { max-height: 120px; }
+.td-miss-a { font-size: 0.88rem; margin-top: 3px; }
+.td-miss-a b { color: var(--text-muted); font-weight: 600; }
+.td-miss small { display: block; margin-top: 5px; color: var(--text-muted); }
 @media (max-width: 960px) {
   .td-body { grid-template-columns: 1fr; }
   .td-side { max-height: none; }

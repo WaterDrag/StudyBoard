@@ -129,7 +129,8 @@ function startVersus(d) {
     r.child('out').on('child_added', s => onVsEvent(u, s.val()));
   });
   // svitky: všichni ze stejných balíčků (kartičky hostitele), každý v náhodném pořadí; starší hry bez nich → každý ze svých
-  if (d.cards?.length) { POOL = unpackCards(d.cards); POOL.all = POOL; CARDQ = shuffle(POOL); }
+  if (d.cards?.length) { POOL = unpackCards(d.cards); POOL.all = POOL; }
+  CARDQ = []; tdlStart();
   newGame(d.map, me.hero, 'medium', { lives: teams ? VS_2V2.shared_team_lives : VS.starting_lives });
   G.askWave = true;
   NET.start = NET.lastSet = G.lives;

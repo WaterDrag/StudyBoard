@@ -187,7 +187,8 @@ function coopQueueRq(a, u) {
 function startCoop(d) {
   const order = [d.hostUid, ...d.playerIds.filter(u => u !== d.hostUid)], n = order.length;
   const sc = CO.scaling_by_player_count[`${Math.min(4, Math.max(2, n))}_players`];
-  if (d.cards?.length) { POOL = unpackCards(d.cards); POOL.all = POOL; CARDQ = shuffle(POOL); }
+  if (d.cards?.length) { POOL = unpackCards(d.cards); POOL.all = POOL; }
+  CARDQ = []; tdlStart();
   const heroOf = Object.fromEntries(order.map(u => [u, d.players[u]?.hero || TD.heroes[0].id]));
   newGame(d.map, heroOf[ME.uid], 'medium');
   G.rng = tdRng(d.seed || 1);
