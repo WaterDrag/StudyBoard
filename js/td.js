@@ -311,7 +311,7 @@ function clickWorld(p) {
   if (hit) { view.sel = hit; view.tab = 'def'; window.sfx?.('click'); renderSide(true); return; }
   const boss = G.enemies.find(e => e.def.boss && Math.hypot(e.x - p.x, e.y - p.y) <= e.def.r + 6);
   if (boss) { view.sel = { boss }; renderSide(true); return; }
-  const obst = (G.map.obstacles || []).find(o => !o.removed && o.removable && p.x > o.x && p.x < o.x + o.width && p.y > o.y && p.y < o.y + o.height);
+  const obst = (G.map.obstacles || []).find(o => (o.helper || (!o.removed && (o.removable || o.break_hits))) && p.x > o.x && p.x < o.x + o.width && p.y > o.y && p.y < o.y + o.height);
   if (obst) { view.sel = { obst }; renderSide(true); return; }
   if (view.sel) { view.sel = null; renderSide(true); }
 }
@@ -456,7 +456,7 @@ function affordSig() {
   const g = G.gold, sel = view.sel;
   if (sel && !sel.hero && !sel.boss && !sel.obst && TDEF[sel.type]) return [0, 1, 2].map(p => { const c = upgradeCost(sel, p); return c ? +(g >= c.gold) : 2; }).join('') + (g >= 250 ? 'm' : '') + Math.round(sellValue(sel));
   if (sel?.hero) return g >= 250 ? 'm' : '';
-  if (sel?.obst) return +(g >= sel.obst.remove_cost_gold);
+  if (sel?.obst) return +(g >= sel.obst.remove_cost_gold) + '|' + (sel.obst.hits || 0) + '|' + !!sel.obst.removed;
   return TD.towers.map(t => +(g >= Math.round(t.base.cost * G.costMul))).join('') + (G.hero ? '' : +(g >= heroCost(G.heroId)));
 }
 // Tlačítka v panelu reagují už na stisk (pointerdown): panel se může překreslit
@@ -544,6 +544,15 @@ function miniSlime(id, mods) {
   const url = TR.slimeSprite(fake).toDataURL();
   _miniCache.set(key, url); return url;
 }
+// Mapa se změnila (volá engine): oznámit a zrušit výběr překážky, která zmizela
+window.tdPhase = (p, lost) => { toast(`🗺️ ${p.name}: ${p.note}${lost ? ` Potopené věže: ${lost}.` : ''}`); const s = view.sel; if (s && (s.obst ? !G.map.obstacles.includes(s.obst) : !s.boss && !s.hero && !G.towers.includes(s))) view.sel = null; };
+function phaseNote(n) {
+  if (!G.map.phases) return '';
+  const cur = phaseAt(G.map, n); let k = 1; while (k <= 3 && phaseAt(G.map, n + k) === cur) k++;
+  const p = G.map.phases[phaseAt(G.map, n + k)];
+  const risk = k === 1 ? [...G.towers, ...allHeroes()].filter(t => !t.hero && inNewWater(t, phaseAt(G.map, n + 1))).length : 0;
+  return k > 3 ? '' : `<p class="td-warn">🗺️ Od vlny ${n + k} se změní mapa. ${esc(p.name)}: ${esc(p.note)}${risk ? ` <b>Červeně označené věže (${risk}) se potopí, můžeš je prodat.</b>` : ''}</p>`;
+}
 function nextWavePanel() {
   const n = G.waveActive ? G.wave : G.wave + 1;
   if (n > TD.waves.length + 50) return '';
@@ -557,7 +566,7 @@ function nextWavePanel() {
     const traits = [...mods.map(x => BADGE[x]?.[0]).filter(Boolean), def.armored || def.traits.includes('armored') ? '🪖' : '', def.traits.includes('explosion_immune') ? '💥🚫' : '', def.traits.includes('freeze_immune') ? '❄️🚫' : '', def.traits.includes('magic_immune') ? '🔮🚫' : '', ...def.traits.map(x => TRAIT[x] || '')].join('');
     return `<span class="td-chip" title="${esc(def.name)}${mods.length ? ' · ' + mods.map(x => BADGE[x]?.[1]).join(', ') : ''}"><img src="${miniSlime(id, mods)}" alt=""><b>${cnt}×</b><small>${esc(def.name)} ${traits}</small></span>`;
   }).join('');
-  return `<div class="td-sec">${G.waveActive ? 'Právě jde' : 'Další vlna'}: ${n}</div><div class="td-chips">${chips}</div>${G.map.path_mode === 'alternate' ? `<p class="td-tip">🧭 ${G.waveActive ? 'Jde' : 'Půjde'} ${esc(G.map.path_names[lanePath(0, n)])}</p>` : ''}${pen > 0 ? `<p class="td-warn">📜 Těžší kvůli otázce po vlně: ${penText(pen)}</p>` : ''}${w.def.why && n <= TD.waves.length ? `<p class="td-warn">⚠️ ${esc(w.def.why)}</p>` : ''}`;
+  return `<div class="td-sec">${G.waveActive ? 'Právě jde' : 'Další vlna'}: ${n}</div><div class="td-chips">${chips}</div>${G.map.path_mode === 'alternate' ? `<p class="td-tip">🧭 ${G.waveActive ? 'Jde' : 'Půjde'} ${esc(G.map.path_names[lanePath(0, n)])}</p>` : ''}${phaseNote(n)}${pen > 0 ? `<p class="td-warn">📜 Těžší kvůli otázce po vlně: ${penText(pen)}</p>` : ''}${w.def.why && n <= TD.waves.length ? `<p class="td-warn">⚠️ ${esc(w.def.why)}</p>` : ''}`;
 }
 function statRow(t) {
   const st = t.st;
@@ -640,8 +649,8 @@ function bossPanel(e) {
     <div class="td-stats"><span>Životy<b>${fmt(Math.max(0, e.hp))} / ${fmt(e.maxHp)}</b></span></div>`;
 }
 function obstPanel(o) {
-  return `<div class="td-sel-head"><span class="td-shop-ico" style="--hc:#78716c">🪨</span><div><b>${esc(o.name)}</b><small>Uvolní místo pro stavbu.</small></div><button type="button" class="td-x" data-act="close" aria-label="Zavřít">✕</button></div>
-    <button type="button" class="btn btn-primary btn-sm td-wide" data-act="clear" ${G.gold < o.remove_cost_gold ? 'disabled' : ''}>Odklidit za ${o.remove_cost_gold} zl</button>`;
+  return `<div class="td-sel-head"><span class="td-shop-ico" style="--hc:#78716c">🪨</span><div><b>${esc(o.name)}</b><small>${esc(o.text || (o.helper ? 'Pomocník' : 'Uvolní místo pro stavbu.'))}</small></div><button type="button" class="td-x" data-act="close" aria-label="Zavřít">✕</button></div>
+    ${o.removed ? '<p class="td-tip">✅ Už ti pomáhá.</p>' : `${o.break_hits ? `<p class="td-tip">💥 Rozbijí ho výbuchy: ${Math.min(o.hits || 0, o.break_hits)} / ${o.break_hits}</p>` : ''}${o.free_wave ? `<p class="td-tip">⏳ Uvolní se sám ve vlně ${o.free_wave}.</p>` : ''}${o.remove_cost_gold ? `<button type="button" class="btn btn-primary btn-sm td-wide" data-act="clear" ${G.gold < o.remove_cost_gold ? 'disabled' : ''}>${o.helper ? 'Uvolnit' : 'Odklidit'} za ${o.remove_cost_gold} zl</button>` : ''}`}`;
 }
 function act(a, d) {
   const sel = view.sel;
@@ -665,7 +674,7 @@ function act(a, d) {
     case 'follow': if (sel.type === 'trpaslici_sipomet') sel.aim = null; else sel.follow = !sel.follow; break;
     case 'fly': if (sel.gryf) sel.gryf.mode = d.m; break;
     case 'movehero': view.placing = 'moveHero'; view.sel = null; toast('Klikni, kam hrdinu přesunout.'); break;
-    case 'clear': { const o = sel.obst; if (spend(o.remove_cost_gold)) { o.removed = true; window.sfx?.('tower'); view.sel = null; } break; }
+    case 'clear': { const o = sel.obst; if (!o.removed && o.remove_cost_gold && spend(o.remove_cost_gold)) { o.removed = true; window.sfx?.('tower'); view.sel = null; } break; }
   }
   renderSide(true);
 }

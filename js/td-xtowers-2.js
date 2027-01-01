@@ -418,7 +418,7 @@ function x2Wall(p) {
   if ((p.x < 0 && p.vx < 0) || (p.x > TW && p.vx > 0)) { p.vx = -p.vx; hit = true; }
   if ((p.y < 0 && p.vy < 0) || (p.y > TH && p.vy > 0)) { p.vy = -p.vy; hit = true; }
   if (!hit) for (const o of G.map.obstacles || []) {
-    if (o.removed || !inRect(p.x, p.y, 2, o)) continue;
+    if ((o.removed && !o.helper) || !inRect(p.x, p.y, 2, o)) continue;
     const cx = o.x + o.width / 2, cy = o.y + o.height / 2, kx = (p.x - cx) / o.width, ky = (p.y - cy) / o.height;
     if (Math.abs(kx) > Math.abs(ky)) { if (kx * p.vx < 0) { p.vx = -p.vx; hit = true; } } else if (ky * p.vy < 0) { p.vy = -p.vy; hit = true; }
     break;
