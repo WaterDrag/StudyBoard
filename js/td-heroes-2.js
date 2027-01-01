@@ -14,22 +14,22 @@
         'Seká dvěma meči před sebe: 3 slizáky najednou za 1 poškození. Vidí průhledné Duchslizy.',
         'Jeden sek zasáhne 5 slizáků.',
         'Odemkne Schopnost 1: Skok s meči (skočí na slizáka kdekoli na mapě podle zvoleného zaměření a udělí okolí 20 poškození, králům 80. Meče tam zůstanou 5 s zabodnuté a dál zraňují. Cooldown 30 s).',
-        'Seky mají 2 poškození a o 2 víc do tuhých slizáků a králů.',
-        'Seká rychleji (každých 0,38 s).',
+        'Králům dávají seky o 2 poškození víc.',
+        'Seká rychleji (každých 0,41 s).',
         'Dosah se zvětší na 113 px.',
-        'Jeden sek zasáhne 7 slizáků, umí zranit i zmrzlé a omráčeným dává +1 poškození.',
-        'Seká rychleji (každých 0,31 s).',
-        'Seky mají 3 poškození a zasažení slizáci dál ztrácí sliz (3 poškození za sekundu po dobu 3 s).',
-        'Odemkne Schopnost 2: Útok mečem (proběhne každou cestu od hradu až na začátek a udělí všem 45 poškození. Cooldown 45 s).',
+        'Jeden sek zasáhne 6 slizáků, umí zranit i zmrzlé a tuhým i omráčeným dává +1 poškození.',
+        'Seká rychleji (každých 0,38 s).',
+        'Seky mají 2 poškození a zasažení slizáci dál ztrácí sliz (1 poškození za sekundu po dobu 3 s).',
+        'Odemkne Schopnost 2: Útok mečem (proběhne každou cestu od hradu až na začátek a udělí všem 25 poškození. Cooldown 45 s).',
         'Zpomaleným, omráčeným a zraněným slizákům dává +2 poškození.',
         'Skok s meči uděluje 40 poškození, králům 180.',
         'Seky projdou i železnou přilbou.',
-        'Seká mnohem rychleji (každých 0,24 s) a Útok mečem proběhne cestu dvakrát.',
+        'Seky mají 3 poškození, seká mnohem rychleji (každých 0,27 s) a Útok mečem proběhne cestu dvakrát.',
         'Dosah se zvětší na 126 px. Skok s meči uděluje 80 poškození, králům 220.',
         'Útok mečem uděluje 120 poškození.',
-        'Seky mají 5 poškození a zasáhnou 12 slizáků.',
-        'Seká každých 0,1 s.',
-        'Dorůstajícím, kamenným a průhledným slizákům dává +4 poškození.',
+        'Seky mají 4 poškození a zasáhnou 10 slizáků.',
+        'Seká každých 0,2 s.',
+        'Dorůstajícím, kamenným a průhledným slizákům dává +3 poškození.',
         'Útok mečem proběhne cestu třikrát za 220 poškození. Skok s meči uděluje 400 poškození, králům 540.',
       ]),
     },
@@ -46,9 +46,9 @@
         'Cooldown Sokolího hejna klesá na 55 s.',
         'Létá s ní druhý sokol.',
         'Výr hlídá celou mapu: všechny věže vidí průhledné Duchslizy.',
-        'Pera mají 2 poškození.',
+        'Pera dávají králům o 1 poškození víc.',
         'Odemkne Schopnost 2: Obří orel (18 s krouží nad mapou a shazuje spršky výbušných per. Cooldown 90 s).',
-        'Létá s ní třetí sokol.',
+        'Létá s ní třetí sokol a pera mají 2 poškození.',
         'Sokoli létají rychleji a pera mají průraz 6.',
         'Cooldown Obřího orla klesá na 75 s.',
         'Pera mají 3 poškození.',
@@ -57,7 +57,7 @@
         'Výbuchy orlích per jsou ještě silnější (7 poškození).',
         'Pera sokolů mají 4 poškození.',
         'Létá s ní čtvrtý sokol.',
-        'Obří orel už neodletí. Schopnost na 20 s zvedne sílu jeho per z 2 na 10 poškození.',
+        'Obří orel už neodletí. Schopnost na 20 s zvedne sílu jeho per z 10 na 30 poškození.',
       ]),
     },
     {
@@ -65,26 +65,26 @@
       base: { cost: 800, range_px: 105, damage: 3, attack_interval_s: 1.1, pierce: 10, damage_type: 'normal', can_see_camo: false, placement: 'both', radius_px: 24 },
       passive: { name: 'Nával síly', description: 'Po každé správné odpovědi je příští úder obří: zasáhne větší okolí a omráčí slizáky na 2 s (krále na 1 s).' },
       levels: lv([
-        'Praští slizáka pěstí (3 poškození) a otřes zraní až 10 dalších kolem (2 poškození). Smí stát na souši i ve vodě.',
+        'Praští slizáka pěstí (3 poškození) a otřes zraní až 10 dalších kolem (1 poškození). Smí stát na souši i ve vodě.',
         'Otřes zasáhne větší okolí.',
         'Odemkne Schopnost 1: Bojový řev (věže do 130 px dávají 8 s o 1 poškození víc. Cooldown 45 s).',
-        'Udeří rychleji (každých 0,95 s).',
+        'Udeří rychleji (každou sekundu).',
         'Každý pátý úder je plácnutí, které odhodí až 8 slizáků zpět po cestě.',
         'Údery slizáky krátce omráčí (0,25 s).',
-        'Úder má 4 poškození, otřes 3 a zasáhne 20 slizáků.',
-        'Udeří rychleji (každých 0,8 s).',
+        'Úder má 4 poškození, otřes 2 a zasáhne 20 slizáků.',
+        'Udeří rychleji (každých 0,9 s).',
         'Dosah se zvětší na 118 px a Bojový řev přidává 2 poškození.',
         'Odemkne Schopnost 2: Drtivé sevření (popadne nejsilnějšího krále slizů poblíž, 4 s ho drtí a rozmačká. Na Prastarého krále nestačí. Cooldown 30 s).',
         'Úder má 6 poškození, otřes 4.',
-        'Udeří rychleji (každých 0,65 s).',
-        'Omráčení trvá 0,5 s a na okamžik funguje i na krále.',
+        'Udeří rychleji (každých 0,75 s).',
+        'Omráčení trvá 0,4 s a na okamžik funguje i na krále.',
         'Bojový řev přidává 3 poškození na 10 s a sahá do 170 px.',
         'Otřes zasáhne 30 slizáků a plácnutí jich odhodí až 20.',
         'Dosah se zvětší na 130 px a tuhým slizákům dává +8 poškození.',
-        'Udeří rychleji (každých 0,55 s).',
+        'Udeří rychleji (každých 0,6 s).',
         'Otřes zasáhne 40 slizáků.',
         'Úder má 12 poškození, otřes 9.',
-        'Drtivé sevření popadne až 4 krále najednou a ostatní slizáky poblíž omráčí na 5 s. Cooldown Bojového řevu je 30 s.',
+        'Úder má 20 poškození, otřes 15. Drtivé sevření popadne až 4 krále najednou a ostatní slizáky poblíž omráčí na 5 s. Cooldown Bojového řevu je 30 s.',
       ], 1.425),   // jako v BTD6 potřebuje na úroveň víc zkušeností než ostatní
     },
   );
@@ -120,10 +120,10 @@ const H2 = {
     stats(L, st, ab) {
       st.camo = true;
       st.range = L >= 15 ? 126 : L >= 6 ? 113 : 100;
-      st.damage = L >= 17 ? 5 : L >= 9 ? 3 : L >= 4 ? 2 : 1;
-      st.pierce = L >= 17 ? 12 : L >= 7 ? 7 : L >= 2 ? 5 : 3;
-      st.interval = L >= 18 ? 0.1 : L >= 14 ? 0.24 : L >= 8 ? 0.31 : L >= 5 ? 0.38 : 0.45;
-      st.boss = st.heavy = L >= 4 ? 2 : 0;
+      st.damage = L >= 17 ? 4 : L >= 14 ? 3 : L >= 9 ? 2 : 1;
+      st.pierce = L >= 17 ? 10 : L >= 7 ? 6 : L >= 2 ? 5 : 3;
+      st.interval = L >= 18 ? 0.2 : L >= 14 ? 0.27 : L >= 8 ? 0.38 : L >= 5 ? 0.41 : 0.45;
+      st.boss = L >= 4 ? 2 : 0; st.heavy = L >= 7 ? 1 : 0;
       if (L >= 13) st.type = 'normal';
       if (L >= 3) ab.push({ key: 'johana1', name: 'Skok s meči', cd: 30 });
       if (L >= 10) ab.push({ key: 'johana2', name: 'Útok mečem', cd: 45 });
@@ -134,7 +134,7 @@ const H2 = {
       if (h.swords) {   // zabodnuté meče po skoku
         const s = h.swords;
         if (G.time > s.until) h.swords = null;
-        else { s.acc += dt; if (s.acc >= 0.25) { s.acc = 0; for (const e of enemiesNear(s.x, s.y, 46)) if (!e.flying) hitEnemy(e, s.dmg, 'normal', h2Opts(h, { aoe: true })); } }
+        else { s.acc += dt; if (s.acc >= 0.4) { s.acc = 0; for (const e of enemiesNear(s.x, s.y, 46)) if (!e.flying) hitEnemy(e, s.dmg, 'normal', h2Opts(h, { aoe: true })); } }
       }
       if (h.leap) { this.leap(h); return; }
       if (h.charge) { this.charge(h, dt); return; }
@@ -153,9 +153,9 @@ const H2 = {
       const L = h.level;
       if (L >= 7 && (stunned(e) || frozen(e))) dmg += 1;
       if (L >= 11 && h2Hurt(e)) dmg += 2;
-      if (L >= 19 && (e.regrow || e.fort || e.camo)) dmg += 4;
+      if (L >= 19 && (e.regrow || e.fort || e.camo)) dmg += 3;
       const ok = hitEnemy(e, dmg, h.st.type, h2Opts(h, { shatter: L >= 7 }));
-      if (ok && L >= 9 && !e.dead && !(e.acid && e.acid.until > G.time && e.acid.dps > 3)) e.acid = { dps: 3, until: G.time + 3, src: h };
+      if (ok && L >= 9 && !e.dead && !(e.acid && e.acid.until > G.time && e.acid.dps > 1)) e.acid = { dps: 1, until: G.time + 3, src: h };
     },
     leap(h) {
       const l = h.leap, t = G.time - l.t0, go = (ax, ay, bx, by, k) => { h.pos = { x: ax + (bx - ax) * k, y: ay + (by - ay) * k - DM.sin(Math.PI * k) * 46, ang: h.ang }; };
@@ -171,7 +171,7 @@ const H2 = {
     },
     charge(h, dt) {   // od hradu na začátek, postupně každou cestou
       const c = h.charge, P = G.paths[c.lane], from = c.d; c.d -= H2_RUN * dt;
-      const L = h.level, dmg = L >= 20 ? 220 : L >= 16 ? 120 : 45;
+      const L = h.level, dmg = L >= 20 ? 220 : L >= 16 ? 120 : 25;
       for (const e of [...G.enemies]) {
         if (e.dead || e.held || e.path !== c.lane || e.d <= 0 || e.d > from + 14 || e.d < c.d - 14 || c.hits.has(e)) continue;
         c.hits.add(e); hitEnemy(e, dmg, 'normal', h2Opts(h, { aoe: true }));
@@ -189,9 +189,9 @@ const H2 = {
   sokolnice_bela: {
     stats(L, st, ab) {
       st.range = L >= 16 ? 260 : 180; st.camo = L >= 5;
-      st.damage = L >= 18 ? 4 : L >= 14 ? 3 : L >= 9 ? 2 : 1;
+      st.damage = L >= 18 ? 4 : L >= 14 ? 3 : L >= 11 ? 2 : 1; st.boss = L >= 9 ? 1 : 0;
       st.pierce = L >= 16 ? 9 : L >= 12 ? 6 : L >= 4 ? 3 : 2;
-      st.interval = L >= 5 ? 0.55 : 0.7;
+      st.interval = L >= 5 ? 0.62 : 0.75;
       st.birds = L >= 19 ? 4 : L >= 11 ? 3 : L >= 7 ? 2 : 1;
       if (L >= 3) ab.push({ key: 'bela1', name: 'Sokolí hejno', cd: L >= 16 ? 50 : L >= 6 ? 55 : 70 });
       if (L >= 10) ab.push({ key: 'bela2', name: 'Obří orel', cd: L >= 13 ? 75 : 90 });
@@ -211,8 +211,8 @@ const H2 = {
         if (i === 0) h.ang = DM.atan2(b.y - h.y, b.x - h.x);
         b.cd -= dt * speedMul(h);
         if (e && b.cd <= 0 && d < 190) {
-          b.cd = h.st.interval * (i < h.st.birds ? 1 : 1.6);   // hejno jen vypomáhá, střílí pomaleji
-          shoot({ x: b.x, y: b.y, ang: DM.atan2(e.y - b.y, e.x - b.x), spd: 620, dist: 240, dmg: h.st.damage, type: 'sharp', pierce: h.st.pierce, src: h, kind: 'gryfDart', r: 7 });
+          b.cd = h.st.interval * (i < h.st.birds ? 1 : 4);   // hejno jen vypomáhá, střílí pomaleji
+          shoot({ x: b.x, y: b.y, ang: DM.atan2(e.y - b.y, e.x - b.x), spd: 620, dist: 240, dmg: h.st.damage, type: 'sharp', pierce: h.st.pierce, src: h, hit: { boss: h.st.boss }, kind: 'gryfDart', r: 7 });
         }
       });
       const on = h.eagleUntil > G.time, L = h.level;
@@ -221,9 +221,9 @@ const H2 = {
       const e = pickTarget({ x: E.x, y: E.y, st: { camo: true }, target: 'strong' }, 9999), d = h2Fly(h, E, e, 5, dt, 150);
       E.cd -= dt * speedMul(h);
       if (!e || E.cd > 0 || d > 210) return;
-      E.cd = 0.75;
-      const a0 = DM.atan2(e.y - E.y, e.x - E.x), dmg = on ? (L >= 20 ? 10 : L >= 17 ? 7 : L >= 15 ? 4 : 2) : 2;
-      for (let i = 0; i < 6; i++) shoot({ x: E.x, y: E.y, ang: a0 + (i - 2.5) * 0.15, spd: 440, dist: 260, lob: true, r: 8, kind: 'gryfDart', src: h,
+      E.cd = 0.9;
+      const a0 = DM.atan2(e.y - E.y, e.x - E.x), dmg = on ? (L >= 20 ? 30 : L >= 17 ? 7 : L >= 15 ? 4 : 2) : 10;
+      for (let i = 0; i < 4; i++) shoot({ x: E.x, y: E.y, ang: a0 + (i - 1.5) * 0.2, spd: 440, dist: 260, lob: true, r: 8, kind: 'gryfDart', src: h,
         onBurst: p => explode(p.x, p.y, 30, dmg, 'explosion', L >= 15 ? 30 : 25, h, { kind: 'boomSmall' }) });
     },
   },
@@ -232,12 +232,12 @@ const H2 = {
   obr_matous: {
     stats(L, st, ab) {
       st.range = L >= 16 ? 130 : L >= 9 ? 118 : 105;
-      st.damage = L >= 19 ? 12 : L >= 11 ? 6 : L >= 7 ? 4 : 3;
-      st.splash = L >= 19 ? 9 : L >= 11 ? 4 : L >= 7 ? 3 : 2;
+      st.damage = L >= 20 ? 20 : L >= 19 ? 12 : L >= 11 ? 6 : L >= 7 ? 4 : 3;
+      st.splash = L >= 20 ? 15 : L >= 19 ? 9 : L >= 11 ? 4 : L >= 7 ? 2 : 1;
       st.pierce = L >= 18 ? 40 : L >= 15 ? 30 : L >= 7 ? 20 : 10;
-      st.interval = L >= 17 ? 0.55 : L >= 12 ? 0.65 : L >= 8 ? 0.8 : L >= 4 ? 0.95 : 1.1;
+      st.interval = L >= 17 ? 0.6 : L >= 12 ? 0.75 : L >= 8 ? 0.9 : L >= 4 ? 1 : 1.1;
       st.area = L >= 2 ? 58 : 46; st.heavy = L >= 16 ? 8 : 2;
-      st.stun = L >= 13 ? 0.5 : L >= 6 ? 0.25 : 0;
+      st.stun = L >= 13 ? 0.4 : L >= 6 ? 0.25 : 0;
       if (L >= 3) ab.push({ key: 'matous1', name: 'Bojový řev', cd: L >= 20 ? 30 : 45 });
       if (L >= 10) ab.push({ key: 'matous2', name: 'Drtivé sevření', cd: 30 });
     },
