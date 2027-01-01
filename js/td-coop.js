@@ -114,7 +114,7 @@ startWave = function () {   // víc hráčů = víc slizáků (enemy_count_multi
   _co.startWave();
   if (!G.coop || G.wave === before) return;
   const mul = coopSplit().enemy_count_multiplier, base = G.schedule.slice(), extra = Math.round(base.length * (mul - 1));
-  for (let i = 0; i < extra; i++) { const s = base[Math.floor(i * base.length / Math.max(1, extra))]; G.schedule.push({ ...s, at: s.at + 0.18, path: G.map.path_mode === 'alternate' ? s.path : (s.path + 1) % G.paths.length }); }
+  for (let i = 0; i < extra; i++) { const s = base[Math.floor(i * base.length / Math.max(1, extra))]; G.schedule.push({ ...s, at: s.at + 0.18, path: nextLane(s.path) }); }
   G.schedule.sort((a, b) => a.at - b.at || a.path - b.path);
   G.waveLen = Math.max(8, (G.schedule[G.schedule.length - 1]?.at || 0) + 6);
 };
@@ -297,13 +297,13 @@ function coopSend(a) {
   C.relay?.send({ t: 'rq', a });
   C.root.child(`players/${ME.uid}/rq/${a.id}`).set(a).catch(e => toast('Nepovedlo se poslat: ' + e.message));
 }
-const coopRef = s => !s ? null : s.boss ? { k: 'b', id: s.boss.id } : s.obst ? { k: 'o', i: (G.map.obstacles || []).indexOf(s.obst) } : s.hero ? { k: 'h' } : { k: 't', id: s.id };
+const coopRef = s => !s ? null : s.boss ? { k: 'b', id: s.boss.id } : s.obst ? { k: 'o', i: G.map.allObst.indexOf(s.obst) } : s.hero ? { k: 'h' } : { k: 't', id: s.id };
 function coopResolve(r, u) {
   if (!r) return null;
   if (r.k === 't') return G.towers.find(t => t.id === r.id) || null;
   if (r.k === 'h') return G.coop.p[u]?.hero || null;
   if (r.k === 'b') { const boss = G.enemies.find(e => e.id === r.id && !e.dead); return boss ? { boss } : null; }
-  if (r.k === 'o') { const obst = (G.map.obstacles || [])[r.i]; return obst ? { obst } : null; }
+  if (r.k === 'o') { const obst = G.map.allObst[r.i]; return obst && G.map.obstacles.includes(obst) ? { obst } : null; }
   return null;
 }
 const coopName = u => COOP?.d.players[u]?.name || 'Hráč';
@@ -376,7 +376,7 @@ function coopAct(a, d, sel, u, say) {
     case 'follow': if (tw) tw.follow = !tw.follow; break;
     case 'fly': if (tw?.gryf) tw.gryf.mode = d.m; break;
     case 'aim': if (tw) { tw.aim = { x: d.x, y: d.y }; tw.follow = false; } break;
-    case 'clear': if (sel?.obst && !sel.obst.removed) { if (spend(sel.obst.remove_cost_gold)) { sel.obst.removed = true; if (u === ME.uid) view.sel = null; } else say('Málo zlaťáků', true); } break;
+    case 'clear': if (sel?.obst?.remove_cost_gold && !sel.obst.removed) { if (spend(sel.obst.remove_cost_gold)) { sel.obst.removed = true; if (u === ME.uid) view.sel = null; } else say('Málo zlaťáků', true); } break;
   }
 }
 

@@ -58,7 +58,69 @@ function buildPath(pts) {
   return { pts, segs, len };
 }
 // Kudy jde i-tý slizák: cesty se střídají po slizácích, na mapě s path_mode 'alternate' po celých vlnách
-function lanePath(i, wave = G.wave) { const n = G.paths.length; return (G.map.path_mode === 'alternate' ? Math.max(0, wave - 1) : i) % n; }
+function lanePath(i, wave = G.wave) {
+  const k = G.map.path_mode === 'alternate' ? Math.max(0, wave - 1) : i, open = G.map.phases?.[phaseAt(G.map, wave)].open_paths;
+  return open ? open[k % open.length] : k % G.paths.length;
+}
+// Vedlejší otevřená cesta (slizáci navíc v co-opu); při střídání cest zůstává stejná
+function nextLane(p) { const open = G.map.phases?.[G.map.phase].open_paths || G.paths.map((_, i) => i); return G.map.path_mode === 'alternate' ? p : open[(open.indexOf(p) + 1) % open.length]; }
+/* Fáze mapy (map.phases): mapa se po vlnách mění. Voda a překážky s `in` platí jen v uvedených fázích, voda s `frozen_in` je v nich zamrzlá.
+   Počítá se jen z čísla vlny, takže v co-opu i ve versus nastane všem stejně.
+   Pozemní věž na místě, které se změnilo ve vodu, se bez náhrady potopí; hrdina doplave na nejbližší volné místo. */
+function phaseAt(map, wave) {
+  const ps = map.phases; if (!ps) return 0;
+  const w = map.phase_repeat ? (Math.max(1, wave) - 1) % map.phase_repeat + 1 : wave;
+  let i = 0; while (i + 1 < ps.length && ps[i + 1].wave <= w) i++;
+  return i;
+}
+function applyPhase(map, i) {
+  map.allWater ||= map.water_zones || []; map.allObst ||= map.obstacles || [];
+  const on = z => !z.in || z.in.includes(i);
+  map.phase = i;
+  map.water_zones = map.allWater.filter(on).map(z => ({ ...z, frozen: !!z.frozen_in?.includes(i) }));
+  map.obstacles = map.allObst.filter(on);
+}
+function mapPhase(wave) {
+  const i = phaseAt(G.map, wave); if (i === G.map.phase) return;
+  applyPhase(G.map, i);
+  const lost = G.towers.filter(t => inNewWater(t));
+  if (lost.length) { G.towers = G.towers.filter(t => !lost.includes(t)); G.necros = G.towers.filter(x => x.fx.graveyard_max_souls); G.auraDirty = true; }
+  for (const t of lost) { addFx({ kind: 'sell', x: t.x, y: t.y, dur: 0.6 }); floatText(t.x, t.y - 16, 'Potopena!', '#7dd3fc'); }
+  for (const h of allHeroes()) if (inNewWater(h)) {
+    let best = null, bd = Infinity;
+    for (let x = 20; x < TW; x += 10) for (let y = 20; y < TH; y += 10) { const d = (x - h.x) ** 2 + (y - h.y) ** 2; if (d < bd && !placeProblem(h.id, x, y, h)) { bd = d; best = [x, y]; } }
+    if (best) { [h.x, h.y] = best; G.auraDirty = true; }
+  }
+  window.tdPhase?.(G.map.phases[i], lost.length);
+}
+// Stojí pozemní věž ve vodě? next = ve fázi, která teprve přijde
+function inNewWater(t, next) {
+  const def = TDEF[t.type] || HDEF[t.id]; if (!def || def.base.placement === 'water') return false;
+  if (next == null) return touchesWater(t.x, t.y, t.r) && !waterFrozenAt(t.x, t.y);
+  return G.map.allWater.some(z => (!z.in || z.in.includes(next)) && !z.frozen_in?.includes(next) && inRect(t.x, t.y, t.r * 0.7, z)) && !G.towers.some(o => o.fx.freeze_on_water_allow_land_towers && DM.hypot(o.x - t.x, o.y - t.y) <= o.st.range);
+}
+const phaseSpeed = () => G.map.phases?.[G.map.phase].speed_mult || 1;
+/* Pomocník na mapě: překážka s `helper`. Dokud je zavřený, je to překážka; uvolní ho zlato (remove_cost_gold), výbuchy (break_hits) nebo vlna (free_wave). */
+function breakObst(x, y, r) {
+  for (const o of G.map.obstacles) {
+    if (o.removed || !o.break_hits || !inRect(x, y, r, o)) continue;
+    o.hits = (o.hits || 0) + 1;
+    if (o.hits >= o.break_hits) freeObst(o);
+  }
+}
+function freeObst(o) { o.removed = true; addFx({ kind: 'place', x: o.x + o.width / 2, y: o.y + o.height / 2, r: o.width / 2, dur: 0.5 }); floatText(o.x + o.width / 2, o.y, o.name + (o.helper ? ' pomáhá!' : ' je pryč'), '#facc15'); }
+function updateHelpers(dt) {
+  for (const o of G.map.obstacles) {
+    if (!o.removed && o.free_wave && G.wave >= o.free_wave) freeObst(o);
+    const h = o.helper; if (!h || !o.removed) continue;
+    o.cd = (o.cd || 0) - dt; if (o.cd > 0) continue;
+    const x = o.x + o.width / 2, y = o.y + o.height / 2;
+    const list = enemiesNear(x, y, h.range).filter(e => e.d > 0 && visibleTo(e)).sort((a, b) => progressOf(b) - progressOf(a) || a.id - b.id); if (!list.length) continue;
+    const first = list[0]; o.cd = h.every; o.hitAt = G.time; o.tx = first.x; o.ty = first.y; o.ang = DM.atan2(first.y - y, first.x - x);
+    const hit = h.area === 'okoli' ? list : enemiesNear(first.x, first.y, h.splash || 20).filter(e => visibleTo(e));
+    for (const e of hit.slice(0, h.max || 10)) { hitEnemy(e, h.damage, 'normal', { aoe: true }); if (e.dead) continue; if (h.stun_s) stun(e, h.stun_s); if (h.slow_pct) slow(e, h.slow_pct, G.time + (h.slow_s || 1)); }
+  }
+}
 function posAt(path, d) {
   if (d <= 0) { const s = path.segs[0]; return { x: s.a.x + DM.cos(s.ang) * d, y: s.a.y + DM.sin(s.ang) * d, ang: s.ang }; }
   for (const s of path.segs) if (d <= s.from + s.l) { const k = (d - s.from) / s.l; return { x: s.a.x + (s.b.x - s.a.x) * k, y: s.a.y + (s.b.y - s.a.y) * k, ang: s.ang }; }
@@ -425,8 +487,9 @@ function heroCost(id) { return Math.round(HDEF[id].base.cost * G.costMul); }
 
 function inRect(x, y, r, z, pad = 0) { return x + r > z.x - pad && x - r < z.x + z.width + pad && y + r > z.y - pad && y - r < z.y + z.height + pad; }
 function inWater(x, y, r) { return (G.map.water_zones || []).some(z => inRect(x, y, -r * 0.4, z)); }
-function touchesWater(x, y, r) { return (G.map.water_zones || []).some(z => inRect(x, y, r * 0.7, z)); }
+function touchesWater(x, y, r) { return (G.map.water_zones || []).some(z => !z.frozen && inRect(x, y, r * 0.7, z)); }
 function waterFrozenAt(x, y) {
+  if (G.map.water_zones.some(z => z.frozen && inRect(x, y, 0, z))) return true;
   return G.towers.some(t => t.fx.freeze_on_water_allow_land_towers && DM.hypot(t.x - x, t.y - y) <= t.st.range);
 }
 // Dá se tady postavit? Vrací null, nebo důvod.
@@ -437,8 +500,9 @@ function placeProblem(type, x, y, ignore) {
   const vsMax = G.vs && def.base.max_instances_in_versus;
   if (vsMax && !ignore && G.towers.filter(t => t.type === type).length >= vsMax) return `Ve versus nejvýš ${vsMax}×`;
   if (distToTrack(x, y) < TRACK_HALF + r * 0.75) return 'Na cestě';
-  for (const o of G.map.obstacles || []) if (!o.removed && inRect(x, y, r * 0.8, o)) return o.name;
+  for (const o of G.map.obstacles || []) if ((!o.removed || o.helper) && inRect(x, y, r * 0.8, o)) return o.name;
   if (water && !inWater(x, y, r)) return 'Loď jen do vody';
+  if (water && G.map.water_zones.some(z => z.frozen && inRect(x, y, 0, z))) return 'Led: loď až roztaje';
   if (!water && touchesWater(x, y, r) && !waterFrozenAt(x, y)) return 'Do vody jen loď';
   for (const o of [...G.towers, ...allHeroes()]) if (o !== ignore && DM.hypot(o.x - x, o.y - y) < (o.r + r) * 0.92) return 'Moc blízko jiné věži';
   return null;
@@ -563,6 +627,7 @@ function shoot(p) {
 }
 function explode(x, y, r, dmg, type, pierce, src, o = {}) {
   addFx({ kind: o.kind || 'boom', x, y, r, dur: 0.35, col: o.col });
+  if (src) breakObst(x, y, r);
   let n = 0;
   const list = enemiesNear(x, y, r).sort((a, b) => progressOf(b) - progressOf(a));
   for (const e of list) {
@@ -1164,13 +1229,14 @@ function startWave() {
     if (bonus > 0) { addGold(bonus); floatText(TW / 2, 40, '+' + bonus + ' zl za rychlý start', '#facc15'); }
   }
   G.wave++;
+  mapPhase(G.wave);
   const w = waveDef(G.wave), C = G.cfg || {};
   takePenalty();
   G.waveActive = true; G.waveT = 0; G.schedule = []; G.schedIdx = 0;
   const cnt = w.cnt * (C.count || 1), gap = C.count ? Math.max(0.5, Math.min(3, cnt)) : Math.min(2, w.cnt);   // víc slizáků = hustší rozestupy, vlna se moc neprodlouží
   w.def.groups.forEach((g, gi) => {
     const k = penCount(g.id, G.pen), n = Math.max(1, Math.round(g.n * cnt * k));
-    for (let i = 0; i < n; i++) G.schedule.push({ at: g.at + i * g.every / gap / k, id: g.id, mods: g.mods, path: lanePath(i + gi), hpMul: w.hpMul * (C.hp || 1), spd: w.spd * (C.speed || 1) * (1 + WQ.speed_pct * G.pen) });
+    for (let i = 0; i < n; i++) G.schedule.push({ at: g.at + i * g.every / gap / k, id: g.id, mods: g.mods, path: lanePath(i + gi), hpMul: w.hpMul * (C.hp || 1), spd: w.spd * phaseSpeed() * (C.speed || 1) * (1 + WQ.speed_pct * G.pen) });
   });
   G.schedule.sort((a, b) => a.at - b.at);
   G.waveLen = Math.max(8, (G.schedule[G.schedule.length - 1]?.at || 0) + 6);
@@ -1210,6 +1276,7 @@ function endWave() {
   addGold(reward);
   waveRewards(w);
   G.pauseUntil = G.time + ECON.singleplayer.inter_wave_pause_s;
+  mapPhase(w + 1);   // mapa se mění v přestávce, ať je na přestavbu čas
   G.onWaveEnd?.(w);
   if (w === winWave() && !G.wonShown) { G.wonShown = true; G.onWin?.(); } else openWaveQuiz(w);
 }
@@ -1315,12 +1382,13 @@ function vsStartWave() {
   if (prev > 0) { payMines(1); waveRewards(prev); G.onWaveEnd?.(prev); }
   closeWaveQuiz(); takePenalty();
   G.wave++;
+  mapPhase(G.wave);
   const w = waveDef(G.wave), sd = VS.sudden_death_wave;
   const hpMul = w.hpMul * (G.wave > sd ? 1 + VS.sudden_death_enemy_stat_increase_per_wave_pct * (G.wave - sd) : 1);
   const rest = G.schedule.slice(G.schedIdx);
   w.def.groups.forEach((g, gi) => {
     const k = penCount(g.id, G.pen), n = Math.round(g.n * w.cnt * k);
-    for (let i = 0; i < n; i++) rest.push({ at: G.time + g.at + i * g.every / Math.min(2, w.cnt) / k, id: g.id, mods: g.mods, path: lanePath(i + gi), hpMul, spd: w.spd * (1 + WQ.speed_pct * G.pen) });
+    for (let i = 0; i < n; i++) rest.push({ at: G.time + g.at + i * g.every / Math.min(2, w.cnt) / k, id: g.id, mods: g.mods, path: lanePath(i + gi), hpMul, spd: w.spd * phaseSpeed() * (1 + WQ.speed_pct * G.pen) });
   });
   rest.sort((a, b) => a.at - b.at);
   G.schedule = rest; G.schedIdx = 0;
@@ -1463,6 +1531,7 @@ function step(dt) {
   updateProjs(dt);
   updateZones(dt);
   updateAllies(dt);
+  updateHelpers(dt);
   if (typeof updateExtras === 'function') updateExtras(dt);
   x2Tick(dt);
   // globální schopnosti
@@ -1499,6 +1568,7 @@ function newGame(mapId, heroId, diff = 'medium', vs = null, cfg = null) {
     askWave: false, quiz: null, pen: 0, penNext: 0,   // otázka po vlně; trest pro běžící a příští vlnu (0–1)
     stats: { pops: 0, leaks: 0, popGold: 0, wavesDone: 0, earned: 0 }, glob: {}, auraDirty: true, over: false, cfg,
   };
+  applyPhase(map, 0);
   if (cfg) G.gold = cfg.gold;
   if (vs) {
     G.gold = VS.starting_gold; G.lives = vs.lives || VS.starting_lives; G.autoNext = false;
