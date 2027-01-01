@@ -309,7 +309,7 @@ function coopResolve(r, u) {
 const coopName = u => COOP?.d.players[u]?.name || 'Hráč';
 const coopMine = t => !COOP || !t || t.hero || !t.owner || t.owner === ME.uid;
 // UI: vrací true, když akci převzal co-op (pošle se a provede až ve snímku)
-const OWN_ACTS = new Set(['target', 'mode', 'bank', 'ability', 'up', 'sell', 'follow', 'fly', 'lift', 'shift']);
+const OWN_ACTS = new Set(['target', 'mode', 'bank', 'ability', 'up', 'sell', 'follow', 'fly', 'lift', 'shift', 'merge', 'unmerge']);
 function coopIntercept(a, d, sel) {
   if (!COOP) return false;
   if (['tab', 'buy', 'tree', 'close', 'pick', 'movehero'].includes(a)) return false;   // jen rozhraní
@@ -375,6 +375,8 @@ function coopAct(a, d, sel, u, say) {
     case 'flare': if (!useFlare()) say('Málo zlaťáků', true); break;
     case 'follow': if (tw) tw.follow = !tw.follow; break;
     case 'lift': if (tw) { const why = liftTower(tw, G.towers.find(t => t.id === d.o), d.x, d.y); if (why) say(why, true); } break;
+    case 'merge': if (tw) { const why = mergeBeast(tw, G.towers.find(t => t.id === d.o)); if (why) say(why, true); } break;
+    case 'unmerge': if (tw) mergeBeast(tw, null); break;
     case 'shift': if (tw) { const why = darkShift(tw, d.x, d.y); if (why) say(why, true); } break;
     case 'fly': if (tw?.gryf) tw.gryf.mode = d.m; break;
     case 'aim': if (tw) { tw.aim = { x: d.x, y: d.y }; tw.follow = false; } break;

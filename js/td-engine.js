@@ -377,6 +377,7 @@ function maxTier(t) { return Math.max(...t.up); }
 // Pravidlo 5-2-0: jedna cesta až na 5, druhá nejvýš na 2, třetí nic.
 function canUpgradePath(t, p) {
   const n = t.up[p] + 1; if (n > 5) return { ok: false, why: 'Hotovo' };
+  const block = x5Block(t, p); if (block) return { ok: false, why: block };
   const up = t.up.slice(); up[p] = n;
   const s = up.slice().sort((a, b) => b - a);
   if (s[2] > 0) return { ok: false, why: 'Zamčeno (max 2 cesty)' };
@@ -430,14 +431,14 @@ function waterFrozenAt(x, y) {
 // Dá se tady postavit? Vrací null, nebo důvod.
 function placeProblem(type, x, y, ignore) {
   const def = TDEF[type] || HDEF[type] || { base: { radius_px: 20, placement: 'land' } };
-  const r = def.base.radius_px || 20, water = def.base.placement === 'water';
+  const r = def.base.radius_px || 20, water = def.base.placement === 'water', both = def.base.placement === 'both';
   if (x < r || y < r || x > TW - r || y > TH - r) return 'Mimo mapu';
   const vsMax = G.vs && def.base.max_instances_in_versus;
   if (vsMax && !ignore && G.towers.filter(t => t.type === type).length >= vsMax) return `Ve versus nejvýš ${vsMax}×`;
   if (distToTrack(x, y) < TRACK_HALF + r * 0.75) return 'Na cestě';
   for (const o of G.map.obstacles || []) if (!o.removed && inRect(x, y, r * 0.8, o)) return o.name;
-  if (water && !inWater(x, y, r)) return 'Loď jen do vody';
-  if (!water && touchesWater(x, y, r) && !waterFrozenAt(x, y) && !x4Deck(x, y)) return 'Do vody jen loď';
+  if (water && !inWater(x, y, r) && !x5Tide(x, y)) return 'Loď jen do vody';
+  if (!water && !both && touchesWater(x, y, r) && !waterFrozenAt(x, y) && !x4Deck(x, y)) return 'Do vody jen loď';
   for (const o of [...G.towers, ...allHeroes()]) if (o !== ignore && DM.hypot(o.x - x, o.y - y) < (o.r + r) * 0.92) return 'Moc blízko jiné věži';
   return null;
 }
@@ -517,7 +518,7 @@ function refreshAuras() {
     t.aura = a;
   }
   if (typeof xAuras === 'function') xAuras();   // nové věže (td-xtowers.js)
-  x2Auras();
+  x2Auras(); x5Auras();
 }
 // Okamžité násobiče (buffy se časem mění, proto se počítají za běhu)
 function speedMul(t) {

@@ -41,6 +41,7 @@ function liftTower(t, o, x, y) {
   if (!t || !t.fx.lift || !G.towers.includes(t)) return 'Tohle umí jen Nákladní drak';
   if (t.liftUntil > G.time) return `Drak si musí odpočinout ještě ${Math.ceil(t.liftUntil - G.time)} s`;
   if (!o || o === t || !G.towers.includes(o) || o.owner !== t.owner) return 'Vyber jinou vlastní věž';
+  if (o.type === 'krotitel_selem') return 'Krotitele šelem drak neunese';
   const why = placeProblem(o.type, x, y, o); if (why) return why;
   relocate(o, x, y); t.liftUntil = G.time + 30;
   return null;

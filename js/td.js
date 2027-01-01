@@ -248,6 +248,13 @@ function setupCanvas() {
         if (!c || c[0] > 8) { toast('Tady žádná tvoje věž není.'); return; }
         view.pick = { kind: 'drop', t, o: c[1] }; toast(`${TDEF[c[1].type].name}: teď klikni, kam ji má drak přenést.`); return;
       }
+      if (kind === 'merge') {
+        const c = G.towers.filter(q => q !== t && q.type === t.type).map(q => [Math.hypot(q.x - p.x, q.y - p.y) - q.r, q]).sort((a, b) => a[0] - b[0])[0];
+        if (!c || c[0] > 8) toast('Klikni na jiného krotitele šelem.');
+        else if (COOP) coopIntercept('merge', { o: c[1].id }, t);
+        else { const why = mergeBeast(t, c[1]); if (why) { toast(why); window.sfx?.('bad'); } else window.sfx?.('tower'); }
+        view.sel = t; renderSide(true); return;
+      }
       if (kind === 'drop' || kind === 'shift') {
         if (COOP) coopIntercept(kind === 'drop' ? 'lift' : 'shift', { x: p.x, y: p.y, o: o?.id }, t);
         else { const why = kind === 'drop' ? liftTower(t, o, p.x, p.y) : darkShift(t, p.x, p.y); if (why) { toast(why); window.sfx?.('bad'); } else window.sfx?.('place'); }
@@ -579,6 +586,10 @@ function towerPanel(t) {
     h += `<div class="td-km-acts">${t.fx.pursuit ? `<button type="button" class="btn ${chase ? 'btn-primary' : 'btn-secondary'} btn-sm" data-act="follow">${chase ? '🖱️ Přestat pronásledovat' : '👁️ Pronásledovat slizáky'}</button>` : ''}${chase ? '' : `<button type="button" class="btn btn-primary btn-sm" data-act="pick" data-k="aim">🎯 ${t.aim ? 'Změnit místo' : 'Zamknout na místo'}</button>${t.aim && !COOP ? '<button type="button" class="btn btn-secondary btn-sm" data-act="unaim">🖱️ Létat za kurzorem</button>' : ''}`}</div>`;
     if (t.fx.lift) { const w = Math.ceil((t.liftUntil || 0) - G.time); h += `<button type="button" class="btn btn-secondary btn-sm td-wide" data-act="pick" data-k="lift" ${w > 0 ? 'disabled' : ''}>🏗️ Přenést věž${w > 0 ? ` (${w} s)` : ''}</button>`; }
   }
+  if (t.type === 'krotitel_selem' && Math.max(...t.up)) {
+    const lead = beastLead(t), M = beastPower(t);
+    h += lead ? '<button type="button" class="btn btn-secondary btn-sm td-wide" data-act="unmerge">✂️ Rozpojit šelmy</button><p class="td-tip">Šelma posiluje druhého krotitele.</p>' : `<button type="button" class="btn btn-secondary btn-sm td-wide" data-act="pick" data-k="merge">🤝 Spojit šelmu s jinou</button>${M > 1 ? `<p class="td-tip">Spojená šelma má ${M.toFixed(1).replace('.', ',')}× větší sílu.</p>` : ''}`;
+  }
   if (t.fx.shift_range) { const w = Math.ceil((t.shiftUntil || 0) - G.time); h += `<button type="button" class="btn btn-secondary btn-sm td-wide" data-act="pick" data-k="shift" ${w > 0 ? 'disabled' : ''}>🌑 Temný skok${w > 0 ? ` (${w} s)` : ''}</button>`; }
   if (t.sacr) h += `<div class="td-bank">🌞 Obětováno za <b>${fmt(t.sacr)} zl</b>: poškození +${Math.round((sunPower(t) - 1) * 100)} %</div>`;
   if (t.type === 'gryfi_jezdec') {
@@ -647,8 +658,9 @@ function act(a, d) {
     case 'up': { const why = buyUpgrade(sel, +d.p); if (why) { toast(why); window.sfx?.('bad'); } break; }
     case 'sell': sellTower(sel); view.sel = null; break;
     case 'flare': if (useFlare()) { window.sfx?.('hint'); toast('🔦 Světlice: 15 s vidí všechny věže průhledné slizáky.'); } break;
-    case 'pick': view.pick = { kind: d.k, t: sel }; toast(d.k === 'lift' ? 'Klikni na věž, kterou má drak přenést.' : d.k === 'shift' ? 'Klikni, kam má rytíř skočit.' : sel.type === 'draci_letec' ? 'Klikni, kam má drak letět.' : 'Klikni na mapu, kam má věž střílet.'); break;
+    case 'pick': view.pick = { kind: d.k, t: sel }; toast(d.k === 'lift' ? 'Klikni na věž, kterou má drak přenést.' : d.k === 'shift' ? 'Klikni, kam má rytíř skočit.' : d.k === 'merge' ? 'Klikni na krotitele, jehož šelmu chceš posílit.' : sel.type === 'draci_letec' ? 'Klikni, kam má drak letět.' : 'Klikni na mapu, kam má věž střílet.'); break;
     case 'unaim': sel.aim = null; break;
+    case 'unmerge': mergeBeast(sel, null); break;
     case 'follow': if (sel.type === 'trpaslici_sipomet') sel.aim = null; else sel.follow = !sel.follow; break;
     case 'fly': if (sel.gryf) sel.gryf.mode = d.m; break;
     case 'movehero': view.placing = 'moveHero'; view.sel = null; toast('Klikni, kam hrdinu přesunout.'); break;

@@ -5592,6 +5592,477 @@ window.TD = {
      }
     ]
    ]
+  },
+  {
+   "id": "morska_vila",
+   "name": "Mořská víla",
+   "cat": "magic",
+   "col": "#0d9488",
+   "ico": "🧜",
+   "short": "Víla",
+   "isNew": true,
+   "desc": "Hází kouzelné trojzubce, které se při zásahu rozstříknou. Smí na souš i do vody, ve vodě má o 30 % větší dosah.",
+   "base": {
+    "cost": 310,
+    "range_px": 135,
+    "damage": 2,
+    "attack_interval_s": 1.2,
+    "pierce": 3,
+    "projectiles": 1,
+    "damage_type": "sharp",
+    "can_see_camo": false,
+    "placement": "both",
+    "radius_px": 19
+   },
+   "attack": {
+    "splash_radius_px": 34,
+    "splash_damage": 1,
+    "splash_pierce": 6,
+    "projectile_speed": 500
+   },
+   "projectile_look": "Tyrkysový trojzubec.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Lehčí trojzubec",
+      "cost": 150,
+      "fx": {
+       "attack_interval_mult": 0.82
+      },
+      "desc": "Hází o pětinu rychleji.",
+      "visual": "Štíhlejší trojzubec."
+     },
+     {
+      "tier": 2,
+      "name": "Hbitý trojzubec",
+      "cost": 300,
+      "fx": {
+       "attack_interval_mult": 0.75
+      },
+      "desc": "Hází ještě o třetinu rychleji.",
+      "visual": "Perly na trojzubci."
+     },
+     {
+      "tier": 3,
+      "name": "Hlubinný tvor",
+      "cost": 1300,
+      "fx": {
+       "tent_damage": 3,
+       "tent_range_px": 105,
+       "tent_count": 7
+      },
+      "desc": "Přivolá tvora z hlubin, který chapadly plácá až 7 slizáků v okolí a prorazí i helmy.",
+      "visual": "Kolem víly vyrůstají fialová chapadla."
+     },
+     {
+      "tier": 4,
+      "name": "Inkoustový válečník",
+      "cost": 3100,
+      "fx": {
+       "tent_damage_add": 4,
+       "tent_count_add": 3,
+       "ink_pct": 0.45,
+       "ink_boss_pct": 0.2,
+       "splash_damage_add": 1
+      },
+      "desc": "Chapadla dávají 7 a zalijí slizáky inkoustem: zpomalení 45 %, krále 20 %.",
+      "visual": "Tmavá chapadla s inkoustem, černé brnění."
+     },
+     {
+      "tier": 5,
+      "name": "Pán propasti",
+      "cost": 12600,
+      "fx": {
+       "tent_damage_add": 29,
+       "tent_count_add": 10,
+       "tent_range_add_px": 45,
+       "tide_land": true,
+       "bonus_moab_damage": 6,
+       "ink_boss_pct_set": 0.35
+      },
+      "desc": "Obří chapadla s poškozením 36. V jeho dosahu se dají lodě stavět i na souš.",
+      "visual": "Obrovská svítící chapadla a koruna z korálu."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Ostřejší hroty",
+      "cost": 160,
+      "fx": {
+       "pierce_add": 3
+      },
+      "desc": "Průraz +3.",
+      "visual": "Delší hroty."
+     },
+     {
+      "tier": 2,
+      "name": "Ledový příliv",
+      "cost": 380,
+      "fx": {
+       "splash_radius_add_px": 14,
+       "splash_freeze_s": 0.5
+      },
+      "desc": "Větší rozstřik, který slizáky na půl vteřiny zmrazí.",
+      "visual": "Jinovatka na trojzubci."
+     },
+     {
+      "tier": 3,
+      "name": "Šampion proudů",
+      "cost": 1500,
+      "fx": {
+       "riptide": true,
+       "damage_type_set": "normal",
+       "damage_add": 2,
+       "pierce_add": 10,
+       "splash_freeze_set_s": 0.8,
+       "splash_damage_add": 1
+      },
+      "desc": "Mohutný trojzubec prorazí všechno a cestou sílí, až na dvojnásobek.",
+      "visual": "Velký ledový trojzubec ve víru vody."
+     },
+     {
+      "tier": 4,
+      "name": "Ledový rytíř",
+      "cost": 3700,
+      "fx": {
+       "damage_add": 2,
+       "attack_interval_mult": 0.8,
+       "ability": {
+        "name": "Ledový proud",
+        "cooldown_s": 40,
+        "effect": "Po 6 sekund chrlí ledové koule, které zraňují a mrazí."
+       }
+      },
+      "desc": "Poškození +2 a rychlejší hod. Schopnost: 6 s chrlí ledové koule.",
+      "visual": "Ledová zbroj."
+     },
+     {
+      "tier": 5,
+      "name": "Vládce moří",
+      "cost": 12700,
+      "fx": {
+       "damage_add": 14,
+       "attack_interval_mult": 0.65,
+       "pierce_add": 10,
+       "bonus_moab_damage": 12,
+       "ability_upgrade": {
+        "name": "Potopa",
+        "cooldown_s": 45,
+        "effect": "Silnější ledový proud a 8 sekund potopy, která zraňuje všechny slizáky na mapě."
+       }
+      },
+      "desc": "Poškození +14, králům +12. Schopnost: k ledovému proudu přidá potopu přes celou mapu.",
+      "visual": "Zlatý trojzubec, modrý plášť z vln, koruna."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Ozvěna hlubin",
+      "cost": 170,
+      "fx": {
+       "can_see_camo": true,
+       "homing": true
+      },
+      "desc": "Vidí Duchslizy a trojzubce samy zatáčejí za cílem.",
+      "visual": "Svítící mušle na čelence."
+     },
+     {
+      "tier": 2,
+      "name": "Síť ozvěn",
+      "cost": 380,
+      "fx": {
+       "echo_net": true
+      },
+      "desc": "Každá víla s tímto vylepšením zvětší dosah všem ostatním takovým o 8 % (nejvýš 5×).",
+      "visual": "Dvě velké mušle."
+     },
+     {
+      "tier": 3,
+      "name": "Lákavá píseň",
+      "cost": 1700,
+      "fx": {
+       "trance_count": 14,
+       "trance_s": 2.2,
+       "trance_every_s": 6
+      },
+      "desc": "Každých 6 s písní přitáhne až 14 slizáků zpátky k sobě, na 2,2 s je zastaví a odhalí Duchslizy.",
+      "visual": "Harfa z korálu, kolem noty."
+     },
+     {
+      "tier": 4,
+      "name": "Souznění",
+      "cost": 3600,
+      "fx": {
+       "trance_count_set": 30,
+       "trance_add_s": 0.8,
+       "trance_dps": 9,
+       "trance_boss_slow_pct": 0.4
+      },
+      "desc": "Píseň omámí 30 slizáků na 3 s, zraňuje je a krále zpomalí o 40 %.",
+      "visual": "Zlatá harfa a růžová záře."
+     },
+     {
+      "tier": 5,
+      "name": "Poslední harmonie",
+      "cost": 12200,
+      "fx": {
+       "trance_every_set_s": 4.5,
+       "trance_dps_set": 45,
+       "trance_boss_stun_s": 0.9,
+       "choir_speed_pct": 20,
+       "choir_damage": 2,
+       "choir_range_pct": 10,
+       "range_add_px": 40,
+       "splash_damage_add": 6,
+       "damage_add": 8
+      },
+      "desc": "Silnější píseň, která zastaví i krále. Hrdinové a kouzelné věže v dosahu mají rychlost +20 %, poškození +2 a dosah +10 %.",
+      "visual": "Velká zářící lastura jako pódium."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "krotitel_selem",
+   "name": "Krotitel šelem",
+   "cat": "support",
+   "col": "#92400e",
+   "ico": "🦖",
+   "short": "Krotitel",
+   "isNew": true,
+   "desc": "Sám jen šťouchá holí, ale vycvičí šelmy: vodní, pozemní nebo létavé. Víc krotitelů může šelmy spojit do jedné silnější.",
+   "base": {
+    "cost": 250,
+    "range_px": 92,
+    "damage": 1,
+    "attack_interval_s": 1.4,
+    "pierce": 4,
+    "projectiles": 1,
+    "damage_type": "energy",
+    "can_see_camo": false,
+    "placement": "land",
+    "radius_px": 18
+   },
+   "attack": {},
+   "projectile_look": "Hůl krotitele, žádná střela.",
+   "paths": [
+    [
+     {
+      "tier": 1,
+      "name": "Štika",
+      "cost": 190,
+      "fx": {
+       "sea": 1,
+       "sea_damage": 4,
+       "sea_interval_s": 1.3
+      },
+      "desc": "Ve vodě poblíž žije štika, která vyskakuje na slizáky (4 poškození). Potřebuje vodu do 170 px.",
+      "visual": "Kbelík s rybami."
+     },
+     {
+      "tier": 2,
+      "name": "Barakuda",
+      "cost": 480,
+      "fx": {
+       "sea": 2,
+       "sea_damage_set": 9,
+       "sea_interval_set_s": 0.9
+      },
+      "desc": "Rychlejší a silnější dravec (9 poškození).",
+      "visual": "Síť přes rameno."
+     },
+     {
+      "tier": 3,
+      "name": "Bílý žralok",
+      "cost": 1500,
+      "fx": {
+       "sea": 3,
+       "sea_damage_set": 11,
+       "sea_latch_s": 2.6
+      },
+      "desc": "Zakousne se i do krále nebo helmy, trhá ho (11 poškození každou půlvteřinu) a táhne zpátky.",
+      "visual": "Ploutev na zádech, harpuna."
+     },
+     {
+      "tier": 4,
+      "name": "Kosatka",
+      "cost": 4100,
+      "fx": {
+       "sea": 4,
+       "sea_damage_set": 34,
+       "sea_latch_set_s": 3
+      },
+      "desc": "Trhá za 34 a utáhne i velké krále.",
+      "visual": "Černobílý plášť."
+     },
+     {
+      "tier": 5,
+      "name": "Megalodon",
+      "cost": 12900,
+      "fx": {
+       "sea": 5,
+       "sea_damage_set": 190,
+       "sea_latch_set_s": 3.4
+      },
+      "desc": "Pravěký žralok: 190 poškození každou půlvteřinu.",
+      "visual": "Obří čelist jako brána."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Ještěrče",
+      "cost": 200,
+      "fx": {
+       "land": 1,
+       "land_damage": 1,
+       "land_radius_px": 30,
+       "land_pierce": 6,
+       "land_interval_s": 0.9
+      },
+      "desc": "Malý ještěr kouše až 6 slizáků naráz.",
+      "visual": "Vejce u nohou."
+     },
+     {
+      "tier": 2,
+      "name": "Ostrozubý ještěr",
+      "cost": 420,
+      "fx": {
+       "land": 2,
+       "land_damage_set": 2,
+       "land_pierce_set": 8
+      },
+      "desc": "Kouše za 2 a prorazí i helmy.",
+      "visual": "Kožený chránič ruky."
+     },
+     {
+      "tier": 3,
+      "name": "Raptor",
+      "cost": 1400,
+      "fx": {
+       "land": 3,
+       "land_damage_set": 4,
+       "land_pierce_set": 12,
+       "land_interval_set_s": 0.45
+      },
+      "desc": "Dvakrát rychlejší a silnější (4 poškození).",
+      "visual": "Pírka za kloboukem."
+     },
+     {
+      "tier": 4,
+      "name": "Tyranosaurus",
+      "cost": 4300,
+      "fx": {
+       "land": 4,
+       "land_damage_set": 11,
+       "land_pierce_set": 20,
+       "land_radius_set_px": 46,
+       "stomp_damage": 60,
+       "ability": {
+        "name": "Dupnutí",
+        "cooldown_s": 35,
+        "effect": "Otřese zemí v okruhu 230 px: 60 poškození a omráčení na 3 s (krále na 1 s), i Duchslizy."
+       }
+      },
+      "desc": "Kouše za 11. Schopnost: dupnutí omráčí slizáky v širokém okolí.",
+      "visual": "Lebka ještěra na hlavě."
+     },
+     {
+      "tier": 5,
+      "name": "Král ještěrů",
+      "cost": 13200,
+      "fx": {
+       "land": 5,
+       "land_damage_set": 48,
+       "land_pierce_set": 40,
+       "land_radius_set_px": 62,
+       "stomp_damage_set": 450,
+       "ability_upgrade": {
+        "name": "Velké dupnutí",
+        "cooldown_s": 35,
+        "effect": "Otřese celou mapou: 450 poškození a omráčení na 4 s (krále na 1,5 s)."
+       }
+      },
+      "desc": "Kouše za 48. Dupnutí zasáhne celou mapu.",
+      "visual": "Plášť z kůže a zlatá lebka."
+     }
+    ],
+    [
+     {
+      "tier": 1,
+      "name": "Sokol",
+      "cost": 180,
+      "fx": {
+       "air": 1,
+       "air_grab": 2,
+       "air_back_px": 110,
+       "air_every_s": 6,
+       "air_damage": 2
+      },
+      "desc": "Sokol každých 6 s popadne 2 slizáky a odnese je o kus zpátky.",
+      "visual": "Rukavice pro dravce."
+     },
+     {
+      "tier": 2,
+      "name": "Výr",
+      "cost": 430,
+      "fx": {
+       "air": 2,
+       "air_grab_set": 4,
+       "can_see_camo": true,
+       "air_damage_set": 4
+      },
+      "desc": "Popadne 4 slizáky a vidí Duchslizy.",
+      "visual": "Pera na rukávech."
+     },
+     {
+      "tier": 3,
+      "name": "Orel skalní",
+      "cost": 1500,
+      "fx": {
+       "air": 3,
+       "air_grab_set": 9,
+       "air_back_set_px": 170,
+       "air_every_set_s": 5,
+       "air_damage_set": 10
+      },
+      "desc": "Popadne 9 slizáků a odnese je o 170 px.",
+      "visual": "Velká bidla s orlem."
+     },
+     {
+      "tier": 4,
+      "name": "Obří kondor",
+      "cost": 3900,
+      "fx": {
+       "air": 4,
+       "air_grab_set": 16,
+       "air_back_set_px": 230,
+       "air_damage_set": 35,
+       "air_boss_hp": 1000
+      },
+      "desc": "Popadne 16 slizáků a unese i menšího krále (do 1 000 životů).",
+      "visual": "Plášť z černých per."
+     },
+     {
+      "tier": 5,
+      "name": "Bájný pták Noh",
+      "cost": 12400,
+      "fx": {
+       "air": 5,
+       "air_grab_set": 40,
+       "air_back_set_px": 340,
+       "air_every_set_s": 4.5,
+       "air_damage_set": 260,
+       "air_boss_hp_set": 1000000
+      },
+      "desc": "Unese skoro cokoli, i největší krále, a dá 260 poškození.",
+      "visual": "Zlatá pera a obří hnízdo."
+     }
+    ]
+   ]
   }
  ],
  "heroes": [
