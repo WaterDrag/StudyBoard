@@ -348,18 +348,13 @@ async function renderMyDecks() {
     } catch (e) { el.innerHTML = `<div class="dob-muted">Balíčky se nepodařilo načíst.</div>`; return; }
   }
   const inPool = new Set((GAME.decks || []).map(d => d.id));
-  const btn = d => `<button type="button" class="dob-mydeck${inPool.has(d.id) ? ' on' : ''}" data-add="${d.id}" data-deck-id="${d.id}" ${inPool.has(d.id) ? 'disabled' : ''}>
-      <span>${esc(d.name)}</span><small>${d.cardCount || 0}${d.roomName ? ' · ' + esc(d.roomName) : ''}</small><small class="dkf-st" data-dkst></small></button>`;
-  // dvě sbalovací kategorie jako ve všech hrách (js/sbdecks.js): Moje karty a Všeobecné karty, každá s „Přidat vše“
-  const isSb = d => typeof sbIsBuiltin === 'function' && sbIsBuiltin(d.id);
-  const by = { own: MY_DECKS.filter(d => !isSb(d)), sb: MY_DECKS.filter(isSb) };
-  el.innerHTML = MY_DECKS.length ? MC_GRP.filter(([g]) => by[g].length).map(([g, t]) => {
-    const c = by[g].filter(d => inPool.has(d.id)).length;
-    return mcGrpHTML(g, t, by[g].map(btn).join(''), c ? `${c}/${by[g].length}` : by[g].length, 'Přidat vše');
-  }).join('') : '<div class="dob-muted">Nemáš žádné balíčky.</div>';
+  const btn = (d, inSub) => `<button type="button" class="dob-mydeck${inPool.has(d.id) ? ' on' : ''}" data-add="${d.id}" data-deck-id="${d.id}" ${inPool.has(d.id) ? 'disabled' : ''}>
+      <span>${esc((inSub && d.short) || d.name)}</span><small>${d.cardCount || 0}${d.roomName && !inSub ? ' · ' + esc(d.roomName) : ''}</small><small class="dkf-st" data-dkst></small></button>`;
+  // kategorie a skupiny balíčků jako ve všech hrách (js/sbdecks.js), každá s „Přidat vše“
+  el.innerHTML = MY_DECKS.length ? mcDeckGroupsHTML(MY_DECKS, btn, d => inPool.has(d.id), 'Přidat vše') : '<div class="dob-muted">Nemáš žádné balíčky.</div>';
   el.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => addDeck(MY_DECKS.find(d => d.id === b.dataset.add), b)));
-  mcWireGroups(el, async g => {   // přidá postupně všechny ještě nepřidané balíčky skupiny
-    for (const b of el.querySelectorAll(`[data-grp="${g}"] [data-add]:not(:disabled)`)) if (!b.closest('[hidden]')) await addDeck(MY_DECKS.find(d => d.id === b.dataset.add), b);
+  mcWireGroups(el, async box => {   // přidá postupně všechny ještě nepřidané balíčky skupiny
+    for (const b of box.querySelectorAll('[data-add]:not(:disabled)')) if (!b.closest('[hidden]')) await addDeck(MY_DECKS.find(d => d.id === b.dataset.add), b);
   });
   if (MY_DECKS.length && window.SBDeckFilter) SBDeckFilter.mount(el, MY_DECKS, ME.uid);
 }

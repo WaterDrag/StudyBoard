@@ -2952,20 +2952,16 @@ function renderDeckPicker(){
   if(!el)return;
   if(!ALL_DECKS.length){el.innerHTML='<div style="color:var(--muted);font-size:.76rem;">Žádné balíčky karet. Otázky se ve hře nebudou zobrazovat.</div>';return;}
   const isSb=d=>typeof sbIsBuiltin==='function'&&sbIsBuiltin(d.id);
-  const chip=d=>{
+  const chip=(d,inSub)=>{
     const sel=kitSel.deckIds.includes(d.id);
-    const name=(d.name||'Balíček').replace(/</g,'&lt;');
-    const sub=d._mine||isSb(d)?'':`<span class="deck-chip-room">👥 ${(d._roomName||'sdílené').replace(/</g,'&lt;')}</span>`;
+    const name=((inSub&&d.short)||d.name||'Balíček').replace(/</g,'&lt;');
+    const sub=inSub||d._mine||isSb(d)?'':`<span class="deck-chip-room">👥 ${(d._roomName||'sdílené').replace(/</g,'&lt;')}</span>`;
     return `<button class="deck-chip${sel?' selected':''}" data-deck-id="${d.id}" style="--dc:${d.color||'#6366f1'}" onclick="toggleDeck('${d.id}')">
       <span class="deck-chip-dot"></span><span class="deck-chip-name">${name}${sub}<span class="deck-chip-st" data-dkst></span></span><span class="deck-chip-n">${d.cardCount??'?'}</span></button>`;
   };
-  // dvě sbalovací kategorie (js/mcgame.js): Moje karty (vlastní + z místností) a Všeobecné karty (vestavěné)
-  const by={own:ALL_DECKS.filter(d=>!isSb(d)),sb:ALL_DECKS.filter(isSb)};
-  el.innerHTML=MC_GRP.filter(([k])=>by[k].length).map(([k,t])=>{
-    const c=by[k].filter(d=>kitSel.deckIds.includes(d.id)).length;
-    return mcGrpHTML(k,t,by[k].map(chip).join(''),c?`${c}/${by[k].length}`:by[k].length);
-  }).join('');
-  mcWireGroups(el,k=>toggleGrpDecks(by[k].filter(d=>!el.querySelector(`[data-deck-id="${d.id}"]`)?.closest('[hidden]')).map(d=>d.id)));
+  // kategorie Moje karty / Všeobecné karty a v nich skupiny balíčků (js/sbdecks.js)
+  el.innerHTML=mcDeckGroupsHTML(ALL_DECKS,chip,d=>kitSel.deckIds.includes(d.id));
+  mcWireGroups(el,box=>toggleGrpDecks([...box.querySelectorAll('[data-deck-id]')].filter(c=>!c.closest('[hidden]')).map(c=>c.dataset.deckId)));
   if(window.SBDeckFilter)SBDeckFilter.mount(el,ALL_DECKS,me.uid);   // hledání, filtry a statistiky (js/deckfilter.js)
 }
 function toggleGrpDecks(ids){

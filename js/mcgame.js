@@ -144,18 +144,16 @@ async function mcFriends() {
 
 // Výběr balíčků na úvodní obrazovce hry (zaškrtávátka, „Vybrat vše“,
 // zapamatovaný výběr). opts: { list, all, start, hint, key, decks, hintFor(n, ds) }
-// Výběr balíčků ve dvou sbalovacích kategoriích: Moje karty (vlastní + z místností) a Všeobecné karty (vestavěné).
+// Výběr balíčků: kategorie Moje karty / Všeobecné karty a v nich skupiny (mcDeckGroupsHTML v js/sbdecks.js)
 const mcIsSb = d => typeof sbIsBuiltin === 'function' && sbIsBuiltin(d.id);
-// MC_GRP, mcGrpHTML, mcWireGroups … jsou v js/sbdecks.js (sdílí je i Zombie Survival, který mcgame.js nenačítá)
 function mcDeckListHTML(decks, sel) {
-  const row = d => `<label class="mc-deck" data-deck-id="${d.id}"><input type="checkbox" value="${d.id}"${sel.has(d.id) ? ' checked' : ''}>
-    <span><b>${esc(d.short || d.name)}</b><small>${sbDeckGroup(d) ? esc(sbDeckGroup(d)) + ' · ' : ''}${d.cardCount || 0} ${czN(d.cardCount || 0, 'karta', 'karty', 'karet')}${d.roomName && !mcIsSb(d) ? ' · ' + esc(d.roomName) : ''}</small><small class="dkf-st" data-dkst></small></span></label>`;
-  const by = { own: decks.filter(d => !mcIsSb(d)), sb: decks.filter(mcIsSb) };
-  return MC_GRP.filter(([g]) => by[g].length).map(([g, t]) => mcGrpHTML(g, t, by[g].map(row).join(''), by[g].length)).join('');
+  const row = (d, inSub) => `<label class="mc-deck" data-deck-id="${d.id}"><input type="checkbox" value="${d.id}"${sel.has(d.id) ? ' checked' : ''}>
+    <span><b>${esc(d.short || d.name)}</b><small>${d.cardCount || 0} ${czN(d.cardCount || 0, 'karta', 'karty', 'karet')}${d.roomName && !inSub && !mcIsSb(d) ? ' · ' + esc(d.roomName) : ''}</small><small class="dkf-st" data-dkst></small></span></label>`;
+  return mcDeckGroupsHTML(decks, row, d => sel.has(d.id));
 }
 // Počty „vybráno/celkem“ v hlavičkách skupin
 function mcGrpCounts(el) {
-  el.querySelectorAll('.mc-dgrp').forEach(grp => { const bx = grp.querySelectorAll('input'), c = grp.querySelectorAll('input:checked').length; grp.querySelector('[data-grpn]').textContent = c ? `${c}/${bx.length}` : bx.length; });
+  el.querySelectorAll('.mc-dgrp, .mc-dsub').forEach(grp => { const bx = grp.querySelectorAll('input'), c = grp.querySelectorAll('input:checked').length; grp.querySelector('[data-grpn]').textContent = c ? `${c}/${bx.length}` : bx.length; });
 }
 // „Vybrat vše“ nahoře přepíná všechny balíčky, tlačítka ve skupinách jen svou skupinu
 function mcWireDeckAll(el, allBtn, update, decks) {
@@ -163,7 +161,7 @@ function mcWireDeckAll(el, allBtn, update, decks) {
   // jen balíčky, které filtr ukazuje (js/deckfilter.js)
   const toggle = boxes => { boxes = boxes.filter(b => !b.closest('[hidden]')); if (!boxes.length) return; const all = boxes.every(b => b.checked); boxes.forEach(b => { b.checked = !all; }); upd(); };
   if (allBtn) allBtn.onclick = () => toggle([...el.querySelectorAll('input[type=checkbox]')]);
-  mcWireGroups(el, g => toggle([...el.querySelectorAll(`[data-grp="${g}"] input`)]));
+  mcWireGroups(el, box => toggle([...box.querySelectorAll('[data-deck-id] input')]));
   el.addEventListener('change', () => mcGrpCounts(el));
   mcGrpCounts(el);
   if (decks && window.SBDeckFilter) SBDeckFilter.mount(el, decks, ME?.uid, update);

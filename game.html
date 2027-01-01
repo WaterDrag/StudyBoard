@@ -115,7 +115,17 @@ canvas{display:block;cursor:crosshair;}
 .deck-picker [data-grpall]{background:none;border:1px solid var(--brd);color:var(--muted);border-radius:8px;padding:3px 10px;font-size:.74rem;cursor:pointer;}
 .deck-picker [data-grpall]:hover{color:var(--tx);border-color:var(--acc2);}
 .deck-picker .mc-dgrp-list{display:flex;flex-wrap:wrap;gap:10px;padding:0 10px 10px;}
-.deck-picker .mc-dgrp.folded .mc-dgrp-list{display:none;}
+.deck-picker .mc-dgrp.folded .mc-dgrp-list,.deck-picker .mc-dsub.folded .mc-dsub-list{display:none;}
+.deck-picker .mc-dsub{width:100%;min-width:0;border:1px solid var(--brd);border-radius:10px;background:var(--bg2);}
+.deck-picker .mc-dsub .mc-dgrp-h{padding:3px 6px 3px 2px;}
+.deck-picker .mc-dsub .mc-dgrp-t{min-width:0;font-size:.8rem;}
+.deck-picker .mc-dsub .mc-dgrp-t b{min-width:0;overflow-wrap:anywhere;}
+.deck-picker .mc-dsub .mc-dgrp-t small{color:var(--muted);font-size:.68rem;flex-shrink:0;max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.deck-picker .mc-dsub.folded .mc-dgrp-arr{transform:rotate(-45deg);}
+.deck-picker .mc-dsub:not(.folded) .mc-dgrp-arr{transform:translateY(-2px) rotate(45deg);}
+.deck-picker .mc-dsub-list{display:flex;flex-wrap:wrap;gap:8px;padding:4px 8px 8px;}
+.deck-picker .mc-dsub .deck-chip{background:var(--bg0);}
+.deck-picker .mc-dsub .deck-chip.selected{background:color-mix(in srgb,var(--dc,#6366f1) 14%,var(--bg0));}
 .deck-picker{flex-direction:column;flex-wrap:nowrap;}
 .deck-chip-st{display:block;font-size:.6rem;color:var(--muted);font-weight:500;margin-top:1px;}
 .deck-chip-st:empty{display:none;}
@@ -134,7 +144,7 @@ canvas{display:block;cursor:crosshair;}
 .deck-picker .dkf-sum b{color:var(--tx);}
 .deck-picker .dkf-warn{color:#fbbf24;}
 .deck-picker .dkf-empty{font-size:.78rem;color:var(--muted);padding:6px 2px;}
-.deck-picker [data-deck-id][hidden],.deck-picker .mc-dgrp[hidden]{display:none!important;}
+.deck-picker [data-deck-id][hidden],.deck-picker .mc-dgrp[hidden],.deck-picker .mc-dsub[hidden]{display:none!important;}
 .deck-chip-n{font-size:.68rem;color:var(--muted);background:var(--bg0);border-radius:5px;padding:1px 6px;}
 
 /* ── Help overlay ────────────────────── */

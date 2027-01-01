@@ -108,7 +108,14 @@
         const order = state.sort ? [...kids].sort((x, y) => cmp(meta.get(x).d, meta.get(y).d, meta.get(x).s, meta.get(y).s)) : kids.sort((x, y) => (+x.dataset.dkIdx || 0) - (+y.dataset.dkIdx || 0));
         order.forEach(it => par.appendChild(it));
       });
-      el.querySelectorAll('.mc-dgrp').forEach(g => { g.hidden = !g.querySelector('[data-deck-id]:not([hidden])'); });
+      // pořadí skupin: podle jejich prvního viditelného balíčku, bez řazení (a u řazení podle názvu) podle abecedy
+      const subs = [...el.querySelectorAll('.mc-dsub')], first = g => meta.get(g.querySelector('[data-deck-id]:not([hidden])'));
+      subs.sort((x, y) => {
+        const a = first(x), b = first(y);
+        return ('rest' in x.dataset) - ('rest' in y.dataset) || (state.sort && state.sort !== 'name' && a && b ? cmp(a.d, b.d, a.s, b.s) : 0) || x.dataset.dkIdx - y.dataset.dkIdx;
+      }).forEach(g => g.parentElement.appendChild(g));
+      if (!!state.q !== !!el._mcSearch) mcSearchFolds(el, !!state.q);
+      el.querySelectorAll('.mc-dgrp, .mc-dsub').forEach(g => { g.hidden = !g.querySelector('[data-deck-id]:not([hidden])'); });
       let empty = el.querySelector(':scope > .dkf-empty');
       const none = items.length && !items.some(it => !it.hidden);
       if (none && !empty) { empty = document.createElement('div'); empty.className = 'dkf-empty'; empty.textContent = 'Filtru neodpovídá žádný balíček.'; el.appendChild(empty); }
@@ -125,7 +132,8 @@
       box.innerHTML = `${sel.length >= 2 && sel.length <= 4 ? 'Vybrány' : 'Vybráno'} <b>${sel.length}</b> ${balicku(sel.length)} · <b>${n}</b> kartiček · 🔁 <b>${due}</b> k opakování · ✓ <b>${n ? Math.round(mast / n * 100) : 0} %</b> naučeno${hiddenSel ? ` · <span class="dkf-warn">${hiddenSel} z vybraných skrývá filtr</span>` : ''}`;
     };
 
-    el.querySelectorAll('[data-deck-id]').forEach((it, i) => { if (it.dataset.dkIdx == null) it.dataset.dkIdx = i; });
+    el._mcSearch = false;   // seznam je právě vykreslený podle uloženého sbalení
+    el.querySelectorAll('[data-deck-id], .mc-dsub').forEach((it, i) => { if (it.dataset.dkIdx == null) it.dataset.dkIdx = i; });
     if (!el._dkfWired) { el._dkfWired = true; el.addEventListener('change', () => el._dkfSum?.()); el.addEventListener('click', e => { if (e.target.closest('[data-deck-id]')) setTimeout(() => el._dkfSum?.(), 0); }); }
     el._dkfSum = () => { const items = [...el.querySelectorAll('[data-deck-id]')]; summary(items, new Map(items.map(it => { const d = byId.get(it.dataset.deckId); return [it, d ? { d, s: stats(d, learn) } : null]; }))); };
     draw(); apply();

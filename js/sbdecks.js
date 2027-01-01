@@ -49,21 +49,56 @@ function sbDeckCards(id) {
   return SB_CACHE.get(id);
 }
 
-// ── Výběr balíčků ve hrách: dvě sbalovací kategorie, každá s vlastním „Vybrat vše“.
-// Sbalení se pamatuje (localStorage sb_deckgrp, sdílené všemi hrami). Používá mcgame.js i Zombie Survival (game.js).
+// ── Výběr balíčků ve hrách: dvě sbalovací kategorie (Moje karty, Všeobecné karty) a v nich skupiny balíčků
+// (pole group, stejné jako v Procvičování), každá s vlastním „Vybrat vše“. Skupiny jsou na začátku zabalené.
+// Sbalení se pamatuje (localStorage sb_deckgrp, sdílené všemi hrami). Používá mcgame.js, Zombie Survival (game.js) i Dobyvatel.
 const MC_GRP = [['own', '🗂️ Moje karty'], ['sb', '📚 Všeobecné karty']];
-function mcGrpFolded() { try { return JSON.parse(localStorage.getItem('sb_deckgrp') || '{}'); } catch (_) { return {}; } }
-function mcGrpFold(g, v) { const f = mcGrpFolded(); f[g] = v; try { localStorage.setItem('sb_deckgrp', JSON.stringify(f)); } catch (_) { /* nic */ } }
-// Obal skupiny (sdílí ho i Zombie Survival): items = hotové HTML položek, n = počet balíčků
-function mcGrpHTML(g, title, items, n, allLabel = 'Vybrat vše') {
-  return `<div class="mc-dgrp${mcGrpFolded()[g] ? ' folded' : ''}" data-grp="${g}"><div class="mc-dgrp-h">
-    <button type="button" class="mc-dgrp-t" data-fold aria-expanded="${!mcGrpFolded()[g]}"><span class="mc-dgrp-arr" aria-hidden="true"></span><b>${title}</b><span class="mc-dgrp-n" data-grpn>${n}</span></button>
-    <button type="button" class="btn btn-ghost btn-sm" data-grpall>${allLabel}</button></div><div class="mc-dgrp-list">${items}</div></div>`;
+function mcGrpFolded() { try { return JSON.parse(localStorage.getItem('sb_deckgrp') || '{}') || {}; } catch (_) { return {}; } }
+function mcGrpFold(k, v) { const f = mcGrpFolded(); f[k] = v; try { localStorage.setItem('sb_deckgrp', JSON.stringify(f)); } catch (_) { /* nic */ } }
+// Zabalená? Dokud na ni nikdo neklikl, platí výchozí stav: skupina s názvem zabalená, kategorie a „Bez skupiny“ rozbalené
+const mcIsFolded = (k, map = mcGrpFolded()) => map[k] ?? (k.startsWith('s:') && !k.endsWith('|'));
+// decks = balíčky (vlastní i vestavěné), row(d, inSub) = HTML položky (ve skupině stačí samotný název),
+// isSel(d) = je vybraný (počty v hlavičkách)
+function mcDeckGroupsHTML(decks, row, isSel, allLabel = 'Vybrat vše') {
+  const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const folds = mcGrpFolded();
+  const box = (cls, k, attr, title, list, items) => {
+    const c = list.filter(isSel).length, f = mcIsFolded(k, folds);
+    return `<div class="${cls}${f ? ' folded' : ''}" data-fk="${e(k)}"${attr}><div class="mc-dgrp-h">
+    <button type="button" class="mc-dgrp-t" data-fold aria-expanded="${!f}"><span class="mc-dgrp-arr" aria-hidden="true"></span>${title}<span class="mc-dgrp-n" data-grpn>${c ? `${c}/${list.length}` : list.length}</span></button>
+    <button type="button" class="btn btn-ghost btn-sm" data-grpall>${allLabel}</button></div><div class="${cls}-list">${items}</div></div>`;
+  };
+  const inside = (g, list) => {
+    const subs = new Map(), rest = [];
+    list.forEach(d => {
+      const name = sbDeckGroup(d);
+      if (!name) { rest.push(d); return; }
+      const k = `s:${g}:${d.roomId || 'me'}|${name.toLowerCase()}`;   // stejná skupina v jiné místnosti je zvlášť
+      if (!subs.has(k)) subs.set(k, { k, name, room: d.roomId ? d.roomName || d._roomName || '' : '', list: [] });
+      subs.get(k).list.push(d);
+    });
+    if (!subs.size) return list.map(d => row(d, false)).join('');
+    return [...subs.values()].sort((a, b) => sbNameCmp(a.name, b.name) || sbNameCmp(a.room, b.room))
+      .map(s => { s.list.sort((a, b) => sbNameCmp(a.name, b.name)); return box('mc-dsub', s.k, '', `<b>${e(s.name)}</b>${s.room ? `<small>${e(s.room)}</small>` : ''}`, s.list, s.list.map(d => row(d, true)).join('')); })
+      .join('') + (rest.length ? box('mc-dsub', `s:${g}|`, ' data-rest', '<b>Bez skupiny</b>', rest, rest.map(d => row(d, false)).join('')) : '');
+  };
+  return MC_GRP.map(([g, t]) => {
+    const list = decks.filter(d => sbIsBuiltin(d.id) === (g === 'sb'));
+    return list.length ? box('mc-dgrp', g, ` data-grp="${g}"`, `<b>${t}</b>`, list, inside(g, list)) : '';
+  }).join('');
 }
+function mcSetFold(box, f) { box.classList.toggle('folded', f); box.querySelector('[data-fold]').setAttribute('aria-expanded', !f); }
+// Při hledání se všechno rozbalí, po smazání dotazu se vrátí uložený stav (js/deckfilter.js)
+function mcSearchFolds(el, on) {
+  const map = mcGrpFolded();
+  el._mcSearch = on;
+  el.querySelectorAll('.mc-dgrp, .mc-dsub').forEach(b => mcSetFold(b, !on && mcIsFolded(b.dataset.fk, map)));
+}
+// onAll(box) = „Vybrat vše“ v kategorii nebo skupině; balíčky jsou uvnitř prvku box
 function mcWireGroups(el, onAll) {
-  el.querySelectorAll('.mc-dgrp').forEach(grp => {
-    grp.querySelector('[data-fold]').onclick = e => { const f = grp.classList.toggle('folded'); e.currentTarget.setAttribute('aria-expanded', !f); mcGrpFold(grp.dataset.grp, f); };
-    grp.querySelector('[data-grpall]').onclick = () => onAll(grp.dataset.grp);
+  el.querySelectorAll('.mc-dgrp, .mc-dsub').forEach(box => {
+    box.querySelector('[data-fold]').onclick = () => { const f = !box.classList.contains('folded'); mcSetFold(box, f); if (!el._mcSearch) mcGrpFold(box.dataset.fk, f); };
+    box.querySelector('[data-grpall]').onclick = () => onAll(box);
   });
 }
 
