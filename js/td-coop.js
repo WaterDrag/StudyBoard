@@ -82,7 +82,8 @@ waveRewards = function (w) {
     if (t.type === 'zlaty_dul' && t.fx.bank_mode) withCtx(t.owner || SPLIT, () => { t.bank = Math.min(t.fx.bank_capacity || 7500, ((t.bank || 0) + mineIncome(t)) * (1 + (t.fx.compound_interest_per_wave_pct || 0.15))); });
     if (t.fx.lives_generated_per_wave) G.lives = Math.min(livesCap(), G.lives + t.fx.lives_generated_per_wave);
     withCtx(t.owner || SPLIT, () => {
-      if (t.fx.base_income_per_wave) { addGold(t.fx.base_income_per_wave); floatText(t.x, t.y - 22, '+' + t.fx.base_income_per_wave, '#facc15'); }
+      x2WaveEnd(t);
+      if (t.fx.base_income_per_wave) { const g = x2Income(t); addGold(g); floatText(t.x, t.y - 22, '+' + g, '#facc15'); }
       if (t.fx.buff_water_towers_income) { const n = G.towers.filter(o => o.type === 'ricni_galera').length; if (n) addGold(n * t.fx.buff_water_towers_income); }
     });
   }
@@ -312,7 +313,6 @@ const OWN_ACTS = new Set(['target', 'mode', 'bank', 'ability', 'up', 'sell', 'fo
 function coopIntercept(a, d, sel) {
   if (!COOP) return false;
   if (['tab', 'buy', 'tree', 'close', 'pick', 'movehero'].includes(a)) return false;   // jen rozhraní
-  if (a === 'fly' && d.m === 'patrol') return false;   // nejdřív výběr místa na mapě
   if (OWN_ACTS.has(a) && !coopMine(sel)) { toast(`Tohle je věž hráče ${coopName(sel.owner)} — upravovat ji může jen on(a).`); return true; }
   if (a === 'give') { coopSend({ k: 'give', to: d.to, n: +d.n }); return true; }
   coopSend({ k: 'act', a, d: { ...d }, r: coopRef(sel) });
@@ -376,7 +376,6 @@ function coopAct(a, d, sel, u, say) {
     case 'follow': if (tw) tw.follow = !tw.follow; break;
     case 'fly': if (tw?.gryf) tw.gryf.mode = d.m; break;
     case 'aim': if (tw) { tw.aim = { x: d.x, y: d.y }; tw.follow = false; } break;
-    case 'patrol': if (tw?.gryf) { tw.gryf.pt = { x: d.x, y: d.y }; tw.gryf.mode = 'patrol'; } break;
     case 'clear': if (sel?.obst && !sel.obst.removed) { if (spend(sel.obst.remove_cost_gold)) { sel.obst.removed = true; if (u === ME.uid) view.sel = null; } else say('Málo zlaťáků', true); } break;
   }
 }

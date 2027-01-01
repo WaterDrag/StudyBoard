@@ -303,6 +303,11 @@ function x2Speed(t) {
     m += (t.stacks || 0) * pctv(fx.stack_pct || 5);
     if (t.mode === 'lighthouse' && fx.stance_toggle) m -= 0.2;
   } else if (t.type === 'trpaslici_slizosav') m += t.rage || 0;
+  else if (fx.speed_far_pct) {   // Strážce horizontu: čím dál slizáci dojdou, tím rychleji střílí
+    if (!(t.farAt > G.time)) { t.farAt = G.time + 0.2; t.farP = 0; for (const e of G.enemies) if (!e.dead && e.d > 0) t.farP = Math.max(t.farP, progressOf(e)); }
+    m += t.farP * fx.speed_far_pct;
+    if (G.leakAt != null && G.time - G.leakAt < (fx.leak_rage_duration || 7)) m += fx.leak_rage_pct || 1;
+  }
   return m;
 }
 function x2Auras() {
@@ -318,6 +323,11 @@ function x2Auras() {
 function x2Leak(e, n) {   // Mstitel: po ztrátě životů berou běžní slizáci chvíli jen 1 život
   const on = G.leakShield > G.time, sh = G.towers.reduce((m, t) => Math.max(m, t.fx.leak_shield || 0), 0);
   G.leakAt = G.time;
+  for (const t of G.towers) if (t.fx.bomb_storm_damage && !(t.stormAt > G.time)) {   // Kobercové bombardování
+    t.stormAt = G.time + (t.fx.bomb_storm_cooldown || 45);
+    addFx({ kind: 'carpet', dur: 0.8 });
+    G.later.push({ at: G.time + 0.25, fn: () => { for (const x of [...G.enemies]) if (!x.dead && x.d > 0) hitEnemy(x, t.fx.bomb_storm_damage || 1000, 'normal', hitOpts(t, { aoe: true })); } });
+  }
   if (!on && sh) { G.leakShield = G.time + sh; return n; }
   return on && !isBoss(e) ? 1 : n;
 }
@@ -336,6 +346,10 @@ function x2Hit(e, type, o) {
   }
 }
 function x2Kill(e, o) {
+  if (e.shardSrc && frozen(e) && G.projs.length < 500) {   // Ledové střepy
+    const s = e.shardSrc, n = s.fx.frozen_shards || 3, a0 = simRnd() * 6.283;
+    for (let i = 0; i < n; i++) shoot({ x: e.x, y: e.y, ang: a0 + i / n * 6.283, spd: 420, dist: 80, dmg: s.fx.frozen_shard_damage || 2, type: 'sharp', pierce: 2, src: s, kind: 'icicle', r: 5, hits: new Set([e]) });
+  }
   const t = o.src; if (!t || !t.fx) return;
   if (t.type === 'trpaslici_slizosav' && t.fx.rage_per_kill_pct) { t.rage = Math.min(t.fx.rage_max_pct || 0.8, (t.rage || 0) + t.fx.rage_per_kill_pct); t.rageUntil = G.time + 3; }
   if (t.type === 'strazce_nebes' && x2Frozen(e)) {
@@ -365,14 +379,83 @@ function x2Tick(dt) {
     }
   }
 }
-function x2WaveEnd() {
-  for (const t of G.towers) if (t.fx.scrap_cap && t.scrap >= 1) {
+function x2WaveEnd(t) {
+  if (t.fx.scrap_cap && t.scrap >= 1) {
     const g = Math.round(t.scrap * (t.fx.scrap_value || 0.8)); t.scrap = 0;
     addGold(g); floatText(t.x, t.y - 26, '+' + g, '#facc15');
   }
 }
 
+/* ── Lučištník podle BTD6: koule, bratrstvo, kuše ──────────────── */
+ATTACK.kralovsky_lucistnik = function (t, e) {
+  const fx = t.fx, fan = t.fanUntil > G.time;
+  aimAt(t, e); t.shots++;
+  if (fx.spike_ball && !fan) {
+    const k = fx.spike_ball;
+    shoot({ x: t.x, y: t.y, ang: t.ang, spd: projSpeed(t, 420), dist: [700, 1000, 1500][k - 1], dmg: effDamage(t), type: t.st.type, pierce: effPierce(t), src: t, kind: k > 1 ? 'spikeBallBig' : 'spikeBall', r: [9, 13, 17][k - 1], wall: k + 1, onEnd: p => {
+      if (fx.ball_split) for (let i = 0; i < fx.ball_split; i++) shoot({ x: p.x, y: p.y, ang: p.ang + i / fx.ball_split * 6.283, spd: 380, dist: 320, dmg: effDamage(t) / 2, type: t.st.type, pierce: 25, src: t, kind: 'spikeBall', r: 9, wall: 1 });
+    } });
+    return;
+  }
+  if (fan) {   // proměněný v mistra: jeden šíp po druhém
+    t.cd = t.fanPow > 1 ? 0.03 : 0.06;   // 30 nebo 15 šípů za sekundu
+    shoot({ x: t.x, y: t.y, ang: t.ang + (simRnd() - 0.5) * 0.06, spd: projSpeed(t, 800), dist: effRange(t) * 1.4, dmg: effDamage(t), type: t.fanPow > 1 && t.st.type === 'sharp' ? 'energy' : t.st.type, pierce: Math.max(effPierce(t), t.fanPow > 1 ? 5 : 2), src: t, kind: t.fanPow > 1 ? 'arrowLight' : 'arrow', r: 7 });
+    return;
+  }
+  let crit = false;
+  if (fx.crit_damage) {
+    if (t.critAt == null) t.critAt = t.shots + fx.crit_every_min;
+    if (t.shots >= t.critAt) { crit = true; t.critAt = t.shots + fx.crit_every_min + Math.floor(simRnd() * (fx.crit_every_max - fx.crit_every_min + 1)); }
+  }
+  const n = Math.max(1, Math.round(t.st.projectiles)), spread = (fx.spread_deg || 18) * Math.PI / 180, twin = fx.twin_bolts ? [-5, 5] : [0];
+  for (const side of twin) for (let i = 0; i < n; i++) shoot({ x: t.x - DM.sin(t.ang) * side, y: t.y + DM.cos(t.ang) * side, ang: t.ang + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0), spd: projSpeed(t, 640), dist: effRange(t) * 1.25, dmg: crit ? fx.crit_damage : effDamage(t), type: t.st.type, pierce: effPierce(t), src: t, kind: crit ? 'arrowCrit' : 'arrow', r: 7 });
+};
+// Odraz koule od okraje mapy a od překážek; po odrazu může zasáhnout stejné slizáky znovu
+function x2Wall(p) {
+  let hit = false;
+  if ((p.x < 0 && p.vx < 0) || (p.x > TW && p.vx > 0)) { p.vx = -p.vx; hit = true; }
+  if ((p.y < 0 && p.vy < 0) || (p.y > TH && p.vy > 0)) { p.vy = -p.vy; hit = true; }
+  if (!hit) for (const o of G.map.obstacles || []) {
+    if (o.removed || !inRect(p.x, p.y, 2, o)) continue;
+    const cx = o.x + o.width / 2, cy = o.y + o.height / 2, kx = (p.x - cx) / o.width, ky = (p.y - cy) / o.height;
+    if (Math.abs(kx) > Math.abs(ky)) { if (kx * p.vx < 0) { p.vx = -p.vx; hit = true; } } else if (ky * p.vy < 0) { p.vy = -p.vy; hit = true; }
+    break;
+  }
+  if (!hit) return;
+  p.ang = DM.atan2(p.vy, p.vx); p.hits = new Set();
+  if (--p.wall <= 0) p.dist = Math.min(p.dist, p.trav + 250), p.wall = 0;
+}
+// Mistr zmenšování: nejsilnější slizáci v dosahu se změní v Kapičky slizu
+const SHRINK_BOSS = new Set(['slizovy_obr', 'kralovna_roje']);
+function x2Shrink(t) {
+  const ok = e => !e.dead && e.d > 0 && e.t !== 'kapicka_slizu' && (!isBoss(e) || SHRINK_BOSS.has(e.t));
+  const c = enemiesNear(t.x, t.y, effRange(t) + 60).filter(e => ok(e) && visibleTo(e, t)).sort((a, b) => (isBoss(b) - isBoss(a)) || rbeOf(b.t) - rbeOf(a.t) || a.id - b.id)[0];
+  if (!c) return;
+  for (const e of enemiesNear(c.x, c.y, t.fx.shrink_radius || 60).filter(ok).sort((a, b) => rbeOf(b.t) - rbeOf(a.t) || a.id - b.id).slice(0, t.fx.shrink_targets || 10)) {
+    addFx({ kind: 'shrink', x: e.x, y: e.y, r: e.def.r, dur: 0.6 });
+    t.dmgDone = (t.dmgDone || 0) + e.hp; e.dead = true;
+    spawnEnemy('kapicka_slizu', e.path, e.d, [], { kid: true });
+  }
+}
+// Velká akademie pohltí vlastní Zlaté doly v dosahu a vydělává podle jejich ceny
+function x2Upgraded(t) {
+  if (!t.fx.absorb_farms || t.absorbed != null) return;
+  t.absorbed = 0;
+  for (const o of G.towers.filter(o => o.type === 'zlaty_dul' && o.owner === t.owner && DM.hypot(o.x - t.x, o.y - t.y) <= t.st.range)) {
+    t.absorbed += o.spent;
+    if (o.bank > 0) addGold(o.bank);
+    addFx({ kind: 'potion', x: o.x, y: o.y, tx: t.x, ty: t.y, dur: 0.6 }); addFx({ kind: 'sell', x: o.x, y: o.y, dur: 0.4 });
+    G.towers = G.towers.filter(x => x !== o);
+  }
+  G.auraDirty = true;
+}
+const x2Income = t => Math.round((t.fx.base_income_per_wave || 0) + (t.absorbed || 0) * (t.fx.absorb_income_pct || 0));
+
 Object.assign(ABILITY, {
+  'kralovsky_lucistnik:2'(t, T) {
+    const list = G.towers.filter(o => o.type === t.type).sort((a, b) => (b === t) - (a === t) || DM.hypot(a.x - t.x, a.y - t.y) - DM.hypot(b.x - t.x, b.y - t.y) || a.id - b.id).slice(0, (t.fx.fan_towers || 10) + 1);
+    for (const o of list) { o.fanUntil = G.time + 15; o.fanPow = T >= 5 ? 2 : 1; addFx({ kind: 'levelup', x: o.x, y: o.y, dur: 0.8 }); }
+  },
   'toulavy_strelec:2'(t, T) {
     const o = bestNeighbor(t, effRange(t));
     if (o) { o.aimUntil = G.time + 20; G.auraDirty = true; addFx({ kind: 'zap', x: t.x, y: t.y, tx: o.x, ty: o.y, dur: 0.4, col: '#facc15' }); floatText(o.x, o.y - 26, 'Zamířeno!', '#fde68a'); }

@@ -42,10 +42,23 @@
     polyPath(ctx, [[L + 2, 0], [L - 5, -3.2 * (big ? 1.4 : 1)], [L - 3.5, 0]]); fillA(ctx, '#fff', 0.5);
     for (const sd of [-1, 1]) { polyPath(ctx, [[-L + 5, 0], [-L - 1, sd * 3.6], [-L - 2.5, sd * 3.2], [-L + 1, 0]]); paint(ctx, crit ? '#fde047' : '#ef4444', 0.9); }
   }
+  // Ostnatá koule lučištníkova katapultu
+  function spikeBall(ctx, r, col, sp) {
+    starPath(ctx, 0, 0, r * 1.45, r * 0.85, 10, 0); paint(ctx, sp, 1.2);
+    circlePath(ctx, 0, 0, r); paint(ctx, col, 1.6);
+    for (const [x, y] of [[0.05, 0.05], [0.5, 0.35], [-0.5, 0.35], [0, -0.55], [0.1, 0.62]]) { starPath(ctx, x * r, y * r, r * 0.22, r * 0.1, 4, 0); paint(ctx, sp, 0.7); }
+    ellipsePath(ctx, -r * 0.35, -r * 0.45, r * 0.3, r * 0.16, -0.6); fillA(ctx, '#fff', 0.5);
+  }
   const P = TDS.projectileDrawers = Object.assign(TDS.projectileDrawers || {}, {
     arrow: function (ctx) { arrow(ctx, false, false); },
     arrowCrit: function (ctx) { arrow(ctx, true, false); },
     ballista: function (ctx) { arrow(ctx, false, true); },
+    spikeBall: function (ctx) { spikeBall(ctx, 8, '#8b5a2b', '#e5e7eb'); },
+    spikeBallBig: function (ctx) { spikeBall(ctx, 13, '#4b5563', '#f1f5f9'); },
+    arrowLight: function (ctx) {   // zářivý šíp bratrstva
+      glow(ctx, 2, 0, 12, '#c084fc', 1); line(ctx, -12, 0, 8, 0); strokeOutlined(ctx, 2, '#f3e8ff');
+      polyPath(ctx, [[14, 0], [5, -4], [7, 0], [5, 4]]); paint(ctx, '#e9d5ff', 1.1);
+    },
     spike: function (ctx) {   // ocelový hrot z čepové věže
       polyPath(ctx, [[9, 0], [-4, -3], [-6, 0], [-4, 3]]); paint(ctx, '#d1d5db', 1.2);
       polyPath(ctx, [[9, 0], [-4, -3], [-6, 0]]); fillA(ctx, '#fff', 0.55);

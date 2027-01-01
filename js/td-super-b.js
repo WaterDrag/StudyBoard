@@ -116,13 +116,12 @@
   void H;
 
   /* =========================== KRÁLOVSKÝ LUČIŠTNÍK =========================== */
-  // P1 hroty (silnější šípy), P2 rychlost (sokol, blesk), P3 dostřel (sova, kuše, arbalest)
+  // P1 hroty a katapult s ostnatou koulí, P2 rychlost (tři šípy, bratrstvo, luk ze světla), P3 dostřel (sova, kuše, arbalest)
   TDS.drawers.kralovsky_lucistnik = {
     base: function (ctx, up) {
       const a = lv(up, 0), b = lv(up, 1), c = lv(up, 2), m = mainPath(up);
       softShadow(ctx, 0, 0, 19, 19);
-      if (m.p === 0 && m.t >= 5) for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, 23, i * 2.1, i * 2.1 + 1.3); strokeA(ctx, '#a7f3d0', 2.4, 0.7); }   // vítr kolem
-      stoneRing(ctx, 19, m.p === 1 && m.t >= 5 ? '#c9b26a' : '#9a9a92', 13.5, 11);
+      stoneRing(ctx, 19, m.p <= 1 && m.t >= 5 ? '#c9b26a' : '#9a9a92', 13.5, 11);
       woodDisc(ctx, 13.5, m.p === 2 && m.t >= 4 ? '#6b4a2b' : '#a06a3a');
       if (a >= 1) for (const [x, y] of [[-11, 9], [-13, 4]]) { circlePath(ctx, x, y, 3); paint(ctx, '#7a4a26', 1.1); for (let k = 0; k < 3; k++) { circlePath(ctx, x - 1 + k, y - 1 + (k % 2), 0.7); ctx.fillStyle = a >= 2 ? '#e5e7eb' : '#d6b98c'; ctx.fill(); } }   // sudy se šípy
       if (m.p === 0 && m.t >= 4) pennant(ctx, 12, -12, -0.6, 12, '#16a34a', '#fde047', 1.5);   // velitelský prapor
@@ -141,34 +140,41 @@
       const a = lv(up, 0), b = lv(up, 1), c = lv(up, 2), m = mainPath(up), f = s.firing || 0;
       if (s.buffed) buffAura(ctx, 15);
       ctx.scale(1.3, 1.3);   // postava vyplní podstavec
-      const cloak = m.p === 0 && m.t >= 5 ? '#0f766e' : m.p === 1 && m.t >= 5 ? '#b45309' : m.p === 2 && m.t >= 5 ? '#7f1d1d' : '#15803d';
+      const cloak = m.p === 0 && m.t >= 5 ? '#7c2d12' : m.p === 1 && m.t >= 5 ? '#b45309' : m.p === 1 && m.t >= 4 ? '#7e22ce' : m.p === 2 && m.t >= 5 ? '#7f1d1d' : '#15803d';
       // toulec na zádech
       ctx.save(); ctx.translate(-5, -3.5); ctx.rotate(-0.5); roundRect(ctx, -6, -2.3, 8, 4.6, 1.8); paint(ctx, '#7a4a26', 1.2);
       for (let i = -1; i <= (b >= 5 ? 2 : 1); i++) { line(ctx, -6, i * 1.4, -9, i * 1.7); strokeA(ctx, '#e5e7eb', 1, 1); polyPath(ctx, [[-9, i * 1.7 - 1.1], [-10.8, i * 1.7], [-9, i * 1.7 + 1.1]]); paint(ctx, '#ef4444', 0.6); }
       ctx.restore();
       const xbow = c >= 3;
-      if (xbow) {   // kuše / arbalest / obří kuše lovce králů
+      if (a >= 3) {   // katapult s ostnatou koulí: dřevo, železo, zlato
+        const wood = a >= 5 ? '#d4a017' : a >= 4 ? '#6b7280' : '#8b5a2b', R = a >= 5 ? 6.6 : a >= 4 ? 5.4 : 4, ax = 9 + f * 5;
+        arm(ctx, -0.5, -5, 5, -5, cloak); arm(ctx, -0.5, 5, 5, 5, cloak);
+        for (const sd of [-1, 1]) { roundRect(ctx, 2, sd * 6 - 1.5, 14, 3, 1); paint(ctx, wood, 1.3); circlePath(ctx, 4, sd * 8, 2); paint(ctx, shade(wood, -0.25), 1); circlePath(ctx, 14, sd * 8, 2); paint(ctx, shade(wood, -0.25), 1); }
+        line(ctx, 5, -6, 5, 6); strokeOutlined(ctx, 1.8, shade(wood, -0.15)); line(ctx, 4, 0, ax, 0); strokeOutlined(ctx, 2.2, wood);
+        if (f < 0.6) { starPath(ctx, ax + 2, 0, R + 2.4, R * 0.8, 9, 0); paint(ctx, a >= 5 ? '#ef4444' : '#e5e7eb', 0.9); circlePath(ctx, ax + 2, 0, R * 0.82); paint(ctx, a >= 4 ? '#4b5563' : '#7a4a26', 1.1); circlePath(ctx, ax + 2 - R * 0.28, -R * 0.28, R * 0.24); fillA(ctx, '#fff', 0.55); }
+      } else if (xbow) {   // kuše / arbalest / obří kuše lovce králů
         const big = m.p === 2 && m.t >= 4, gold = m.p === 2 && m.t >= 5, L = big ? 17 : 13;
         arm(ctx, -0.5, -5, 6, -2.2, cloak); arm(ctx, -0.5, 5, 6, 2.2, cloak);
         roundRect(ctx, 1, -1.8, L, 3.6, 1); paint(ctx, gold ? '#b8860b' : '#6b4320', 1.3);
         ctx.beginPath(); ctx.moveTo(L - 2, -(big ? 11 : 9)); ctx.quadraticCurveTo(L + 2.5, 0, L - 2, big ? 11 : 9); strokeOutlined(ctx, big ? 2.4 : 1.8, gold ? '#f5c518' : '#9ca3af');
         line(ctx, L - 2, -(big ? 11 : 9), 4 - f * 2, 0); line(ctx, 4 - f * 2, 0, L - 2, big ? 11 : 9); strokeA(ctx, '#f8fafc', 0.8, 0.9);
         if (f < 0.5) { line(ctx, 4, 0, L + 4, 0); strokeOutlined(ctx, 1.1, '#d6b98c'); polyPath(ctx, [[L + 7, 0], [L + 3, -2], [L + 3, 2]]); paint(ctx, '#cbd5e1', 0.9); }
+        if (gold && f < 0.5) for (const sd of [-1, 1]) { line(ctx, 4, sd * 3.4, L + 2, sd * 3.4); strokeOutlined(ctx, 1.1, '#fde68a'); polyPath(ctx, [[L + 6, sd * 3.4], [L + 2, sd * 3.4 - 1.8], [L + 2, sd * 3.4 + 1.8]]); paint(ctx, '#f5c518', 0.9); }   // dvojitá kuše
         if (big) for (const sd of [-1, 1]) { circlePath(ctx, L - 2, sd * 11, 1.6); paint(ctx, gold ? '#fde047' : '#e5e7eb', 0.8); }
       } else {   // luk (dlouhý luk od P3.1)
-        const span = c >= 1 ? 12 : 10, bx = 8, wood = m.p === 1 && m.t >= 4 ? '#60a5fa' : a >= 3 ? '#4b2e14' : '#8b5a2b';
+        const span = c >= 1 ? 12 : 10, bx = 8, wood = m.p === 1 && m.t >= 5 ? '#e9d5ff' : '#8b5a2b';
         arm(ctx, -0.5, -5, bx - 0.5, -1, cloak); arm(ctx, -0.5, 5, 2 - f * 2, 1.5, cloak);
         ctx.beginPath(); ctx.moveTo(bx - 3, -span); ctx.quadraticCurveTo(bx + 4.5, 0, bx - 3, span); strokeOutlined(ctx, 2.1, wood);
-        line(ctx, bx - 3, -span, 2 - f * 2, 0); line(ctx, 2 - f * 2, 0, bx - 3, span); strokeA(ctx, m.p === 1 && m.t >= 4 ? '#bfdbfe' : '#f8fafc', 0.8, 0.9);
-        const n = a >= 3 ? 3 : 1;
+        line(ctx, bx - 3, -span, 2 - f * 2, 0); line(ctx, 2 - f * 2, 0, bx - 3, span); strokeA(ctx, '#f8fafc', 0.8, 0.9);
+        const n = b >= 3 ? 3 : 1;
         if (f < 0.5) for (let i = 0; i < n; i++) { const yy = (i - (n - 1) / 2) * 2.4; line(ctx, 2, yy, bx + 6, yy * 0.4); strokeOutlined(ctx, 0.9, '#d6b98c'); polyPath(ctx, [[bx + 9, yy * 0.4], [bx + 5.5, yy * 0.4 - 1.8], [bx + 5.5, yy * 0.4 + 1.8]]); paint(ctx, a >= 1 ? '#e5e7eb' : '#cbd5e1', 0.8); }
-        if (m.p === 1 && m.t >= 4) glow(ctx, bx, 0, 7, '#93c5fd', 0.8);
+        if (m.p === 1 && m.t >= 5) glow(ctx, bx, 0, 9, '#d8b4fe', 0.9);
       }
       // lučištník s kápí
       figure(ctx, cloak, shade(cloak, 0.12), { rx: 5.4, ry: 7.2, hr: 4, trim: m.t >= 5 ? '#fde047' : null });
       ctx.beginPath(); ctx.moveTo(-3.6, -2.2); ctx.quadraticCurveTo(-1, -4.6, 3.6, -1.6); ctx.lineTo(3.6, 1.6); ctx.quadraticCurveTo(-1, 4.6, -3.6, 2.2); ctx.closePath(); paint(ctx, shade(cloak, -0.15), 1.1);   // kápě
       circlePath(ctx, 3.2, 0, 1.6); paint(ctx, '#f1c08f', 0.8);   // obličej vykukuje
-      if (m.p === 0 && m.t >= 5) { ctx.beginPath(); ctx.arc(0, 0, 6.5, -PI * 0.7, PI * 0.7); strokeA(ctx, '#a7f3d0', 1.4, 0.9); }
+      if (m.p === 1 && m.t === 4) { starPath(ctx, -2.5, 0, 2.6, 1.2, 5, 0); paint(ctx, '#fde047', 0.8); }   // odznak bratrstva
       if (m.p === 2 && m.t >= 5) { regPoly(ctx, -2.5, 0, 2.6, 5, 0); paint(ctx, '#f5c518', 0.9); }   // trofej: zlatá koruna
     }
   };
@@ -251,16 +257,21 @@
       // plášť a postava s holí
       ctx.beginPath(); ctx.moveTo(-1, -6.5); ctx.quadraticCurveTo(-11, -8, -12.5, 0); ctx.quadraticCurveTo(-11, 8, -1, 6.5); ctx.closePath(); paint(ctx, shade(robe, -0.2), 1.5);
       arm(ctx, -0.5, -5.5, 6, -4.5, robe);
-      const spear = m.p === 2 && m.t >= 4;
-      line(ctx, -6, 6.5, spear ? 17 : 12, 5); strokeOutlined(ctx, 1.6, spear ? '#bae6fd' : '#7c4a1e');   // hůl / kopí severu
-      if (spear) { polyPath(ctx, [[22, 4.6], [16.5, 2.6], [17, 5], [16.5, 7.2]]); paint(ctx, '#e0f2fe', 1.2); glow(ctx, 19, 4.8, 6, '#bae6fd', 0.8); }
-      else { glow(ctx, 13, 5, 5 + f * 4, '#bae6fd', 0.8); regPoly(ctx, 13, 5, 3.2, 6, 0); paint(ctx, a >= 1 ? '#e0f2fe' : '#bae6fd', 1.1); circlePath(ctx, 12.3, 4.3, 0.9); ctx.fillStyle = '#fff'; ctx.fill(); }
-      arm(ctx, -0.5, 5.5, 6, 6, robe);
+      const cannon = c >= 3;
+      if (cannon) {   // ledové dělo místo hole
+        arm(ctx, -0.5, 5.5, 5, 4, robe);
+        roundRect(ctx, 1, -3.6, 15, 7.2, 2.4); paint(ctx, '#38bdf8', 1.5); roundRect(ctx, 2.5, -2.8, 11, 2.2, 1); fillA(ctx, '#e0f2fe', 0.7);
+        roundRect(ctx, 14, -4.8, 4, 9.6, 1.5); paint(ctx, '#e0f2fe', 1.3); circlePath(ctx, 18, 0, 2.4 + f); paint(ctx, '#0c4a6e', 0.8);
+        if (c >= 4) for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { polyPath(ctx, [[3 + i * 4, sd * 3.6], [6 + i * 4, sd * 3.6], [6.5 + i * 4, sd * 8.5]]); paint(ctx, '#e0f2fe', 0.9); }   // rampouchy
+        glow(ctx, 18, 0, 5 + f * 5, '#bae6fd', 0.7);
+      } else line(ctx, -6, 6.5, 12, 5); strokeOutlined(ctx, 1.6, '#7c4a1e');   // hůl
+      if (!cannon) { glow(ctx, 13, 5, 5 + f * 4, '#bae6fd', 0.8); regPoly(ctx, 13, 5, 3.2, 6, 0); paint(ctx, a >= 1 ? '#e0f2fe' : '#bae6fd', 1.1); circlePath(ctx, 12.3, 4.3, 0.9); ctx.fillStyle = '#fff'; ctx.fill(); }
+      if (!cannon) arm(ctx, -0.5, 5.5, 6, 6, robe);
       figure(ctx, robe, '#f1c08f', { rx: 5.6, ry: 7.2, hr: 3.6, trim: '#e0f2fe' });
       // špičatý klobouk / koruna
       if (m.p === 0 && m.t >= 4) { regPoly(ctx, 0.5, 0, 5.2, 8, 0); paint(ctx, king ? '#e0f2fe' : '#bae6fd', 1.3); starPath(ctx, 0.5, 0, 6.5, 3.6, 8, 0); paint(ctx, king ? '#bae6fd' : '#93c5fd', 1); circlePath(ctx, 0.5, 0, 2); paint(ctx, '#60a5fa', 0.9); if (king) { ellipsePath(ctx, 4.5, 0, 2.6, 3.2); paint(ctx, '#f8fafc', 1); } }   // ledová koruna (a vous krále)
       else { ellipsePath(ctx, -0.2, 0, 6.6, 6.2); paint(ctx, robe, 1.5); circlePath(ctx, -1, 0, 3.6); paint(ctx, shade(robe, 0.15), 1.1); circlePath(ctx, -2.2, 0, 1.6); paint(ctx, shade(robe, 0.3), 0.9); starPath(ctx, 3, -3.6, 1.4, 0.6, 6, 0); ctx.fillStyle = '#fff'; ctx.fill(); }
-      if (c >= 3 && !spear) for (let i = 0; i < 3; i++) { const an = -0.6 + i * 0.6; ctx.save(); ctx.translate(Math.cos(an) * 12 + 2, Math.sin(an) * 12); ctx.rotate(an); polyPath(ctx, [[5, 0], [-2, -1.6], [-3, 0], [-2, 1.6]]); paint(ctx, '#e0f2fe', 0.9); ctx.restore(); }   // rampouchy připravené k hodu
+      if (a >= 3) for (let i = 0; i < 3; i++) { const an = -0.6 + i * 0.6; ctx.save(); ctx.translate(Math.cos(an) * 12 + 2, Math.sin(an) * 12); ctx.rotate(an); polyPath(ctx, [[5, 0], [-2, -1.6], [-3, 0], [-2, 1.6]]); paint(ctx, '#e0f2fe', 0.9); ctx.restore(); }   // rampouchy připravené k hodu
     }
   };
 

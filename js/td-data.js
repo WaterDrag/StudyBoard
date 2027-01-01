@@ -6,7 +6,7 @@ window.TD = {
    "id": "kralovsky_lucistnik",
    "name": "Královský lučištník",
    "cat": "basic",
-   "desc": "Rychlý a levný střelec s krátkým lukem, který pálí ostré šípy po jednotlivých slizácích.",
+   "desc": "Levný střelec do začátku. Později hází ostnaté koule, mění okolní lučištníky v mistry, nebo střílí z těžké kuše.",
    "col": "#16a34a",
    "ico": "🏹",
    "short": "Lučištník",
@@ -27,127 +27,134 @@ window.TD = {
      {
       "tier": 1,
       "name": "Kované hroty",
-      "cost": 120,
+      "cost": 100,
       "fx": {
-       "pierce_add": 1
+       "pierce_add": 2
       },
-      "desc": "Šípy proletí o 1 slizáka navíc (celkový průraz 2).",
-      "visual": "Šípy v toulci mají lesklé ocelové špičky a lučištník dostane kožený nátepník."
+      "desc": "Šípy proletí o 2 slizáky navíc.",
+      "visual": "Ocelové hroty šípů."
      },
      {
       "tier": 2,
       "name": "Zpětné háčky",
-      "cost": 210,
+      "cost": 180,
       "fx": {
-       "pierce_add": 2,
-       "damage_add": 1
+       "pierce_add": 3
       },
-      "desc": "Zvyšuje průraz o +2 (celkem 4) a poškození o +1 (celkem 2).",
-      "visual": "Luk je vyztužen kovovými pláty a šípy mají dvojité zubaté ostří."
+      "desc": "Průraz o další +3.",
+      "visual": "Hroty se zpětnými háčky."
      },
      {
       "tier": 3,
-      "name": "Trojitá salva",
-      "cost": 650,
+      "name": "Ostnatá koule",
+      "cost": 500,
       "fx": {
-       "projectiles_set": 3,
-       "spread_deg": 18
+       "spike_ball": 1,
+       "pierce_add": 14,
+       "attack_interval_mult": 1.15,
+       "bonus_ceramic_damage": 1
       },
-      "desc": "Lučištník založí a vystřelí 3 šípy najednou v mírném vějíři.",
-      "visual": "Střelec má modrou královskou kápi a na tětivě drží tři šípy najednou."
+      "desc": "Místo luku má malý katapult. Hází ostnaté koule s průrazem 20, které se odráží od překážek a okrajů mapy.",
+      "visual": "Dřevěný katapult s ostnatou koulí."
      },
      {
       "tier": 4,
-      "name": "Velitel lučištníků",
-      "cost": 2600,
+      "name": "Drtivý balvan",
+      "cost": 1700,
       "fx": {
-       "projectiles_set": 5,
+       "spike_ball": 2,
        "damage_add": 1,
-       "bonus_boss_damage": 3
+       "pierce_add": 30,
+       "damage_type_set": "normal",
+       "bonus_ceramic_damage": 4,
+       "bonus_fortified_damage": 3
       },
-      "desc": "Střílí vějíř 5 šípů, zvyšuje poškození o +1 (celkem 3) a dává +3 poškození do slizových králů.",
-      "visual": "Postava v lesklé kroužkové zbroji se zlatým lemováním a velkým reflexním lukem."
+      "desc": "Obří koule s průrazem 50 prorazí helmy i zmrzlé slizáky (poškození 2, do tuhých +4, do kamenných +3).",
+      "visual": "Železný katapult s velkou ostnatou koulí."
      },
      {
       "tier": 5,
-      "name": "Pán větrného luku",
-      "cost": 9300,
+      "name": "Koule osudu",
+      "cost": 9000,
       "fx": {
-       "projectiles_set": 7,
-       "damage_add": 6,
-       "pierce_add": 6,
-       "damage_type_set": "true"
+       "spike_ball": 3,
+       "damage_add": 4,
+       "pierce_add": 150,
+       "ball_split": 6,
+       "bonus_ceramic_damage": 10,
+       "bonus_fortified_damage": 6,
+       "bonus_boss_damage": 6
       },
-      "desc": "Střílí 7 masivních zářících šípů (poškození 9, průraz 10), které prorazí veškeré imunity i železné helmy.",
-      "visual": "Vznešený ostrostřelec ve zlaté zbroji s vlajícím pláštěm a lukem ze zářícího bílého dřeva."
+      "desc": "Ohromná koule s průrazem 200 a poškozením 6. Když se zastaví nebo dojde průraz, rozpadne se na 6 menších koulí.",
+      "visual": "Zlatý katapult s ohromnou koulí s rudými ostny."
      }
     ],
     [
      {
       "tier": 1,
       "name": "Pružná tětiva",
-      "cost": 140,
+      "cost": 120,
       "fx": {
        "attack_interval_mult": 0.8
       },
-      "desc": "Zkracuje interval střelby na 80 % (z 0.85 s na 0.68 s).",
-      "visual": "Tětiva luku je spletená ze zeleného hedvábí a lučištník má lehčí rukavice."
+      "desc": "Střílí o pětinu rychleji.",
+      "visual": "Nová tětiva."
      },
      {
       "tier": 2,
       "name": "Hbité prsty",
-      "cost": 260,
+      "cost": 220,
       "fx": {
-       "attack_interval_mult": 0.75
+       "attack_interval_mult": 0.72
       },
-      "desc": "Další zrychlení střelby na 75 % (interval 0.51 s).",
-      "visual": "Lučištník má u pasu druhý otevřený toulec pro okamžité nabíjení."
+      "desc": "Střílí ještě o 28 % rychleji.",
+      "visual": "Kožené rukavice."
      },
      {
       "tier": 3,
-      "name": "Sokolí oko",
-      "cost": 820,
+      "name": "Trojitá salva",
+      "cost": 600,
       "fx": {
-       "crit_chance": 0.2,
-       "crit_multiplier": 4,
-       "damage_add": 1
+       "projectiles_set": 3,
+       "spread_deg": 18,
+       "attack_interval_mult": 0.65
       },
-      "desc": "Zvyšuje poškození o +1 a každý výstřel má 20% šanci udělit 4× kritické poškození.",
-      "visual": "Střelec má přes čelo červenou čelenku se sokolím perem."
+      "desc": "Vystřelí 3 šípy najednou a střílí o třetinu rychleji.",
+      "visual": "Tři šípy založené v tětivě."
      },
      {
       "tier": 4,
-      "name": "Blesková salva",
-      "cost": 2900,
+      "name": "Bratrstvo lučištníků",
+      "cost": 3600,
       "fx": {
-       "attack_interval_mult": 0.7,
+       "attack_interval_mult": 0.5,
+       "fan_towers": 10,
        "ability": {
-        "name": "Déšť šípů",
-        "cooldown_s": 30,
-        "duration_s": 8,
-        "effect": "Na 8 sekund ztrojnásobí rychlost střelby tohoto lučištníka a dá mu 50% šanci na kritický zásah."
+        "name": "Bratrstvo mistrů",
+        "cooldown_s": 50,
+        "effect": "Na 15 sekund promění sebe a až 10 nejbližších lučištníků v mistry, kteří střílí 15× za sekundu."
        }
       },
-      "desc": "Základní interval klesá na 0.36 s. Odemkne aktivní schopnost Déšť šípů.",
-      "visual": "Kolem luku přeskakují oranžové jiskry a toulec je naplněn šípy se zlatými letkami."
+      "desc": "Střílí dvakrát rychleji. Schopnost na 15 s promění až 10 okolních lučištníků v mistry se střelbou 15× za sekundu.",
+      "visual": "Purpurový plášť s odznakem bratrstva."
      },
      {
       "tier": 5,
-      "name": "Mistr tisíce šípů",
-      "cost": 10000,
+      "name": "Arcimistr zářivých šípů",
+      "cost": 11500,
       "fx": {
-       "attack_interval_set": 0.08,
-       "crit_chance": 0.35,
-       "crit_multiplier": 5,
+       "attack_interval_mult": 0.5,
+       "damage_add": 1,
+       "pierce_add": 3,
+       "fan_towers": 20,
        "ability_upgrade": {
-        "name": "Královská salva",
-        "cooldown_s": 35,
-        "duration_s": 10,
-        "effect": "Na 10 sekund zvýší rychlost střelby VŠECH Královských lučištníků na mapě o 150 % a umožní jim ničit Přilboslizy."
+        "name": "Zářivé bratrstvo",
+        "cooldown_s": 50,
+        "effect": "Na 15 sekund promění až 20 nejbližších lučištníků v arcimistry: 30 zářivých šípů za sekundu, které prorazí helmy i led."
        }
       },
-      "desc": "Neuvěřitelná kadence (12.5 výstřelů za sekundu) s 35% šancí na 5× kritický zásah. Schopnost posiluje všechny lučištníky na mapě.",
-      "visual": "Legendární lukostřelec obklopený větrným vírem, jehož ruce se při střelbě pohybují rychleji než oko postřehne."
+      "desc": "Znovu dvakrát rychlejší, poškození +1, průraz +3. Schopnost promění až 20 lučištníků a jejich zářivé šípy prorazí helmy i led.",
+      "visual": "Zlatá zbroj a luk ze světla."
      }
     ],
     [
@@ -156,61 +163,66 @@ window.TD = {
       "name": "Dlouhý luk",
       "cost": 100,
       "fx": {
-       "range_add_px": 35
+       "range_add_px": 30
       },
-      "desc": "Zvyšuje dostřel věže o +35 px (na 175 px).",
-      "visual": "Výrazně delší tisový luk a lučištník stojí na dřevěném stupínku."
+      "desc": "Dostřel +30 px (celkem 170).",
+      "visual": "Delší luk."
      },
      {
       "tier": 2,
-      "name": "Sovy v očích",
-      "cost": 220,
+      "name": "Soví oči",
+      "cost": 210,
       "fx": {
        "can_see_camo": true,
-       "range_add_px": 25,
-       "camo_damage_bonus": 1
+       "range_add_px": 30,
+       "projectile_speed_mult": 1.2
       },
-      "desc": "Odhalí a zasáhne průhledné Duchslizy, kterým dává +1 poškození navíc. Dostřel +25 px (celkem 200 px).",
-      "visual": "Lučištník má zelenou hraničářskou kuklu a svítící jantarové oči."
+      "desc": "Vidí Duchslizy, dostřel +30 px (celkem 200) a rychlejší šípy.",
+      "visual": "Kápě se sovím peřím."
      },
      {
       "tier": 3,
       "name": "Těžká kuše",
-      "cost": 900,
+      "cost": 700,
       "fx": {
-       "damage_add": 3,
-       "pierce_add": 4,
-       "range_add_px": 50
+       "damage_add": 2,
+       "pierce_add": 2,
+       "range_add_px": 30
       },
-      "desc": "Mění luk za těžkou kuši: +3 poškození, +4 průraz a +50 px dostřel (celkem 250 px).",
-      "visual": "Voják třímá masivní dřevěno-ocelovou kuši s napínacím rumpálem."
+      "desc": "Kuše s poškozením 3, průrazem 3 a dostřelem 230 px.",
+      "visual": "Těžká kuše místo luku."
      },
      {
       "tier": 4,
       "name": "Ostrostřelec s arbalestem",
-      "cost": 3150,
+      "cost": 2100,
       "fx": {
-       "damage_add": 6,
-       "pierce_add": 5,
-       "damage_type_set": "energy",
-       "bounce_targets": 2
+       "damage_add": 3,
+       "attack_interval_mult": 0.75,
+       "crit_every_min": 8,
+       "crit_every_max": 12,
+       "crit_damage": 50
       },
-      "desc": "Šipky dělají +6 poškození, prorazí železné helmy a po zásahu se odrazí až na 2 další slizáky v okolí.",
-      "visual": "Těžký ocelový arbalest se zářícími runami na lučišti."
+      "desc": "Poškození 6, střílí o čtvrtinu rychleji a každý 8. až 12. výstřel je kritický za 50.",
+      "visual": "Ocelový arbalest s mířidly."
      },
      {
       "tier": 5,
-      "name": "Lovec slizových králů",
-      "cost": 10800,
+      "name": "Mistr kuše",
+      "cost": 10500,
       "fx": {
-       "range_add_px": 100,
-       "damage_add": 25,
-       "pierce_add": 15,
-       "damage_type_set": "true",
-       "guaranteed_crit_every_n_shots": 3
+       "damage_add": 3,
+       "pierce_add": 8,
+       "range_add_px": 40,
+       "attack_interval_mult": 0.3,
+       "damage_type_set": "normal",
+       "crit_every_min": 4,
+       "crit_every_max": 8,
+       "crit_damage": 80,
+       "twin_bolts": true
       },
-      "desc": "Obrovský dostřel (350 px), +25 poškození a každý 3. výstřel vyvolá výbuch za 120 pravého poškození.",
-      "visual": "Mistr ostrostřelec v temně fialové zbroji s obří opakovací kuší posázenou zářícími krystaly."
+      "desc": "Pálí dvě šipky vedle sebe třikrát rychleji, poškození 9, průraz 11, prorazí všechno. Každý 4. až 8. výstřel je kritický za 80.",
+      "visual": "Zlatá dvojitá kuše a rudý plášť mistra."
      }
     ]
    ]
@@ -454,98 +466,105 @@ window.TD = {
     [
      {
       "tier": 1,
-      "name": "Křehký led",
-      "cost": 180,
+      "name": "Věčný chlad",
+      "cost": 150,
       "fx": {
-       "allow_sharp_on_frozen": true,
-       "freeze_duration_add_s": 0.3
+       "slow_after_thaw_pct": 0.4,
+       "slow_duration_s": 3
       },
-      "desc": "Zmrazení trvá 1.5 s a zmrazení slizáci mohou být zasaženi i Ostrými střelami ostatních věží.",
-      "visual": "Mág má světle modré roucho a na vrcholu hole se třpytí ostrý ledový krystal."
+      "desc": "Po rozmrznutí zůstanou slizáci 3 s zpomalení o 40 %.",
+      "visual": "Jinovatka na plášti."
      },
      {
       "tier": 2,
-      "name": "Mrazivé prozření",
-      "cost": 310,
+      "name": "Studený dotek",
+      "cost": 300,
       "fx": {
        "can_see_camo": true,
-       "strip_camo_on_hit": true,
-       "damage_add": 1
+       "freeze_lead": true
       },
-      "desc": "Vidí průhledné Duchslizy, při zásahu je trvale zviditelní a způsobí o +1 poškození více.",
-      "visual": "Kolem mága poletují jiskřivé sněhové vločky a jeho oči modře září."
+      "desc": "Zmrazí a zraní i Přilboslizy a Duchslizy.",
+      "visual": "Modře svítící oči."
      },
      {
       "tier": 3,
-      "name": "Runa křehkosti",
-      "cost": 1350,
+      "name": "Ledové střepy",
+      "cost": 1250,
       "fx": {
-       "debuff_incoming_damage_add": 1,
-       "strip_lead": true
+       "frozen_shards": 3,
+       "frozen_shard_damage": 2,
+       "strip_camo_on_hit": true,
+       "strip_regrow": true,
+       "damage_add": 1
       },
-      "desc": "Všichni zasažení slizáci dostávají od JAKÉKOLIV věže o +1 poškození více a rozpadnou se jim železné helmy.",
-      "visual": "Mág stojí na ledovém podstavci s vytesanými modrými runami."
+      "desc": "Zmrzlý slizák se při prasknutí rozletí na 3 ostré střepy (poškození 2). Zásah bere průhlednost a dorůstání.",
+      "visual": "Ledové střepy kolem rukou."
      },
      {
       "tier": 4,
-      "name": "Pán jinovatky",
-      "cost": 3750,
+      "name": "Pán křehkosti",
+      "cost": 3200,
       "fx": {
-       "debuff_incoming_damage_add": 3,
+       "debuff_incoming_damage_add": 2,
        "affect_moab": true,
+       "strip_lead": true,
+       "allow_sharp_on_frozen": true,
+       "damage_add": 1,
        "attack_interval_mult": 0.75
       },
-      "desc": "Zasažení slizáci (včetně slizových králů!) dostávají od všech věží o +4 poškození navíc do každého zásahu.",
-      "visual": "Mág v královském plášti z bílého hermelínu obklopený polární září."
+      "desc": "Zasažení slizáci i králové dostávají od všech věží o +2 poškození víc, zmrzlé zraní i ostré střely a helmy se rozpadnou.",
+      "visual": "Popraskaný led na holi."
      },
      {
       "tier": 5,
       "name": "Král věčné zimy",
       "cost": 12500,
       "fx": {
-       "debuff_incoming_damage_add": 6,
+       "debuff_incoming_damage_add": 7,
        "range_add_px": 50,
        "damage_add": 10,
-       "slow_moab_pct": 0.35
+       "slow_moab_pct": 0.35,
+       "frozen_shard_damage": 6
       },
-      "desc": "Všichni zasažení slizáci včetně králů jsou zpomaleni o 35 % a dostávají o +7 poškození navíc z každého zásahu všech věží.",
-      "visual": "Vznášející se bytost z čistého ledu s ledovou korunou, kolem které praská země mrazem."
+      "desc": "Zasažení slizáci i králové dostávají od všech věží o +7 poškození víc a králové jsou zpomalení o 35 %. Poškození +10, dosah +50 px.",
+      "visual": "Královská koruna z ledu."
      }
     ],
     [
      {
       "tier": 1,
-      "name": "Chladný van",
-      "cost": 150,
+      "name": "Silnější mráz",
+      "cost": 200,
       "fx": {
        "attack_interval_mult": 0.8,
-       "pierce_add": 10
+       "freeze_duration_add_s": 0.3
       },
-      "desc": "Zkracuje interval mrazivého kouzla na 1.44 s a zvyšuje průraz na 35.",
-      "visual": "Mág třímá v druhé ruce modrý magický vějíř."
+      "desc": "Kouzlí o 20 % rychleji a zmrazí na 1,5 s.",
+      "visual": "Větší sněhová vločka."
      },
      {
       "tier": 2,
-      "name": "Severák",
-      "cost": 340,
+      "name": "Hluboký mráz",
+      "cost": 350,
       "fx": {
-       "slow_after_thaw_pct": 0.3,
-       "slow_duration_s": 3
+       "freeze_layers": 1,
+       "pierce_add": 10
       },
-      "desc": "I po rozmrazení zůstávají slizáci zpomaleni o 30 % po dobu 3 sekund.",
-      "visual": "Kolem nohou mága se neustále točí malá sněhová vánice."
+      "desc": "Zmrazí i další vrstvu pod tou, která praskne. Průraz +10.",
+      "visual": "Mrazivá mlha u nohou."
      },
      {
       "tier": 3,
-      "name": "Polární aura",
+      "name": "Polární vítr",
       "cost": 1200,
       "fx": {
        "passive_aura_slow_pct": 0.4,
        "range_add_px": 30,
+       "pierce_add": 15,
        "freeze_on_water_allow_land_towers": true
       },
-      "desc": "Trvale zpomaluje všechny běžné slizáky v dosahu (135 px) o 40 %. Pokud stojí u vody, zmrazí hladinu a umožní na ni stavět pozemní věže!",
-      "visual": "Země pod mágem je pokrytá sněhem a ze středu stoupá mrazivý sloup."
+      "desc": "Trvale zpomaluje běžné slizáky v dosahu (135 px) o 40 %. U vody zmrazí hladinu, takže se na ní dá stavět.",
+      "visual": "Vír sněhu kolem mága."
      },
      {
       "tier": 4,
@@ -568,78 +587,80 @@ window.TD = {
       "cost": 10300,
       "fx": {
        "passive_aura_slow_pct": 0.6,
+       "global_freeze_s": 0.5,
        "ability_upgrade": {
         "name": "Zmrazení času",
         "cooldown_s": 30,
         "effect": "Zmrazí celou mapu včetně slizových králů na 7 sekund, udělí všem 200 poškození a zkrátí přebíjení ostatních věží o 5 sekund."
        }
       },
-      "desc": "Aura zpomaluje o 60 %. Schopnost zastaví i slizové krále na celé mapě na 7 sekund.",
+      "desc": "Každé kouzlo na půl sekundy zmrazí všechny běžné slizáky na celé mapě. Schopnost zastaví na 7 s i slizové krále.",
       "visual": "Majestátní ledová svatyně s obřím azurovým krystalem uprostřed."
      }
     ],
     [
      {
       "tier": 1,
-      "name": "Ledové koule",
-      "cost": 200,
+      "name": "Širší mráz",
+      "cost": 120,
       "fx": {
-       "attack_mode_set": "projectile",
-       "range_add_px": 75,
-       "pierce_set": 8,
-       "explosion_radius_px": 45
+       "range_add_px": 25
       },
-      "desc": "Místo kruhového pulzu kolem sebe vrhá mrazivé koule na dálku (dosah 180 px), které vybuchují v poloměru 45 px.",
-      "visual": "Mág má dlouhé žezlo, ze kterého vystřeluje sněhové koule."
+      "desc": "Dosah +25 px (celkem 130).",
+      "visual": "Delší hůl."
      },
      {
       "tier": 2,
       "name": "Druhý mráz",
-      "cost": 350,
+      "cost": 260,
       "fx": {
        "can_refreeze": true,
-       "damage_add": 1,
-       "attack_interval_mult": 0.8
+       "attack_interval_mult": 0.85
       },
-      "desc": "Dokáže znovu zasáhnout a poškodit už zmrazené slizáky (+1 poškození, rychlejší kouzlení).",
-      "visual": "Žezlo má dvě zkřížené ledové čepele."
+      "desc": "Zraní a znovu zmrazí i už zmrzlé slizáky, kouzlí o 15 % rychleji.",
+      "visual": "Dva ledové krystaly."
      },
      {
       "tier": 3,
-      "name": "Krupobití rampouchů",
-      "cost": 1400,
+      "name": "Ledové dělo",
+      "cost": 1500,
       "fx": {
-       "damage_add": 3,
-       "shatter_spikes_on_hit": 6,
-       "spike_damage": 2
+       "attack_mode_set": "projectile",
+       "range_add_px": 60,
+       "explosion_radius_px": 45,
+       "attack_interval_mult": 0.6,
+       "damage_add": 1
       },
-      "desc": "Každý zasažený slizák je obalen rampouchy – při zásahu z něj vylétnou 6 ledových střepů, které zraňují okolní slizáky.",
-      "visual": "Rukávy mága jsou lemovány ostrými ledovými ostny."
+      "desc": "Vrhá mrazivé koule na dálku (dosah 190 px), které vybuchují v okruhu 45 px, a střílí mnohem rychleji.",
+      "visual": "Ledové dělo místo hole."
      },
      {
       "tier": 4,
-      "name": "Kopí severu",
-      "cost": 3550,
+      "name": "Rampouchy",
+      "cost": 2900,
       "fx": {
-       "range_add_px": 60,
-       "can_freeze_moab": true,
-       "moab_damage_bonus": 12
+       "damage_add": 3,
+       "shatter_spikes_on_hit": 6,
+       "spike_damage": 3,
+       "moab_damage_bonus": 10
       },
-      "desc": "Dosah 240 px. Ledová kopí dokážou na 0.8 s přimrazit na místě i menší slizové krále a dávají jim +12 poškození.",
-      "visual": "Mág v těžké ledové zbroji vrhající obří oštěpy z čistého ledu."
+      "desc": "Poškození +3, králům +10. Z každého výbuchu vylétne 6 ostrých rampouchů za 3.",
+      "visual": "Dělo obalené rampouchy."
      },
      {
       "tier": 5,
-      "name": "Titán ledovce",
+      "name": "Kopí severu",
       "cost": 11800,
       "fx": {
+       "range_add_px": 50,
        "damage_add": 20,
        "moab_damage_bonus": 45,
-       "attack_interval_set": 0.9,
-       "damage_type_set": "true"
+       "can_freeze_moab": true,
+       "damage_type_set": "true",
+       "spike_damage": 12
       },
-      "desc": "Každých 0.9 s vystřelí obří ledovec, který drtí slizové krále (69 poškození do králů) a při výbuchu zanechá na cestě ledovou past.",
-      "visual": "Obří ledový golem s runovým dělem na rameni."
+      "desc": "Obří rampouchy drtí krále (přes 60 poškození) a na 0,8 s je přimrazí. Dosah 240 px.",
+      "visual": "Obří ledové kopí."
      }
     ]
    ]
@@ -841,12 +862,14 @@ window.TD = {
       "name": "Strážce horizontu",
       "cost": 10600,
       "fx": {
-       "attack_interval_set": 0.07,
+       "attack_interval_set": 0.1,
        "damage_add": 2,
        "bonus_moab_damage": 4,
-       "speed_boost_per_leak_pct": 1
+       "speed_far_pct": 1,
+       "leak_rage_pct": 1,
+       "leak_rage_duration": 7
       },
-      "desc": "Střílí 14× za sekundu po celé mapě! Čím blíž jsou slizáci k hradní bráně, tím větší poškození jim dává (až +100 %).",
+      "desc": "Čím dál po cestě slizáci dojdou, tím rychleji střílí (až dvojnásobně). Když brána ztratí životy, na 7 s ještě zrychlí. Poškození +2, do králů +4.",
       "visual": "Parní rotační dělo v platinovém krytu chrlící nepřetržitý proud střel."
      }
     ]
@@ -904,9 +927,10 @@ window.TD = {
       "fx": {
        "damage_add": 2,
        "pierce_add": 24,
-       "explosion_radius_add_px": 15
+       "explosion_radius_add_px": 15,
+       "knockback_px": 16
       },
-      "desc": "Masivní exploze (poloměr 75 px), která udělí 4 poškození až 60 slizákům najednou.",
+      "desc": "Obří exploze (poloměr 75 px) udělí 4 poškození až 60 slizákům a odhodí je kousek zpět.",
       "visual": "Katapult je přestavěn na obří bronzový moždíř se širokým hrdlem."
      },
      {
@@ -931,7 +955,7 @@ window.TD = {
        "knockback_px": 35,
        "damage_type_set": "true"
       },
-      "desc": "Každý výbuch udělí 18 pravého poškození, omráčí i slizové krále na 2.5 sekundy a odhodí slizáky o 35 px zpět po cestě!",
+      "desc": "Každý výbuch udělí 18 pravého poškození, zraní i Černé slizy, omráčí i krále na 2,5 s a běžné slizáky odhodí ještě dál.",
       "visual": "Kolosální černo-zlaté obléhací dělo zdobené hlavou lva."
      }
     ],
@@ -1052,11 +1076,13 @@ window.TD = {
       "cost": 10800,
       "fx": {
        "recursive_every_shot": true,
-       "damage_add": 4,
-       "passive_global_bombardment_interval_s": 5,
-       "global_bomb_damage": 50
+       "damage_add": 6,
+       "cluster_damage_add": 4,
+       "attack_interval_mult": 0.8,
+       "bomb_storm_damage": 1000,
+       "bomb_storm_cooldown": 45
       },
-      "desc": "Každý výstřel je řetězový. Navíc každých 5 sekund automaticky vybuchne celá cesta po celé mapě za 50 poškození.",
+      "desc": "Každý výstřel je řetězový a silnější. Když brána ztratí životy, spustí sama bombovou bouři: 1 000 poškození všem na mapě (nejvýš jednou za 45 s).",
       "visual": "Pevnostní dělostřelecká baterie obklopená hromadami zlatých soudků s prachem."
      }
     ]
@@ -1700,10 +1726,12 @@ window.TD = {
       "name": "Mistr zmenšování",
       "cost": 11800,
       "fx": {
-       "shrink_potion_interval_s": 6,
-       "shrink_turns_moab_into_typo": true
+       "shrink_potion_interval_s": 5,
+       "shrink_radius": 60,
+       "shrink_targets": 10,
+       "attack_interval_mult": 0.7
       },
-      "desc": "Každých 6 sekund hodí speciální zmenšovací lektvar, který okamžitě promění menšího slizového krále nebo skupinu obrů v obyčejnou neškodnou Kapičku slizu s 1 životem!",
+      "desc": "Každých 5 s zmenší nejsilnější slizáky v dosahu (až 10 najednou, i Slizového obra a Královnu roje) na obyčejné Kapičky slizu. Hází rychleji.",
       "visual": "Mistr alchymie v diamantové zbroji držící lahvičku s miniaturním slizákem uvnitř."
      }
     ]
@@ -1900,10 +1928,11 @@ window.TD = {
       "name": "Velká akademie",
       "cost": 9500,
       "fx": {
-       "absorb_nearby_farms_for_mega_income": true,
-       "base_income_per_wave": 1500
+       "absorb_farms": true,
+       "base_income_per_wave": 600,
+       "absorb_income_pct": 0.15
       },
-      "desc": "Vydělává 1 500 zlaťáků každou vlnu a zvýší výdělek všech Zlatých dolů v dosahu o 50 %.",
+      "desc": "Při koupi pohltí tvoje Zlaté doly v dosahu (zmizí z mapy napořád). Každou vlnu vydělá 600 zl a k tomu 15 % všeho, co jsi do pohlcených dolů dal.",
       "visual": "Zářící mramorová akademie se zlatou kopulí a obřím levitujícím Krystalem moudrosti."
      }
     ]
@@ -2408,10 +2437,9 @@ window.TD = {
       "fx": {
        "secondary_tornado_interval_s": 2.8,
        "tornado_pierce": 18,
-       "tornado_knockback_px": 95,
-       "strip_camo_on_hit": true
+       "tornado_knockback_px": 95
       },
-      "desc": "Každé 2,8 s sešle po cestě větrné tornádo (průraz 18), které odfoukne běžné slizáky o 95 px zpět k jeskyni a strhne z nich průhlednost.",
+      "desc": "Každé 2,8 s sešle po cestě větrné tornádo (průraz 18), které odfoukne běžné slizáky o 95 px zpět k jeskyni.",
       "visual": "Druid v bílomodrém rouchu obklopený malým vzdušným vírem a poletujícím listím."
      },
      {
@@ -2423,9 +2451,10 @@ window.TD = {
        "ball_lightning_dps": 8,
        "ball_lightning_radius_px": 65,
        "ball_lightning_freeze_chance": 0.25,
-       "tornado_pierce_add": 22
+       "tornado_pierce_add": 22,
+       "can_see_camo": true
       },
-      "desc": "Tornádo zasáhne o +22 slizáků více (celkem 40). Každých 4,2 s vypustí pomalou kouli blesků (8 DPS v okruhu 65 px, 25% šance na zmrazení).",
+      "desc": "Vidí Duchslizy. Tornádo zasáhne až 40 slizáků a každých 4,2 s vypustí pomalou kouli blesků (8 poškození za sekundu v okruhu 65 px, 25% šance na zmrazení).",
       "visual": "Druid se vznáší nad kamenným kruhem, má bíle zářící oči a nad hlavou mu pluje bouřkový mrak."
      },
      {
@@ -2544,11 +2573,12 @@ window.TD = {
       "name": "Medvědí zuřivost",
       "cost": 880,
       "fx": {
-       "consecutive_hit_speed_stack_pct": 5,
-       "max_consecutive_speed_bonus_pct": 75,
-       "damage_add": 1
+       "damage_add": 1,
+       "wrath_per_damage": 0.006,
+       "wrath_max": 1,
+       "wrath_reset": 3
       },
-      "desc": "Zvyšuje poškození trnů o +1. Každý výstřel na stejný cíl zvyšuje rychlost střelby o +5 % (až +75 % při nepřetržité palbě do zástupu či bosse).",
+      "desc": "Poškození +1. Zrychluje s každým poškozením, které v bitvě dá (až o 100 %). Když 3 s nic nezraní, zklidní se.",
       "visual": "Druid má přes hlavu přehozenou hnědou medvědí kožešinu s tesáky a drápy na rukavicích."
      },
      {
@@ -2559,9 +2589,10 @@ window.TD = {
        "aura_other_druids_attack_speed_pct": 12,
        "max_pack_stacks": 5,
        "damage_add": 1,
-       "pierce_add": 2
+       "pierce_add": 2,
+       "aura_other_druids_pierce_add": 1
       },
-      "desc": "Poškození +1, průraz +2. Každý další Lesní druid v dosahu zvyšuje rychlost útoku tohoto druida (a on jim) o +12 % (max. 5 druidů = +60 %).",
+      "desc": "Poškození +1, průraz +2. Druidové v dosahu se navzájem posilují: každý další přidá +12 % rychlosti a +1 průraz (nejvýš 5 druidů).",
       "visual": "Kožešina je černo-stříbrná (vlčí vůdce), u nohou druida sedí duchovní vlk a podstavec zdobí totem."
      },
      {
@@ -2571,10 +2602,10 @@ window.TD = {
       "fx": {
        "damage_add": 4,
        "attack_interval_mult": 0.55,
-       "bonus_damage_per_100_enemy_max_hp": 1,
-       "max_hp_scaling_damage_bonus": 12
+       "slimes_per_damage": 5,
+       "slimes_damage_max": 12
       },
-      "desc": "Poškození +4, téměř dvojnásobná rychlost (interval ×0,55). Čím víc má cíl maximálních životů, tím víc trny berou (+1 poškození za každých 100 životů, nejvýš +12).",
+      "desc": "Poškození +4, téměř dvojnásobná rychlost. Čím víc slizáků je na mapě, tím silnější trny (+1 poškození za každých 5 slizáků, nejvýš +12).",
       "visual": "Obří černo-rudý prastarý medvědodlak ve zlaté runové zbroji, kolem kterého šlehá rudá energie zuřivosti."
      }
     ]
@@ -2988,17 +3019,13 @@ window.TD = {
      },
      {
       "tier": 2,
-      "name": "Cvičený let",
+      "name": "Středová dráha",
       "cost": 280,
       "fx": {
-       "flight_modes_unlocked": [
-        "circle",
-        "figure_eight",
-        "patrol_point",
-        "follow_cursor"
-       ]
+       "centered_path": true,
+       "flight_speed_mult": 1.1
       },
-      "desc": "Umožňuje přepínat letový režim: Kroužení, Osmička, Hlídka kolem bodu zvoleného hráčem nebo Sledování kurzoru/dotyku.",
+      "desc": "Přidá nový režim letu: kroužení kolem středu mapy. Gryf létá o 10 % rychleji.",
       "visual": "Na hnízdě přibude barevný praporek a jezdec drží zdobené zlaté otěže."
      },
      {
@@ -3061,7 +3088,7 @@ window.TD = {
     "pierce": 25,
     "projectiles": 1,
     "damage_type": "explosion",
-    "can_see_camo": true,
+    "can_see_camo": false,
     "placement": "land",
     "radius_px": 24
    },
@@ -3120,9 +3147,10 @@ window.TD = {
        "pierce_add": 35,
        "bonus_boss_damage": 10,
        "can_stun_moab": true,
-       "stun_moab_duration_s": 0.6
+       "stun_moab_duration_s": 0.6,
+       "damage_type_set": "normal"
       },
-      "desc": "Obří granát udělí o +7 poškození více (celkem 11, +10 do bossů) v okruhu 92 px a na 0,6 s otřese i slizovými králi.",
+      "desc": "Obří granát udělí o +7 poškození víc (celkem 11, do králů +10) v okruhu 92 px, zraní i Černé slizy a na 0,6 s otřese i králi.",
       "visual": "Černo-žlutě pruhovaná pevnostní baterie s obřím kovovým hmoždířem a navijákem na granáty."
      },
      {
@@ -3154,33 +3182,37 @@ window.TD = {
      },
      {
       "tier": 2,
-      "name": "Těžké granáty",
+      "name": "Bleskové nabíjení",
       "cost": 320,
       "fx": {
-       "damage_type_set": "normal",
-       "bonus_moab_damage": 3,
-       "bonus_fortified_damage": 2
+       "attack_interval_mult": 0.72
       },
-      "desc": "Granáty zraní i Černé slizy (typ normal) a udělují +3 poškození slizovým králům a +2 kamenným slizákům.",
-      "visual": "Dělové koule mají ostré špičaté hlavice a mosazné vodicí kroužky."
+      "desc": "Nabíjí ještě o 28 % rychleji.",
+      "visual": "Zásobník granátů vedle hlavně."
      },
      {
       "tier": 3,
-      "name": "Dvojhlavňový moždíř",
+      "name": "Těžké granáty",
       "cost": 1050,
       "fx": {
-       "attack_interval_mult": 0.55,
-       "scatter_radius_px": 8
+       "damage_type_set": "normal",
+       "damage_add": 1,
+       "bonus_moab_damage": 4,
+       "bonus_fortified_damage": 4,
+       "bonus_ceramic_damage": 4,
+       "bonus_stunned_damage": 3,
+       "scatter_radius_px": 8,
+       "attack_interval_mult": 0.85
       },
-      "desc": "Dvě hlavně pálí střídavě, čímž zkracují interval útoku na téměř polovinu (×0,55) a zpřesňují dopad.",
-      "visual": "Dvě spojené ocelové hlavně vedle sebe na otočném ozubeném věnci."
+      "desc": "Granáty zraní i Černé slizy. Poškození +1, králům, tuhým a kamenným slizákům +4, omráčeným +3.",
+      "visual": "Dvě hlavně s těžkými granáty."
      },
      {
       "tier": 4,
       "name": "Dělostřelecká baterie",
       "cost": 3400,
       "fx": {
-       "attack_interval_mult": 0.5,
+       "attack_interval_mult": 0.36,
        "bonus_stunned_damage": 6,
        "ability": {
         "name": "Dělostřelecká palba",
@@ -3192,7 +3224,7 @@ window.TD = {
        "ability_duration_s": 8,
        "ability_fire_rate_mult": 3
       },
-      "desc": "Dvojnásobná kadence a +6 poškození do omráčených cílů. Schopnost (cooldown 35 s): na 8 s ztrojnásobí rychlost střelby.",
+      "desc": "Baterie hlavní střílí skoro třikrát rychleji, omráčeným dává +6 poškození. Schopnost (jednou za 35 s): na 8 s ztrojnásobí rychlost střelby.",
       "visual": "Věž se třemi hlavněmi v trojúhelníkové formaci a automatickým pásovým podavačem munice."
      },
      {
@@ -3217,9 +3249,10 @@ window.TD = {
       "cost": 140,
       "fx": {
        "scatter_radius_px": 0,
-       "allow_auto_follow_target": true
+       "allow_auto_follow_target": true,
+       "can_see_camo": true
       },
-      "desc": "Granáty dopadají s milimetrovou přesností a hráč může zapnout režim automatického sledování prvního/nejsilnějšího slizáka.",
+      "desc": "Granáty dopadají přesně, moždíř vidí Duchslizy a dá se zapnout automatické sledování slizáků.",
       "visual": "Na boku moždíře je připevněn mosazný kvadrant a olovnice."
      },
      {

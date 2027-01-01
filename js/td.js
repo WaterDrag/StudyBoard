@@ -236,16 +236,15 @@ function setupCanvas() {
   // ztráta grafického kontextu (málo paměti, přepnutí karty…) — po obnovení vše překreslit
   cv.addEventListener('contextlost', e => e.preventDefault());
   cv.addEventListener('contextrestored', () => { g2 = cv.getContext('2d'); TR.clearCaches(); _towerIcoReset(); });
-  cv.onpointermove = e => { view.pointer = worldPos(e); if (G) G.cursor = view.pointer; updateGhost(); };
+  cv.onpointermove = e => { view.pointer = worldPos(e); updateGhost(); };
   cv.onpointerleave = () => { view.pointer = null; if (view.ghost && !view.touchGhost) view.ghost = null; };
   cv.onpointerdown = e => {
     const p = worldPos(e); view.pointer = p;
     if (e.button === 2) { view.pick = null; cancelPlacing(); return; }
-    if (view.pick) {   // volba místa pro věž (terč moždíře, hlídka gryfa)
-      const { kind, t } = view.pick; view.pick = null;
-      if (COOP) { coopIntercept(kind === 'aim' ? 'aim' : 'patrol', { x: p.x, y: p.y }, t); view.sel = t; renderSide(true); return; }
-      if (kind === 'aim') { t.aim = { x: p.x, y: p.y }; t.follow = false; }
-      else if (t.gryf) { t.gryf.pt = { x: p.x, y: p.y }; t.gryf.mode = 'patrol'; }
+    if (view.pick) {   // volba místa pro věž (terč moždíře)
+      const { t } = view.pick; view.pick = null;
+      if (COOP) { coopIntercept('aim', { x: p.x, y: p.y }, t); view.sel = t; renderSide(true); return; }
+      t.aim = { x: p.x, y: p.y }; t.follow = false;
       window.sfx?.('click'); view.sel = t; renderSide(true); return;
     }
     if (view.placing) {
@@ -564,8 +563,8 @@ function towerPanel(t) {
   let h = `<div class="td-sel-head"><span class="td-shop-ico" style="--hc:${def.col}">${towerIco(def)}</span><div><b>${esc(def.name)}</b><small>${esc(def.desc)}</small></div><button type="button" class="td-x" data-act="close" aria-label="Zavřít">✕</button></div>`;
   h += statRow(t);
   if (t.type === 'oblehaci_mozdir') h += `<div class="td-km-acts"><button type="button" class="btn btn-primary btn-sm" data-act="pick" data-k="aim">🎯 Zvolit cíl na mapě</button>${t.fx.allow_auto_follow_target ? `<button type="button" class="btn btn-secondary btn-sm" data-act="follow">${t.follow ? '📍 Pevný cíl' : '👁️ Sledovat slizáky'}</button>` : ''}</div>`;
-  if (t.type === 'gryfi_jezdec' && t.fx.flight_modes_unlocked) {
-    const M = [['circle', '⭕ Kroužit'], ['eight', '♾️ Osmička'], ['patrol', '📍 Hlídka'], ['follow', '🖱️ Za kurzorem']], cur = t.gryf?.mode || 'circle';
+  if (t.type === 'gryfi_jezdec') {
+    const M = [['circle', '⭕ Kroužit'], ['eight', '♾️ Osmička'], ...(t.fx.centered_path ? [['center', '🎯 Střed mapy']] : [])], cur = t.gryf?.mode || 'circle';
     h += `<div class="td-targets">${M.map(([k, n]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="fly" data-m="${k}">${n}</button>`).join('')}</div>`;
   }
   if (towerHasAttack(t) && !(t.type === 'kladec_pasti' && !t.fx.allow_target_priority) && t.type !== 'oblehaci_mozdir' && !(t.type === 'gryfi_jezdec' && t.st.mode !== 'targeted_homing_stream')) h += `<div class="td-targets">${TARGETS.map(([k, n]) => `<button type="button" class="${t.target === k ? 'on' : ''}" data-act="target" data-t="${k}">${n}</button>`).join('')}</div>`;
@@ -632,7 +631,7 @@ function act(a, d) {
     case 'flare': if (useFlare()) { window.sfx?.('hint'); toast('🔦 Světlice: 15 s vidí všechny věže průhledné slizáky.'); } break;
     case 'pick': view.pick = { kind: d.k, t: sel }; toast(d.k === 'aim' ? 'Klikni na mapu, kam má moždíř střílet.' : 'Klikni, kolem kterého místa má gryf hlídkovat.'); break;
     case 'follow': sel.follow = !sel.follow; break;
-    case 'fly': if (sel.gryf) { if (d.m === 'patrol') { view.pick = { kind: 'patrol', t: sel }; toast('Klikni, kolem kterého místa má gryf hlídkovat.'); } else sel.gryf.mode = d.m; } break;
+    case 'fly': if (sel.gryf) sel.gryf.mode = d.m; break;
     case 'movehero': view.placing = 'moveHero'; view.sel = null; toast('Klikni, kam hrdinu přesunout.'); break;
     case 'clear': { const o = sel.obst; if (spend(o.remove_cost_gold)) { o.removed = true; window.sfx?.('tower'); view.sel = null; } break; }
   }

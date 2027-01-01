@@ -149,7 +149,7 @@ function canDamage(e, type, o) {
   const tr = e.def.traits, arm = e.armored && !o.lead;
   if (type === 'sharp') return !arm && !(frozen(e) && !e.brittle && !o.shatter && !(o.src?.chargeUntil > G.time));
   if (type === 'explosion') return !tr.includes('explosion_immune');
-  if (type === 'freeze') return !tr.includes('freeze_immune');
+  if (type === 'freeze') return !tr.includes('freeze_immune') && !(arm && o.src?.type === 'mrazivy_mag' && !o.src.fx.freeze_lead);
   if (type === 'energy') return !tr.includes('energy_immune') || o.ignoreRune;
   if (type === 'magic') return (!tr.includes('magic_immune') || o.ignoreRune) && !arm;
   return true;
@@ -232,6 +232,7 @@ function killEnemy(e, overflow, type, o) {
           boostUntil: swarm ? G.time + (tpk.children_speed_boost_duration_s || 1.2) : 0, boostPct: pctOf(tpk.children_speed_boost_pct || 30) });
       if (!kid) continue;
       if (e.combo) kid.combo = { ...e.combo }, kid.comboSrc = e.comboSrc, kid.comboKnock = e.comboKnock;   // značky komba přejdou na vrstvy
+      if (e.deepFreeze && (frozen(e) || e.deepAt === G.time) && !isBoss(kid) && freeze(kid, e.deepDur || Math.max(0.5, e.frozenUntil - G.time), null)) kid.deepFreeze = e.deepFreeze - 1;
       kid.revealed = e.revealed; kid.armored = kid.armored && !e.stripLeadKids;
       kid.lastHit = G.time; kid.goldMul = e.goldMul > 1 ? e.goldMul : 1;
       kids.push(kid);
@@ -411,6 +412,7 @@ function buyUpgrade(t, p) {
   if (G.nextUpgradeDiscount && G.nextUpgradeDiscount.until > G.time && DM.hypot(G.nextUpgradeDiscount.x - t.x, G.nextUpgradeDiscount.y - t.y) <= G.nextUpgradeDiscount.r) G.nextUpgradeDiscount = null;
   t.up[p]++;
   recalcTower(t);
+  x2Upgraded(t);
   addFx({ kind: 'upgrade', x: t.x, y: t.y, dur: 0.6 });
   window.sfx?.('ok');
   return null;
@@ -493,7 +495,7 @@ function refreshAuras() {
       if (h.fx.grant_camo_vision_to_all_in_radius) a.camo = true;
       if (h.fx.grant_true_damage_type_to_all_in_radius) a.trueD = true;
       if (h.fx.bonus_cash_per_pop_in_radius_pct) a.cash = Math.max(a.cash, h.fx.bonus_cash_per_pop_in_radius_pct);
-      if (t.type === 'zlaty_dul') a.mine += h.up[2] >= 5 ? 0.5 : (h.fx.bonus_cash_from_farms_in_radius_pct || 0);
+      if (t.type === 'zlaty_dul') a.mine += h.fx.bonus_cash_from_farms_in_radius_pct || 0;
     }
     // Oskar, Bedřich, Radka: věže v dosahu hrdiny (v co-opu každého z hrdinů)
     for (const hero of allHeroes()) {
@@ -523,8 +525,6 @@ function speedMul(t) {
   if (t.hornUntil > G.time) m += 0.5;
   if (G.blessUntil > G.time) m += G.blessSpd;
   if (t.buff && t.buff.until > G.time) m += t.buff.spd || 0;
-  if (t.rainUntil > G.time) m *= 3;
-  if (t.type === 'kralovsky_lucistnik' && G.archerRush > G.time) m += 1.5;
   if (typeof xSpeed === 'function') m += xSpeed(t) + x2Speed(t);
   if (t.chillUntil > G.time) m *= 0.7;   // mráz Mrazivého plazivce
   if (G.vs) {
@@ -548,7 +548,7 @@ function effDamage(t) {
 function hitOpts(t, extra) {
   return { src: t, boss: (t.fx.bonus_boss_damage || t.fx.bonus_moab_damage || t.fx.moab_damage_bonus || 0) + (t.aura?.boss || 0) + (t.buff && t.buff.until > G.time ? t.buff.boss || 0 : 0),
     camoB: t.fx.camo_damage_bonus || 0, heavy: t.fx.bonus_ceramic_damage || 0, fortB: t.fx.bonus_fortified_damage || 0,
-    lead: (t.buff && t.buff.until > G.time && t.buff.lead) || (t.type === 'kralovsky_lucistnik' && G.archerRush > G.time), ...extra };
+    lead: (t.buff && t.buff.until > G.time && t.buff.lead), ...extra };
 }
 
 /* ── Střely ────────────────────────────────────────────────────── */
@@ -592,6 +592,7 @@ function updateProjs(dt) {
     }
     if (p.drag) { const k = Math.max(0.4, 1 - p.drag * dt); p.spd *= k; p.vx *= k; p.vy *= k; if (p.spd < 120) p.drag = 0; }
     p.x += p.vx * dt; p.y += p.vy * dt; p.trav += p.spd * dt;
+    if (p.wall) x2Wall(p);   // ostnaté koule se odráží od překážek a okrajů
     if (p.lob) {   // výbušné střely letí na místo a tam vybuchnou
       if (p.trav >= p.dist || (!p.arc && enemiesNear(p.x, p.y, p.r).length)) { p.dead = true; p.onBurst?.(p); }
       continue;
@@ -653,24 +654,7 @@ function shrapnel(t, e) {
   }
 }
 
-const ATTACK = {
-  kralovsky_lucistnik(t, e) {
-    aimAt(t, e);
-    const n = Math.max(1, Math.round(t.st.projectiles)), spread = (t.fx.spread_deg || 18) * Math.PI / 180;
-    t.shots++;
-    const big = t.fx.guaranteed_crit_every_n_shots && t.shots % t.fx.guaranteed_crit_every_n_shots === 0;
-    for (let i = 0; i < n; i++) {
-      const ang = t.ang + (n > 1 ? (i - (n - 1) / 2) * spread / Math.max(1, (n - 1) / 2) * 0.5 : 0);
-      let crit = 1;
-      const cc = (t.fx.crit_chance || 0) + (t.rainUntil > G.time ? 0.5 : 0);
-      if (cc && simRnd() < cc) crit = t.fx.crit_multiplier || 4;
-      shoot({ x: t.x, y: t.y, ang, spd: projSpeed(t, 640), dist: effRange(t) * 1.25, dmg: effDamage(t) * crit, type: t.st.type, pierce: effPierce(t), src: t, kind: crit > 1 ? 'arrowCrit' : 'arrow', r: 7,
-        onHit: (p, hit) => {
-          if (t.fx.bounce_targets && !p.bounced) { p.bounced = true; bounceFrom(t, hit.x, hit.y, hit, t.fx.bounce_targets, p.dmg, p.type, new Set([hit])); }
-          if (big && !p.boomed) { p.boomed = true; explode(hit.x, hit.y, 55, 120, 'true', 30, t, { kind: 'boomGold' }); }
-        } });
-    }
-  },
+const ATTACK = {   // kralovsky_lucistnik je v td-xtowers-2.js
   cepova_vez(t) {
     if (t.fx.continuous_aura) {   // Ohnivý prstenec / Sopečná výheň
       addFx({ kind: 'ring', x: t.x, y: t.y, r: effRange(t), dur: 0.25, col: '#f97316' });
@@ -695,12 +679,18 @@ const ATTACK = {
   },
   mrazivy_mag(t, e) {
     const dur = t.st.freeze || 1.2;
+    // značky před zásahem: platí, i když vrstva tímhle zásahem praskne
+    const mark = x => {
+      if (t.fx.freeze_layers) { x.deepFreeze = t.fx.freeze_layers; x.deepDur = dur; x.deepAt = G.time; }   // Hluboký mráz: zmrzne i další vrstva
+      if (t.fx.frozen_shards) x.shardSrc = t;                                                              // Ledové střepy
+    };
     const onFreezeHit = x => {
       if (isBoss(x)) {
         if (t.fx.can_freeze_moab) freeze(x, 0.8, t);
         if (t.fx.slow_moab_pct) slow(x, t.fx.slow_moab_pct, G.time + 2);
       } else freeze(x, dur, t);
       if (t.fx.strip_camo_on_hit) x.revealed = true;
+      if (t.fx.strip_regrow) x.regrow = false;
       if (t.fx.strip_lead && !isBoss(x)) { x.armored = false; x.stripLeadKids = true; }
       if (t.fx.debuff_incoming_damage_add && (!isBoss(x) || t.fx.affect_moab)) { x.vuln = Math.max(x.vuln, t.fx.debuff_incoming_damage_add); x.vulnUntil = G.time + 4; x.vulnBoss = !!t.fx.affect_moab; }
       if (t.fx.slow_after_thaw_pct) slow(x, t.fx.slow_after_thaw_pct, G.time + dur + (t.fx.slow_duration_s || 3));
@@ -710,6 +700,7 @@ const ATTACK = {
       const d = Math.min(effRange(t), DM.hypot(e.x - t.x, e.y - t.y));
       shoot({ x: t.x, y: t.y, ang: t.ang, spd: projSpeed(t, 420), dist: d, lob: true, r: 8, kind: 'iceball', src: t,
         onBurst: p => {
+          enemiesNear(p.x, p.y, t.st.expl || 45).forEach(mark);
           explode(p.x, p.y, t.st.expl || 45, effDamage(t), t.st.type === 'freeze' ? 'freeze' : t.st.type, effPierce(t), t, { kind: 'frost', hit: {}, each: x => onFreezeHit(x) });
           if (t.fx.shatter_spikes_on_hit) for (let i = 0; i < t.fx.shatter_spikes_on_hit; i++) shoot({ x: p.x, y: p.y, ang: i / t.fx.shatter_spikes_on_hit * 6.283, spd: 420, dist: 110, dmg: t.fx.spike_damage || 2, type: 'sharp', pierce: 2, src: t, kind: 'icicle', r: 5 });
         } });
@@ -720,16 +711,16 @@ const ATTACK = {
     let n = 0; const prc = effPierce(t);
     for (const x of enemiesNear(t.x, t.y, effRange(t))) {
       if (n >= prc) break;
-      if (frozen(x) && !t.fx.can_refreeze) continue;
+      if (frozen(x) && !t.fx.can_refreeze || !visibleTo(x, t)) continue;
       n++;
-      hitEnemy(x, effDamage(t), 'freeze', hitOpts(t));
-      if (!x.dead) onFreezeHit(x);
+      mark(x);
+      if (hitEnemy(x, effDamage(t), 'freeze', hitOpts(t)) !== false && !x.dead) onFreezeHit(x);
     }
+    if (t.fx.global_freeze_s) for (const x of G.enemies) if (!x.dead && !x.held && x.d > 0 && !isBoss(x) && !frozen(x)) freeze(x, t.fx.global_freeze_s, t);   // Posel doby ledové
   },
   orli_ostrostrelec(t, e) {
     aimAt(t, e);
-    let dmg = effDamage(t);
-    if (t.fx.speed_boost_per_leak_pct) dmg *= 1 + progressOf(e) * t.fx.speed_boost_per_leak_pct;
+    const dmg = effDamage(t);
     addFx({ kind: 'tracer', x: t.x, y: t.y, tx: e.x, ty: e.y, dur: 0.12 });
     hitEnemy(e, dmg, t.st.type, hitOpts(t));
     if (isBoss(e) && t.fx.stun_moab_duration_s) stun(e, t.fx.stun_moab_duration_s);
@@ -812,10 +803,6 @@ function updateTower(t, dt) {
   // pasivní pomocné časovače
   const every = (key, sec, fn) => { t.timers[key] = (t.timers[key] || 0) + dt; if (t.timers[key] >= sec) { t.timers[key] = 0; fn(); } };
   if (fx.meteor_interval_s) every('meteor', fx.meteor_interval_s, () => { const e = strongestEnemy(); if (e) { addFx({ kind: 'meteor', x: e.x, y: e.y, dur: 0.45 }); explode(e.x, e.y, 40, fx.meteor_damage || 150, 'true', 12, t, { kind: 'boomFire' }); } });
-  if (fx.passive_global_bombardment_interval_s) every('carpet', fx.passive_global_bombardment_interval_s, () => {
-    addFx({ kind: 'carpet', dur: 0.6 });
-    for (const e of G.enemies) if (!e.dead && e.d > 0) hitEnemy(e, fx.global_bomb_damage || 50, 'normal', hitOpts(t));
-  });
   if (fx.passive_aura_slow_pct) for (const e of enemiesNear(t.x, t.y, effRange(t))) if (!isBoss(e)) slow(e, fx.passive_aura_slow_pct, G.time + 0.25);
   if (fx.decamo_pulse_interval_s && (t.type !== 'ricni_galera' || t.mode === 'lighthouse')) every('decamo', fx.decamo_pulse_interval_s, () => {
     const r = fx.decamo_radius_px || 200;
@@ -870,11 +857,7 @@ function updateTower(t, dt) {
     for (const x of enemiesNear(e.x, e.y, 45)) x.goldMul = Math.max(x.goldMul, fx.gold_coated_cash_multiplier || 2.5);
   });
   if (fx.shrink_potion_interval_s) every('shrink', fx.shrink_potion_interval_s, () => {
-    const e = G.enemies.find(x => !x.dead && x.t === 'slizovy_obr' && DM.hypot(x.x - t.x, x.y - t.y) <= effRange(t) + 200);
-    if (!e) return;
-    addFx({ kind: 'shrink', x: e.x, y: e.y, r: e.def.r, dur: 0.6 });
-    e.dead = true;
-    spawnEnemy('kapicka_slizu', e.path, e.d, [], { kid: true });
+    x2Shrink(t);
   });
   if (t.beastUntil > G.time) {   // Proměna v běsa: paprsek s obrovským poškozením
     every('beast', 0.08, () => { const e = pickTarget(t, effRange(t) + 40); if (e) { aimAt(t, e); addFx({ kind: 'beam', x: t.x, y: t.y, tx: e.x, ty: e.y, dur: 0.09, col: '#e879f9' }); hitEnemy(e, t.beastDmg || 8, 'true', hitOpts(t)); } });
@@ -1067,7 +1050,6 @@ function useTowerAbility(t) {
   return true;
 }
 const ABILITY = {
-  'kralovsky_lucistnik:2'(t, T) { if (T >= 5) G.archerRush = G.time + 10; t.rainUntil = G.time + 8; addFx({ kind: 'levelup', x: t.x, y: t.y, dur: 0.8 }); },
   'cepova_vez:2'(t, T) {
     if (T >= 5) { G.bladeStorm = { until: G.time + 6, src: t, acc: 0 }; return; }
     randomEnemies(60).forEach(e => { addFx({ kind: 'blade', x: e.x, y: e.y, dur: 0.3 }); hitEnemy(e, 15, 'normal', hitOpts(t)); });
@@ -1230,14 +1212,14 @@ function endWave() {
 const heroWaveXp = w => ECON.hero_xp.base + ECON.hero_xp.per_wave * w;
 function waveRewards(w) {
   if (typeof xWaveEnd === 'function') xWaveEnd();
-  x2WaveEnd();
+  for (const t of G.towers) x2WaveEnd(t);
   // banky, životy z tržišť, příjmy z hlásky a galér, Oskar
   for (const t of G.towers) {
     if (t.type === 'zlaty_dul' && t.fx.bank_mode) {
       t.bank = Math.min(t.fx.bank_capacity || 7500, ((t.bank || 0) + mineIncome(t)) * (1 + (t.fx.compound_interest_per_wave_pct || 0.15)));
     }
     if (t.fx.lives_generated_per_wave) G.lives = Math.min(livesCap(), G.lives + t.fx.lives_generated_per_wave);
-    if (t.fx.base_income_per_wave) { addGold(t.fx.base_income_per_wave); floatText(t.x, t.y - 22, '+' + t.fx.base_income_per_wave, '#facc15'); }
+    if (t.fx.base_income_per_wave) { const g = x2Income(t); addGold(g); floatText(t.x, t.y - 22, '+' + g, '#facc15'); }
     if (t.fx.buff_water_towers_income) { const n = G.towers.filter(o => o.type === 'ricni_galera').length; if (n) addGold(n * t.fx.buff_water_towers_income); }
   }
   const h = G.hero;
@@ -1375,6 +1357,7 @@ function slimeTraits() {
     if (tp.ally_damage_reduction_pct) for (const a of enemiesNear(e.x, e.y, tp.aura_radius_px || 75)) if (a !== e) { a.shieldUntil = G.time + 0.15; a.shieldPct = tp.ally_damage_reduction_pct; }
     if (tp.pulse_interval_s) {   // Šamanský sliz léčí okolí
       if (e.healAt == null) e.healAt = G.time + 1;
+      if (frozen(e) || stunned(e)) e.healAt = Math.max(e.healAt, G.time + 1);   // zmrzlý nebo omráčený neléčí (jinak by se vlna mohla zaseknout)
       if (G.time >= e.healAt) {
         e.healAt = G.time + tp.pulse_interval_s;
         const r = tp.pulse_radius_px || 95;
@@ -1507,7 +1490,7 @@ function newGame(mapId, heroId, diff = 'medium', vs = null, cfg = null) {
     wave: 0, waveActive: false, schedule: [], schedIdx: 0, waveT: 0, waveLen: 1, pauseUntil: 0, autoNext: true,
     enemies: [], towers: [], projs: [], zones: [], allies: [], fx: [], floats: [], later: [], necros: [],
     traps: [], sentries: [], movers: [], sabotage: null,
-    hero: null, heroId, revealUntil: 0, blessUntil: 0, hornAll: 0, archerRush: 0,
+    hero: null, heroId, revealUntil: 0, blessUntil: 0, hornAll: 0,
     cardsThisWave: 0, cardQuotaBonus: 0, cardCdUntil: 0, nextCardDouble: false, cardsOk: 0, cardsBad: 0, debt: 0,
     askWave: false, quiz: null, pen: 0, penNext: 0,   // otázka po vlně; trest pro běžící a příští vlnu (0–1)
     stats: { pops: 0, leaks: 0, popGold: 0, wavesDone: 0, earned: 0 }, glob: {}, auraDirty: true, over: false, cfg,

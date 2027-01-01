@@ -118,16 +118,17 @@ const XT = {
       best.vined = true; stun(best, 2);
       G.movers.push({ kind: 'vine', e: best, until: G.time + 2, dps: fx.vine_grab_damage_per || 8, src: t, acc: 0, x: best.x, y: best.y });
     });
+    if (fx.wrath_per_damage) {   // Medvědí zuřivost: zrychluje s každým způsobeným poškozením
+      const d = (t.dmgDone || 0) - (t.furyD || 0); t.furyD = t.dmgDone || 0;
+      if (d > 0) { t.fury = Math.min(fx.wrath_max || 1, (t.fury || 0) + d * fx.wrath_per_damage); t.furyAt = G.time; }
+      else if (G.time - (t.furyAt || 0) > (fx.wrath_reset || 3)) t.fury = 0;
+    }
     if (!cool(t, dt, t.st.interval)) return;
     const e = pickTarget(t, range); if (!e) { t.cd = 0; return; }
     aimAt(t, e);
-    if (fx.consecutive_hit_speed_stack_pct) {   // Medvědí zuřivost: palba do stejného cíle zrychluje
-      t.fury = t.lastTgt === e.id ? Math.min(pctv(fx.max_consecutive_speed_bonus_pct || 75), (t.fury || 0) + pctv(fx.consecutive_hit_speed_stack_pct)) : 0;
-      t.lastTgt = e.id;
-    }
     const n = Math.max(1, Math.round(t.st.projectiles)), spread = (fx.spread_deg || 28) * Math.PI / 180;
     const dmg = x => effDamage(t) + (x.regrow && fx.bonus_regrow_damage ? fx.bonus_regrow_damage : 0)
-      + (fx.bonus_damage_per_100_enemy_max_hp ? Math.min(fx.max_hp_scaling_damage_bonus || 35, Math.floor(x.maxHp / 100) * fx.bonus_damage_per_100_enemy_max_hp) : 0);
+      + (fx.slimes_per_damage ? Math.min(fx.slimes_damage_max || 12, Math.floor(G.enemies.length / fx.slimes_per_damage)) : 0);
     for (let i = 0; i < n; i++) {
       const ang = t.ang + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0);
       fireProj(t, e, { ang, spd: fx.projectile_speed || 460, dmg, kind: 'thorn', onHit: (p, x) => { if (fx.strip_regrow) x.regrow = false; } });
@@ -175,11 +176,10 @@ const XT = {
 
   gryfi_jezdec(t, dt, every) {
     const fx = t.fx, gr = t.gryf || (t.gryf = { x: t.x, y: t.y - (fx.orbit_radius || 95), ph: 0, ang: 0, mode: 'circle', pt: null });
-    // let: kroužení, osmička, hlídka kolem bodu, sledování kurzoru
+    // let: kroužení, osmička, kroužení kolem středu mapy
     const spd = fx.flight_speed || 135, R = fx.orbit_radius || 95;
     let cx = t.x, cy = t.y, tx, ty;
-    if (gr.mode === 'patrol' && gr.pt) { cx = gr.pt.x; cy = gr.pt.y; }
-    if (gr.mode === 'follow' && G.cursor) { tx = G.cursor.x; ty = G.cursor.y; }
+    if (gr.mode === 'center' && fx.centered_path) { gr.ph += spd / (R * 1.5) * dt; tx = TW / 2 + DM.cos(gr.ph) * R * 2; ty = TH / 2 + DM.sin(gr.ph) * R * 1.4; }
     else if (gr.mode === 'eight') { gr.ph += spd / (R * 1.4) * dt; tx = cx + DM.sin(gr.ph) * R * 1.6; ty = cy + DM.sin(gr.ph * 2) * R * 0.8; }
     else { gr.ph += spd / R * dt; tx = cx + DM.cos(gr.ph) * R; ty = cy + DM.sin(gr.ph) * R; }
     const dx = tx - gr.x, dy = ty - gr.y, dd = DM.hypot(dx, dy), step = Math.min(dd, spd * 1.8 * dt);
@@ -484,7 +484,8 @@ function xAuras() {
     const others = dr.filter(h => h !== t && DM.hypot(h.x - t.x, h.y - t.y) <= Math.max(t.st.range, h.st.range));
     const leader = t.fx.aura_other_druids_attack_speed_pct ? t : others.find(h => h.fx.aura_other_druids_attack_speed_pct);
     if (!leader || !others.length) continue;
-    t.aura.spd += pctv(leader.fx.aura_other_druids_attack_speed_pct) * Math.min(leader.fx.max_pack_stacks || 5, others.length);
+    const n = Math.min(leader.fx.max_pack_stacks || 5, others.length);
+    t.aura.spd += pctv(leader.fx.aura_other_druids_attack_speed_pct) * n; t.aura.prc += (leader.fx.aura_other_druids_pierce_add || 0) * n;
   }
 }
 // Konec vlny: zlaťáky za nespotřebované pasti, běžné pasti se rozpadnou

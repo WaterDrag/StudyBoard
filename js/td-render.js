@@ -499,7 +499,15 @@ const TR = (() => {
     if (tier >= 5) { g.strokeStyle = `rgba(250,204,21,${0.4 + Math.sin(time * 3) * 0.25})`; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r + 5, 0, TAU); g.stroke(); }
     const col = def.col, ang = t.ang || 0;
     switch (t.type) {
-      case 'kralovsky_lucistnik': figure(g, r, col, ang, '#14532d', () => bow(g, r, ang, t.up[2] >= 3)); break;
+      case 'kralovsky_lucistnik': figure(g, r, col, ang, '#14532d', () => {
+        const u = t.up;
+        if (u[0] < 3) { bow(g, r, ang, u[2] >= 3); return; }
+        g.save(); g.rotate(ang);   // katapult s ostnatou koulí
+        g.fillStyle = u[0] >= 5 ? '#d4a017' : u[0] >= 4 ? '#6b7280' : '#92400e'; g.strokeStyle = '#292524'; g.lineWidth = 1.5;
+        for (const s of [-1, 1]) { g.fillRect(r * 0.1, s * r * 0.45 - 2, r * 0.95, 4); g.strokeRect(r * 0.1, s * r * 0.45 - 2, r * 0.95, 4); }
+        g.fillRect(r * 0.2, -2, r * 0.7, 4);
+        g.translate(r * 0.95, 0); spikeBall(g, r * (0.24 + u[0] * 0.04), u[0]); g.restore();
+      }); break;
       case 'cepova_vez': {
         const spin = t.fx?.strip_regrow ? time * 4 : 0;
         g.save(); g.rotate(spin);
@@ -512,7 +520,14 @@ const TR = (() => {
         if (t.fx?.continuous_aura) { g.fillStyle = `rgba(253,186,116,${0.5 + Math.sin(time * 9) * 0.3})`; g.beginPath(); g.arc(0, 0, r * 0.3, 0, TAU); g.fill(); }
         break;
       }
-      case 'mrazivy_mag': figure(g, r, '#0ea5e9', ang, '#e0f2fe', () => { g.fillStyle = '#bae6fd'; star(g, Math.cos(ang) * r * 0.85, Math.sin(ang) * r * 0.85, 6); }); break;
+      case 'mrazivy_mag': figure(g, r, '#0ea5e9', ang, '#e0f2fe', () => {
+        if (t.up[2] >= 3) {   // ledové dělo
+          g.save(); g.rotate(ang); g.fillStyle = '#38bdf8'; g.strokeStyle = '#0c4a6e'; g.lineWidth = 1.5; g.fillRect(0, -5, r * 1.05, 10); g.strokeRect(0, -5, r * 1.05, 10);
+          g.fillStyle = '#e0f2fe'; g.fillRect(r * 0.95, -6.5, 5, 13); g.strokeRect(r * 0.95, -6.5, 5, 13);
+          if (t.up[2] >= 4) for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(r * (0.35 + i * 0.3), s * 5); g.lineTo(r * (0.55 + i * 0.3), s * 5); g.lineTo(r * (0.5 + i * 0.3), s * 11); g.closePath(); g.fill(); g.stroke(); }
+          g.restore(); return;
+        }
+        g.fillStyle = '#bae6fd'; star(g, Math.cos(ang) * r * 0.85, Math.sin(ang) * r * 0.85, 6); }); break;
       case 'orli_ostrostrelec': {
         g.fillStyle = '#92400e'; g.fillRect(-r * 0.75, -r * 0.75, r * 1.5, r * 1.5);
         g.strokeStyle = '#451a03'; g.lineWidth = 2; g.strokeRect(-r * 0.75, -r * 0.75, r * 1.5, r * 1.5);
@@ -720,6 +735,12 @@ const TR = (() => {
     return iconCanvas(size, r, g => drawHero(g, { hero: true, icon: true, id, type: id, x: 0, y: 0, r, level: 1, ang: -0.6, fx: {}, st: {} }, 0));
   }
   // postavička shora: plášť, hlava s kápí, ruka se zbraní
+  function spikeBall(g, r, big) {   // ostnatá koule; big = úroveň (4 železná, 5 s rudými ostny)
+    g.fillStyle = big >= 5 ? '#dc2626' : '#e5e7eb'; g.strokeStyle = '#1c1917'; g.lineWidth = 1;
+    g.beginPath(); for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9, q = r * (i % 2 ? 0.9 : 1.45); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = big >= 4 ? '#4b5563' : '#92400e'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(-r * 0.3, -r * 0.35, r * 0.28, 0, TAU); g.fill();
+  }
   function figure(g, r, col, ang, trim, weapon, hat) {
     g.fillStyle = col; g.beginPath(); g.arc(0, 0, r * 0.72, 0, TAU); g.fill();
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke();
@@ -809,6 +830,8 @@ const TR = (() => {
   // Střely nových věží v kreslené grafice (souřadnice natočené po směru letu, +x dopředu)
   function newProj(g, p, time) {
     switch (p.kind) {
+      case 'spikeBall': case 'spikeBallBig': g.rotate(time * 9); spikeBall(g, p.kind === 'spikeBall' ? 7 : 12, p.kind === 'spikeBall' ? 3 : p.src?.up[0] || 4); return true;
+      case 'arrowLight': g.fillStyle = 'rgba(192,132,252,.45)'; g.beginPath(); g.ellipse(0, 0, 14, 4, 0, 0, TAU); g.fill(); g.strokeStyle = '#f3e8ff'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-10, 0); g.lineTo(9, 0); g.stroke(); return true;
       case 'bullet': case 'pellet': g.fillStyle = 'rgba(253,230,138,.5)'; g.fillRect(-10, -1, 9, 2); g.fillStyle = p.kind === 'pellet' ? '#a8a29e' : '#d6a24a'; g.strokeStyle = '#1c1917'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(0, 0, p.kind === 'pellet' ? 2.4 : 4.2, p.kind === 'pellet' ? 2.4 : 2, 0, 0, TAU); g.fill(); g.stroke(); return true;
       case 'bulletGold': g.fillStyle = 'rgba(253,224,71,.35)'; g.beginPath(); g.ellipse(-6, 0, 17, 7, 0, 0, TAU); g.fill(); g.fillStyle = '#facc15'; g.strokeStyle = '#713f12'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(0, 0, 9, 4.2, 0, 0, TAU); g.fill(); g.stroke(); return true;
       case 'skyArrow': case 'skyBolt': case 'skyIce': {
